@@ -16,7 +16,10 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--bg); }
+html { background: var(--bg); scrollbar-width: none; }
+/* No scrollbar: on Windows a classic one takes ~17px, so the WebGL canvas (sized to the window) would be a hair larger than
+   the space it is shown in, the browser would rescale it, and every thin moving line would shimmer. */
+html::-webkit-scrollbar { display: none; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
@@ -184,7 +187,7 @@ body.is-locked .frame { opacity: 0; }
   letter-spacing: 0.16em;
   text-transform: uppercase;
   pointer-events: none;
-  text-shadow: 0 0 14px var(--bg), 0 0 5px var(--bg); /* stays legible over the bright planet */
+  text-shadow: 0 0 10px var(--bg); /* stays legible over the bright planet */
   transition: opacity 1s var(--ease);
 }
 .hud--top { top: 0; padding-top: max(24px, env(safe-area-inset-top)); }
@@ -234,7 +237,7 @@ main { position: relative; z-index: 5; }
 .chapter--hero { min-height: 100svh; flex-direction: column; justify-content: flex-end; align-items: flex-start; text-align: left; position: relative; padding-bottom: max(13svh, 90px); }
 .chapter--right { justify-content: flex-end; }
 .chapter--end { min-height: 100svh; justify-content: flex-start; align-items: flex-start; padding-top: max(16svh, 96px); }
-.copy { max-width: 40rem; text-shadow: 0 0 40px var(--bg), 0 0 12px var(--bg); }
+.copy { max-width: 40rem; text-shadow: 0 0 16px var(--bg); }
 .chapter--hero .copy { max-width: none; }
 
 .display {
@@ -345,7 +348,7 @@ a.again { display: inline-block; text-decoration: none; margin-left: 0.8rem; }
 
 /* word-split masks (built by JS) */
 .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
-.w > span { display: inline-block; will-change: transform; }
+.w > span { display: inline-block; }
 
 @media (max-width: 700px) {
   .chapter--left, .chapter--right { align-items: flex-end; padding-bottom: 14svh; }

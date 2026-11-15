@@ -60,9 +60,12 @@ function drawMask(feats, w, h, proj) {
 
 function maskTexture(canvas, wrapS) {
   const t = new THREE.CanvasTexture(canvas);
-  t.generateMipmaps = false; // no mips: avoids a seam where longitude wraps
-  t.minFilter = THREE.LinearFilter;
+  // Mipmapped, so the continents and city lights are filtered as they shrink from orbit instead of twinkling.
+  // The shader gives the sampler its own gradients, so the longitude seam needs no special care.
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
+  t.anisotropy = 8;
   t.wrapS = wrapS;
   t.wrapT = THREE.ClampToEdgeWrapping;
   return t;
@@ -204,6 +207,7 @@ const planetFrag = /* glsl */ `
   varying vec3 vWorld;
   ${noiseGLSL}
   const float PI = 3.14159265;
+  #define DET(uv) textureGrad(uDetail, uv, dgx, dgy)
 
   void main() {
     vec3 n = normalize(vN);
@@ -212,13 +216,24 @@ const planetFrag = /* glsl */ `
     vec2 deg = vec2(lon, lat) * 57.29578;
     float dist = distance(cameraPosition, vWorld);
 
+    // texture-space gradients worked out from the 3D direction, so they stay continuous across the longitude seam
+    vec3 dnx = dFdx(n);
+    vec3 dny = dFdy(n);
+    float r2 = max(n.x * n.x + n.z * n.z, 1e-4);
+    float sy = 1. / sqrt(max(1. - n.y * n.y, 1e-4));
+    vec2 gx = vec2((n.z * dnx.x - n.x * dnx.z) / r2 / (2. * PI), dnx.y * sy / PI);
+    vec2 gy = vec2((n.z * dny.x - n.x * dny.z) / r2 / (2. * PI), dny.y * sy / PI);
+    vec2 muv = vec2(lon / (2. * PI) + .5, lat / PI + .5);
+
     // masks: the world one everywhere, the sharp one over Malaysia and its neighbours
-    vec3 m = texture2D(uMask, vec2(lon / (2. * PI) + .5, lat / PI + .5)).rgb;
+    vec3 m = textureGrad(uMask, muv, gx, gy).rgb;
     vec2 duv = vec2((deg.x - ${DETAIL.lon0.toFixed(1)}) / ${(DETAIL.lon1 - DETAIL.lon0).toFixed(1)}, (deg.y - ${DETAIL.lat0.toFixed(1)}) / ${(DETAIL.lat1 - DETAIL.lat0).toFixed(1)});
     float inside = step(0., duv.x) * step(duv.x, 1.) * step(0., duv.y) * step(duv.y, 1.);
     float blend = inside * smoothstep(0., .02, min(min(duv.x, 1. - duv.x), min(duv.y, 1. - duv.y)));
     vec2 cuv = clamp(duv, 0., 1.);
-    vec3 dm = texture2D(uDetail, cuv).rgb;
+    vec2 dgx = dFdx(duv);
+    vec2 dgy = dFdy(duv);
+    vec3 dm = DET(cuv).rgb;
     m = mix(m, dm, blend);
     float land = smoothstep(.3, .7, m.r);
     float my = smoothstep(.3, .7, m.g);
@@ -230,8 +245,8 @@ const planetFrag = /* glsl */ `
     float a1 = 0.;
     float a2 = 0.;
     if (inside > .5) { // only over Malaysia and its neighbours do these eight reads matter
-    a1 = (texture2D(uDetail, cuv + vec2(t1, 0.)).g + texture2D(uDetail, cuv - vec2(t1, 0.)).g + texture2D(uDetail, cuv + vec2(0., t1)).g + texture2D(uDetail, cuv - vec2(0., t1)).g) * .25;
-    a2 = (texture2D(uDetail, cuv + vec2(t2, 0.)).g + texture2D(uDetail, cuv - vec2(t2, 0.)).g + texture2D(uDetail, cuv + vec2(0., t2)).g + texture2D(uDetail, cuv - vec2(0., t2)).g) * .25;
+    a1 = (DET(cuv + vec2(t1, 0.)).g + DET(cuv - vec2(t1, 0.)).g + DET(cuv + vec2(0., t1)).g + DET(cuv - vec2(0., t1)).g) * .25;
+    a2 = (DET(cuv + vec2(t2, 0.)).g + DET(cuv - vec2(t2, 0.)).g + DET(cuv + vec2(0., t2)).g + DET(cuv - vec2(0., t2)).g) * .25;
     }
     float outline = (abs(g0 - a1) * 1.6 + (1. - g0) * a2 * .6) * inside;
 
@@ -260,7 +275,7 @@ const planetFrag = /* glsl */ `
     float near = 1. - smoothstep(700., 2200., dist);
     float spark = step(1. - (.015 + .10 * pop), hh) * (.5 + hh) * near * land;
     float glow = pop * .12 * land * (1. - near * .6);
-    float cityL = texture2D(uLights, vec2(lon / (2. * PI) + .5, lat / PI + .5)).r * 3.;
+    float cityL = textureGrad(uLights, muv, gx, gy).r * 3.;
     float lit = (spark + glow + cityL * (.4 + .6 * land)) * (1. - smoothstep(-.04, .08, ndl)); // only on the night side
     vec3 lightC = mix(uGold, uIce * .9, step(.78, h12(cell + 4.2))) * lit * .75;
 
@@ -305,7 +320,7 @@ const cloudFrag = /* glsl */ `
     c += vec3(.55, .30, .18) * tw * .22; // a warm edge to the cloud tops at dusk, not a floodlight
     float dist = distance(cameraPosition, vWorld);
     float a = dens * .72 * smoothstep(30., 300., dist);
-    a *= mix(1., .10, step(uCamR, uR)); // seen from underneath, the layer thins out
+    a *= smoothstep(uR - 5., uR + 60., uCamR); // fades out smoothly as the camera passes down through the layer
     gl_FragColor = vec4(c, a);
   }
 `;
@@ -377,6 +392,7 @@ export function createEarth({ masks, sunDir }) {
       uniforms: { uSun: { value: sun }, uGold: { value: GOLD }, uTime: { value: 0 }, uCamR: { value: 1e5 }, uR: { value: RC } },
     })
   );
+  clouds.renderOrder = 1; // explicit draw order for the transparent layers that share the planet's centre
   group.add(clouds);
 
   const RH = R + 380;
@@ -392,6 +408,7 @@ export function createEarth({ masks, sunDir }) {
       uniforms: { uSun: { value: sun }, uGold: { value: GOLD }, uR: { value: R }, uRh: { value: RH }, uCamR: { value: 1e5 } },
     })
   );
+  halo.renderOrder = 2;
   group.add(halo);
 
   return {
@@ -400,7 +417,7 @@ export function createEarth({ masks, sunDir }) {
       const r = camPos.length();
       clouds.material.uniforms.uTime.value = time;
       clouds.material.uniforms.uCamR.value = r;
-      clouds.visible = r > RC; // below the deck it is only a faint haze, and the grade pass already draws the cloud we fly through
+      clouds.visible = r > RC - 10; // by then its alpha is already zero; the grade pass draws the cloud we fly through
       halo.material.uniforms.uCamR.value = r;
     },
   };

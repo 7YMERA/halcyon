@@ -9,6 +9,8 @@ import { loadEarth, buildMasks, createEarth, latLonToVec3, noiseGLSL, CITIES, EA
 import { createSky } from "./space.js";
 import { createNetwork } from "./network.js";
 import { createSatellites, satBytes } from "./satellites.js";
+import { createAssembly } from "./assembly.js";
+import { sanitizeShader } from "./post.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { BG } from "./theme.js";
 
@@ -73,7 +75,8 @@ export function createScene(canvas, { reduced = false } = {}) {
   const portrait = window.innerWidth < window.innerHeight;
   // phones and tablets get lower resolution and no MSAA; add ?lite to any URL to force this on a desktop
   const lite = small || window.matchMedia("(pointer: coarse)").matches || new URLSearchParams(window.location.search).has("lite");
-  const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5);
+  // up to 2 on a normal screen: capping at 1.5 on a 175% or 200% display makes the browser resample the canvas, and thin lines shimmer
+  const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1 : 2);
   const R = EARTH_R;
 
   canvas.addEventListener("webglcontextlost", (e) => {
@@ -86,6 +89,7 @@ export function createScene(canvas, { reduced = false } = {}) {
   renderer.setClearColor(BG, 1);
 
   const scene = new THREE.Scene();
+  scene.background = BG; // see lab.js: keeps the clear colour correct inside the composer's linear target
   // soft studio reflections for the satellites' metal (only physically-based materials use this; the rest of the scene is unaffected)
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -165,6 +169,16 @@ export function createScene(canvas, { reduced = false } = {}) {
   cityRoot.visible = false;
   scene.add(cityRoot);
 
+  // the particles that assemble into the skyline live in the same place and orientation as the city, but appear earlier
+  const assembly = createAssembly({ dpr, lite, curve: SC / (2 * R) });
+  const assemblyRoot = new THREE.Group();
+  assemblyRoot.position.copy(cPos);
+  assemblyRoot.quaternion.copy(cityRoot.quaternion);
+  assembly.group.scale.setScalar(SC);
+  assembly.group.rotation.y = AXIS + 0.45;
+  assemblyRoot.add(assembly.group);
+  scene.add(assemblyRoot);
+
   // dark ground for the city: a cap of the planet that fades out at its rim so the real surface shows through
   const cap = new THREE.Mesh(
     new THREE.SphereGeometry(R + 0.8, 128, 16, 0, Math.PI * 2, 0, 420 / R), // just the city's footprint, so the Peninsula stays visible beyond it
@@ -174,17 +188,18 @@ export function createScene(canvas, { reduced = false } = {}) {
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
-      uniforms: { uCenter: { value: cPos }, uBg: { value: BG } },
+      uniforms: { uCenter: { value: cPos }, uBg: { value: BG }, uFade: { value: 0 } },
       vertexShader: "varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
       fragmentShader: `
-        uniform vec3 uCenter; uniform vec3 uBg; varying vec3 vW;
+        uniform vec3 uCenter; uniform vec3 uBg; uniform float uFade; varying vec3 vW;
         void main() {
           float d = distance(vW, uCenter) / 420.;
-          gl_FragColor = vec4(uBg * 1.7, 1. - smoothstep(.45, 1., d));
+          gl_FragColor = vec4(uBg * 1.7, (1. - smoothstep(.45, 1., d)) * uFade);
         }`,
     })
   );
   cap.position.set(0, -R, 0);
+  cap.renderOrder = -1; // always drawn before the clouds above it, never decided by floating-point noise
   cityRoot.add(cap);
 
   /* ---- Post-processing ---- */
@@ -193,7 +208,8 @@ export function createScene(canvas, { reduced = false } = {}) {
   composer.setPixelRatio(dpr);
   composer.setSize(window.innerWidth, window.innerHeight);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.8, 0.65, 0.2);
+  composer.addPass(new ShaderPass(sanitizeShader(3))); // nothing brighter than 3 reaches the bloom
+  const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.8, 0.65, 0.4);
   composer.addPass(bloom);
   const grade = new ShaderPass(GradeShader);
   grade.uniforms.uGrain.value = reduced ? 0 : 0.022;
@@ -224,6 +240,8 @@ export function createScene(canvas, { reduced = false } = {}) {
   const upV = new THREE.Vector3();
   let roll = 0;
   let fov = 56;
+  let speedS = 0; // scroll speed, smoothed
+  let velS = 0;
 
   /* ---- Loading ---- */
   let earth = null;
@@ -252,26 +270,33 @@ export function createScene(canvas, { reduced = false } = {}) {
 
     await pause();
     if (topoR.status === "fulfilled") {
-      earth = createEarth({ masks: buildMasks(topoR.value), sunDir });
-      scene.add(earth.group);
+      try {
+        earth = createEarth({ masks: buildMasks(topoR.value), sunDir });
+        scene.add(earth.group);
+      } catch (err) {
+        console.warn("The planet could not be built.", err); // the city below is still worth showing
+      }
     }
     await pause();
     if (cityR.status === "fulfilled") {
       const city = cityR.value;
       worldMats = createMaterials({
         haze: 0.003,
+        night: city.night,
         curve: SC / (2 * R),
         clear: { x: endPos.x, y: endPos.y, z: endPos.z, r: 60 }, // nothing stands in the camera's way at the end
       });
       const cityGroup = new THREE.Group();
       cityGroup.scale.setScalar(SC);
       cityGroup.rotation.y = AXIS + 0.45; // twin towers seen side-on, skybridge showing
-      cityGroup.add(
-        new THREE.Mesh(city.klcc.body, worldMats.body),
-        new THREE.Mesh(city.klcc.glass, worldMats.glass),
-        new THREE.Mesh(city.district, worldMats.district)
-      );
+      cityGroup.add(new THREE.Mesh(city.district, worldMats.district));
+      // the four landmarks from the portfolio, already in their places
+      for (const key of ["klcc", "menara", "merdeka", "exchange"]) {
+        if (!city[key]) continue;
+        cityGroup.add(new THREE.Mesh(city[key].body, worldMats.body), new THREE.Mesh(city[key].glass, worldMats.glass));
+      }
       cityRoot.add(cityGroup);
+      assembly.build({ klcc: city.klcc, menara: city.menara, merdeka: city.merdeka, exchange: city.exchange });
       loaded = true;
     }
     // compile every shader now, behind the curtain, so nothing hitches when the city first comes into view
@@ -286,14 +311,17 @@ export function createScene(canvas, { reduced = false } = {}) {
   }
 
   // If the GPU cannot keep up, drop the resolution a notch at a time rather than stutter (it never goes back up, so it cannot oscillate)
+  const noAdapt = new URLSearchParams(window.location.search).has("noadapt"); // for testing
   let quality = 1;
   let emaDt = 1 / 60;
   let slowFor = 0;
   function adapt(dt) {
     emaDt += (dt - emaDt) * 0.05;
+    if (noAdapt) return;
     if (emaDt > 0.026 && quality > 0.55) {
       slowFor += dt;
-      if (slowFor > 1.5) {
+      if (slowFor > 1.5 && Math.abs(state.velocity) < 1) { // never mid-scroll: the rebuild would be a visible hitch
+        console.info("Halcyon: frames are slow, lowering the resolution to", Math.round((quality - 0.15) * 100) + "%");
         quality = Math.max(0.55, quality - 0.15);
         const r = dpr * quality;
         renderer.setPixelRatio(r);
@@ -343,14 +371,19 @@ export function createScene(canvas, { reduced = false } = {}) {
     }
 
     // speed stretches the lens and banks the camera; the lens tightens as the skyline arrives
-    const speed = reduced ? 0 : Math.min(Math.abs(state.velocity), 60);
+    // Smoothed. Raw scroll speed arrives as a sawtooth (every wheel notch is a spike), and bloom, fringing and the lens
+    // all follow it: unsmoothed, the whole screen pulses ten or twenty times a second while you scroll.
+    const k = 1 - Math.pow(0.02, dt);
+    speedS += ((reduced ? 0 : Math.min(Math.abs(state.velocity), 60)) - speedS) * k;
+    velS += ((reduced ? 0 : state.velocity) - velS) * k;
+    const speed = speedS;
     const targetFov = 56 + speed * 0.35 + (1 - state.intro) * 40 - THREE.MathUtils.smoothstep(p, 0.88, 1) * 14;
     fov += (targetFov - fov) * (1 - Math.pow(0.0005, dt));
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    const targetRoll = reduced ? 0 : THREE.MathUtils.clamp(-state.velocity * 0.0012, -0.12, 0.12);
+    const targetRoll = reduced ? 0 : THREE.MathUtils.clamp(-velS * 0.0012, -0.12, 0.12);
     roll += (targetRoll - roll) * (1 - Math.pow(0.002, dt));
     camera.rotateZ(roll);
 
@@ -372,6 +405,8 @@ export function createScene(canvas, { reduced = false } = {}) {
     // (it is enormous at the planet's scale, so it must not appear until we are below the cloud deck)
     cityRoot.visible = loaded && p > 0.665; // not before it starts to fade in, or it shows as a black silhouette over the Peninsula
     if (worldMats) worldMats.setMix(THREE.MathUtils.smoothstep(p, 0.66, 0.9));
+    cap.material.uniforms.uFade.value = THREE.MathUtils.smoothstep(p, 0.665, 0.75); // the ground comes up gently instead of popping in
+    assembly.update(t, p);
 
     // the cloud deck sits at 260 above the ground
     const cloud = 1 - THREE.MathUtils.smoothstep(Math.abs(alt - 260), 0, 160);

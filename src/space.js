@@ -65,7 +65,7 @@ const starVert = /* glsl */ `
   varying float vA;
   varying float vWarm;
   void main() {
-    vA = .6 + .4 * sin(uTime * 1.3 * uMotion + aSeed * 100.);
+    vA = .9 + .1 * sin(uTime * 1.3 * uMotion + aSeed * 100.); // a calm shimmer: anything stronger reads as flicker
     vWarm = aWarm;
     gl_PointSize = aSize * uDpr;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
@@ -115,7 +115,7 @@ export function createSky({ renderer, dpr, reduced, small }) {
     if (Math.random() > 0.35 + 0.65 * band) continue;
     pos.set([v.x * 15000, v.y * 15000, v.z * 15000], i * 3);
     seed[i] = Math.random();
-    size[i] = 0.9 + Math.pow(Math.random(), 4) * 3.6;
+    size[i] = 1.6 + Math.pow(Math.random(), 4) * 3.2; // never under a pixel and a half: smaller points blink on and off as the camera moves
     warm[i] = Math.random() < 0.1 ? 1 : 0;
     i++;
   }

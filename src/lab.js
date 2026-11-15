@@ -6,7 +6,9 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { fetchJSON } from "./city.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { sanitizeShader } from "./post.js";
+import { fetchJSON, decodeLandmark, sampleSurface, LANDMARKS } from "./city.js";
 import { buildWorldMask } from "./earth.js";
 import { BG, CYAN, GOLD } from "./theme.js";
 
@@ -191,6 +193,9 @@ renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.setClearColor(BG, 1);
 
 const scene = new THREE.Scene();
+// Not just renderer.setClearColor: the composer's full-screen passes leave a screen-encoded clear colour in the GPU state, and the
+// next frame's explicit clear into the linear target would reuse it, encoding the background twice (a milky blue instead of near-black).
+scene.background = BG;
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 50);
 const fitCamera = () => {
   const aspect = window.innerWidth / window.innerHeight;
@@ -274,6 +279,7 @@ const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(window
 composer.setPixelRatio(dpr);
 composer.setSize(window.innerWidth, window.innerHeight);
 composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new ShaderPass(sanitizeShader(1.6))); // thousands of additive points pile up on a pixel; without a cap the bloom turns the whole screen into haze
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.7, 0.3, 0.32)); // high threshold: only the hot nodes glow, the background stays dark
 composer.addPass(new OutputPass());
 
@@ -349,9 +355,13 @@ async function boot() {
   setForm(attrs.aB, attrs.aTB, forms[0]);
   $("#next").disabled = false;
 
-  const [topo, klcc] = await Promise.all([
-    fetchJSON(`${base}countries-50m.json`, () => {}).catch(() => null),
-    fetchJSON(`${base}klcc.json`, () => {}).catch(() => null),
+  const get = (f) => fetchJSON(`${base}${f}`, () => {}).catch(() => null);
+  const [topo, klcc, menara, merdeka, exchange] = await Promise.all([
+    get("countries-50m.json"),
+    get("klcc.json"),
+    get("menara_kl.json"),
+    get("merdeka118.json"),
+    get("exchange106.json"),
   ]);
   const rest = [];
   await pause();
@@ -361,6 +371,25 @@ async function boot() {
   }
   if (klcc) {
     rest.push({ name: "Petronas Towers", ...towers(klcc) });
+    await pause();
+  }
+  // the other landmarks from the portfolio, each two units tall, then all four together in their real layout
+  const lone = (json, name, tall) => {
+    if (!json) return;
+    const raw = decodeLandmark(json);
+    rest.push({ name, ...sampleSurface([{ raw, x: 0, z: 0, ry: 0 }], N, { scale: tall / raw.height, base: -1.05 }) });
+  };
+  lone(menara, "Menara KL", 2.1);
+  await pause();
+  lone(merdeka, "Merdeka 118", 2.3);
+  await pause();
+  lone(exchange, "The Exchange 106", 2.1);
+  await pause();
+  const placed = [["klcc", klcc], ["menara", menara], ["merdeka", merdeka], ["exchange", exchange]]
+    .filter(([, j]) => j)
+    .map(([k, j]) => ({ raw: decodeLandmark(j), ...LANDMARKS[k] }));
+  if (placed.length > 1) {
+    rest.push({ name: "KL skyline", ...sampleSurface(placed, N, { scale: 0.0042, centre: [-100, -150], base: -1.1 }) });
     await pause();
   }
   rest.push({ name: "Torus knot", ...torusKnot() });
@@ -426,7 +455,7 @@ gsap.ticker.add((time, deltaMs) => {
   composer.render();
 });
 
-if (new URLSearchParams(location.search).has("debug")) window.__lab = { go: (k) => ((userActive = performance.now()), morphTo(k)), count: () => forms.length, gsap };
+if (new URLSearchParams(location.search).has("debug")) window.__lab = { go: (k) => ((userActive = performance.now()), morphTo(k)), count: () => forms.length, gsap, composer, points };
 boot().catch((err) => {
   console.warn("The lab could not finish loading.", err);
   $("#lab-status").textContent = "Some forms could not load.";

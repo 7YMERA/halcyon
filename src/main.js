@@ -123,7 +123,11 @@ function showAltitude(units) {
 // where on the planet we are, live: the point on the ground directly below the camera
 const fmtLat = (d) => `${Math.abs(d).toFixed(3).padStart(6, "0")}° ${d >= 0 ? "N" : "S"}`;
 const fmtLon = (d) => `${Math.abs(d).toFixed(3).padStart(7, "0")}° ${d >= 0 ? "E" : "W"}`;
+let lastHud = 0;
 function showCoords(lat, lon) {
+  const now = performance.now();
+  if (now - lastHud < 100) return; // ten times a second is plenty, and it stops the text repainting every frame
+  lastHud = now;
   hudLat.textContent = fmtLat(lat);
   hudLon.textContent = fmtLon(lon);
 }
@@ -150,7 +154,8 @@ gsap.ticker.add((time, deltaMs) => {
   }
 
   // speed comes from what the camera actually did this frame
-  const velocity = reduced ? 0 : ((progress - prevProgress) * maxScroll) / Math.max(dt, 0.001) / 60;
+  // measured over the real frame time, not the clamped one: after a long frame the clamp would overstate the speed
+  const velocity = reduced ? 0 : ((progress - prevProgress) * maxScroll) / Math.max(deltaMs / 1000, 0.001) / 60;
   prevProgress = progress;
 
   stage.state.progress = progress;
