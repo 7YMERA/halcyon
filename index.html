@@ -3,69 +3,92 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Halcyon</title>
-  <meta name="description" content="A slow descent through light. A scroll-driven WebGL journey." />
-  <meta name="theme-color" content="#05060a" />
+  <title>Angkasa</title>
+  <meta name="description" content="A scroll-driven descent from orbit to Kuala Lumpur." />
+  <meta name="theme-color" content="#050716" />
   <script type="module" src="/src/main.js"></script>
 </head>
 <body>
-  <noscript><style>.loader{display:none}</style></noscript>
+  <noscript><style>.curtain{display:none}</style></noscript>
   <canvas id="stage" aria-hidden="true"></canvas>
 
-  <!-- Loader -->
-  <div class="loader" id="loader">
-    <p class="loader__label">Loading <em>Kuala Lumpur</em></p>
-    <div class="loader__foot">
-      <p class="loader__count" aria-hidden="true"><span id="loader-num">0</span><i>%</i></p>
-      <button class="loader__enter" id="enter" type="button" disabled>
-        <span>Enter</span>
-      </button>
+  <!-- Split curtain: loads in silence, then parts along the seam -->
+  <div class="curtain" id="curtain">
+    <div class="half half--l" aria-hidden="true">
+      <div class="half__in">
+        <svg class="mark mark--lg" viewBox="0 0 24 24"><path d="M17.36 5.63A9 9 0 1 0 17.36 18.37A7.2 7.2 0 1 1 17.36 5.63Z"/><polygon class="star14" data-cx="16" data-cy="12" data-ro="3.6" data-ri="1.8"/></svg>
+        <p class="curtain__word">Angkasa</p>
+        <p class="curtain__tag">From orbit to Kuala Lumpur</p>
+        <p class="curtain__state">Preparing the descent</p>
+      </div>
     </div>
-    <p class="sr-only" id="loader-status" role="status">Loading</p>
+    <div class="half half--r" aria-hidden="true">
+      <div class="half__in">
+        <svg class="mark mark--lg" viewBox="0 0 24 24"><path d="M17.36 5.63A9 9 0 1 0 17.36 18.37A7.2 7.2 0 1 1 17.36 5.63Z"/><polygon class="star14" data-cx="16" data-cy="12" data-ro="3.6" data-ri="1.8"/></svg>
+        <p class="curtain__word">Angkasa</p>
+        <p class="curtain__tag">From orbit to Kuala Lumpur</p>
+        <p class="curtain__state">Preparing the descent</p>
+      </div>
+    </div>
+    <div class="seam" id="seam" aria-hidden="true"></div>
+    <div class="curtain__ui">
+      <button class="enter" id="enter" type="button" disabled>
+        <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+        <span>Begin descent</span>
+      </button>
+      <p class="curtain__hint">Sound is optional. Best with headphones.</p>
+    </div>
+    <p class="sr-only" id="loader-status" role="status">Preparing the descent</p>
   </div>
 
   <!-- HUD -->
   <header class="hud hud--top">
-    <a class="hud__mark" href="#top">Halcyon</a>
+    <a class="hud__mark" href="#top">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.36 5.63A9 9 0 1 0 17.36 18.37A7.2 7.2 0 1 1 17.36 5.63Z"/><polygon class="star14" data-cx="16" data-cy="12" data-ro="3.6" data-ri="1.8"/></svg>
+      <span>Angkasa</span>
+    </a>
     <button class="hud__sound" id="sound" type="button" aria-pressed="false">
       Sound <span id="sound-state">off</span>
     </button>
   </header>
   <aside class="hud hud--bottom" aria-hidden="true">
-    <p class="hud__chapter"><span id="hud-index">00</span> / <span id="hud-name">Arrival</span></p>
-    <div class="hud__meter"><i id="hud-bar"></i></div>
+    <p class="hud__chapter"><span id="hud-index">00</span> / <span id="hud-name">Angkasa</span></p>
+    <div class="hud__right">
+      <p class="hud__alt">Alt <b id="hud-alt">408</b> km</p>
+      <div class="hud__meter"><i id="hud-bar"></i></div>
+    </div>
   </aside>
 
-    <main id="top" tabindex="-1">
-    <section class="chapter chapter--hero" data-chapter="00" data-name="Arrival">
+  <main id="top" tabindex="-1">
+    <section class="chapter chapter--hero" data-chapter="00" data-name="Angkasa">
       <div class="copy">
-        <h1 class="display" data-split>Halcyon</h1>
-        <p class="lede" data-split>A slow descent through light.</p>
+        <h1 class="display" data-split>Angkasa</h1>
+        <p class="lede" data-split>From orbit to Kuala Lumpur</p>
       </div>
-      <p class="scrollhint" aria-hidden="true"><span>Scroll</span><i></i></p>
+      <p class="scrollhint" aria-hidden="true"><span>Scroll to descend</span><i></i></p>
     </section>
 
-    <section class="chapter chapter--left" data-chapter="01" data-name="Drift">
+    <section class="chapter chapter--left" data-chapter="01" data-name="Orbit">
       <div class="copy">
-        <p class="eyebrow" data-fade>01 &mdash; Drift</p>
-        <h2 class="title" data-split>Nothing here is in a hurry.</h2>
-        <p class="body" data-fade>Scroll is the only control. Every bit of movement you see is a direct answer to your hand, eased just enough to feel like weight rather than lag.</p>
-      </div>
-    </section>
-
-    <section class="chapter chapter--right" data-chapter="02" data-name="Depth">
-      <div class="copy">
-        <p class="eyebrow" data-fade>02 &mdash; Depth</p>
-        <h2 class="title" data-split>Space is made of layers.</h2>
-        <p class="body" data-fade>Thousands of particles sit at different distances and fade into the dark. Your brain reads that falloff as depth, so the flat screen stops feeling flat.</p>
+        <p class="eyebrow" data-fade>01 &mdash; Orbit</p>
+        <h2 class="title" data-split>A blue edge in the dark.</h2>
+        <p class="body" data-fade>Angkasa is the Malay word for outer space. From up here the planet is a curve of light, and there is only one way to go: down.</p>
       </div>
     </section>
 
-    <section class="chapter chapter--left" data-chapter="03" data-name="Signal">
+    <section class="chapter chapter--right" data-chapter="02" data-name="Nusantara">
       <div class="copy">
-        <p class="eyebrow" data-fade>03 &mdash; Signal</p>
-        <h2 class="title" data-split>Light needs a reason to glow.</h2>
-        <p class="body" data-fade>Bloom, grain and a touch of lens fringing only kick in where the scene is bright or moving fast. Speed up your scroll and watch the edges split.</p>
+        <p class="eyebrow" data-fade>02 &mdash; Nusantara</p>
+        <h2 class="title" data-split>Two lands, one sea.</h2>
+        <p class="body" data-fade>The Peninsula and Borneo, traced in the yellow of the crescent and star. The South China Sea runs between them, and day gives way to dusk.</p>
+      </div>
+    </section>
+
+    <section class="chapter chapter--left" data-chapter="03" data-name="Descent">
+      <div class="copy">
+        <p class="eyebrow" data-fade>03 &mdash; Descent</p>
+        <h2 class="title" data-split>Through the cloud.</h2>
+        <p class="body" data-fade>Speed up your scroll and the lens stretches and the edges split. Then the cloud deck opens, and the first lights appear.</p>
       </div>
     </section>
 
@@ -74,7 +97,7 @@
         <p class="eyebrow" data-fade>04 &mdash; Kuala Lumpur</p>
         <h2 class="title" data-split>Home, after dark.</h2>
         <p class="body" data-fade>The skyline at the end of the path is real geometry: the Petronas Twin Towers and the streets around them, lit window by window.</p>
-        <button class="again" id="again" type="button">Back to the start</button>
+        <button class="again" id="again" type="button">Back to orbit</button>
       </div>
     </section>
   </main>

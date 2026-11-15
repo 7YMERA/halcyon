@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { BG, GOLD as AMBER, ICE } from "./theme.js";
 
 /*
  * Kuala Lumpur, from the 7YMERA skyline repo:
@@ -17,6 +18,7 @@ export const TOWER_CENTRE = [-3, -9]; // metres, midpoint between the two towers
 // Byte sizes of the raw JSON, used for an honest progress figure
 // (the stream reports decoded bytes, so the content-length header would disagree behind gzip)
 const EXPECT = { klcc: 527495, district: 1589977 };
+export const CITY_BYTES = EXPECT.klcc + EXPECT.district;
 
 // The district has its own blocky towers; this circle (x, z, radius in metres) is cut out to make room for the detailed model.
 const KLCC_PLOT = [[42.1, 42.8, 151.5]];
@@ -28,7 +30,7 @@ const b64 = (str, Type) => {
   return new Type(u.buffer);
 };
 
-async function fetchJSON(url, onBytes) {
+export async function fetchJSON(url, onBytes) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   if (!res.body) {
@@ -180,6 +182,7 @@ export async function loadCity(base, onProgress) {
 /* lit windows after dark, a scan line while loading, distance haze.   */
 /* ------------------------------------------------------------------ */
 const vert = /* glsl */ `
+  uniform float uCurve;
   varying vec3 vLocal;
   varying vec3 vLN;
   varying vec3 vWorld;
@@ -187,7 +190,10 @@ const vert = /* glsl */ `
   void main() {
     vLocal = position;
     vLN = normal;
-    vec4 w = modelMatrix * vec4(position, 1.0);
+    // the city sits on a planet: bend it down with the ground (position is in metres)
+    vec3 p = position;
+    p.y -= dot(p.xz, p.xz) * uCurve;
+    vec4 w = modelMatrix * vec4(p, 1.0);
     vWorld = w.xyz;
     vN = normalize(mat3(modelMatrix) * normal);
     gl_Position = projectionMatrix * viewMatrix * w;
@@ -201,7 +207,7 @@ const frag = /* glsl */ `
   uniform float uMix;
   uniform float uHaze;
   uniform float uGlass;
-  uniform vec3 uClear;
+  uniform vec4 uClear;
   varying vec3 vLocal;
   varying vec3 vLN;
   varying vec3 vWorld;
@@ -215,7 +221,7 @@ const frag = /* glsl */ `
 
   void main() {
     if (vLocal.y > uReveal) discard;
-    if (uClear.z > 0.0 && distance(vWorld.xz, uClear.xy) < uClear.z) discard;
+    if (uClear.w > 0.0 && distance(vWorld, uClear.xyz) < uClear.w) discard;
 
     vec3 n = normalize(vN);
     if (!gl_FrontFacing) n = -n;
@@ -253,11 +259,7 @@ const frag = /* glsl */ `
   }
 `;
 
-const BG = new THREE.Color(0x05060a);
-const AMBER = new THREE.Color(0xffb454);
-const ICE = new THREE.Color(0xcfe3ff);
-
-export function createMaterials({ haze, reveal = 1e4, clear = null }) {
+export function createMaterials({ haze, reveal = 1e4, clear = null, curve = 0 }) {
   const make = (glass) =>
     new THREE.ShaderMaterial({
       vertexShader: vert,
@@ -271,7 +273,8 @@ export function createMaterials({ haze, reveal = 1e4, clear = null }) {
         uMix: { value: 1 },
         uHaze: { value: haze },
         uGlass: { value: glass },
-        uClear: { value: clear ? new THREE.Vector3(clear.x, clear.z, clear.r) : new THREE.Vector3(0, 0, 0) },
+        uCurve: { value: curve },
+        uClear: { value: clear ? new THREE.Vector4(clear.x, clear.y, clear.z, clear.r) : new THREE.Vector4(0, 0, 0, 0) },
       },
     });
   const body = make(0);

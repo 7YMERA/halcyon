@@ -11,9 +11,25 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const hudBar = $("#hud-bar");
-const loader = $("#loader");
+const hudAlt = $("#hud-alt");
+const curtain = $("#curtain");
 const enter = $("#enter");
 const status = $("#loader-status");
+
+/* The 14-point star of the crescent mark */
+$$(".star14").forEach((el) => {
+  const cx = +el.dataset.cx;
+  const cy = +el.dataset.cy;
+  const ro = +el.dataset.ro;
+  const ri = +el.dataset.ri;
+  const pts = [];
+  for (let i = 0; i < 28; i++) {
+    const r = i % 2 ? ri : ro;
+    const a = (Math.PI * i) / 14 - Math.PI / 2;
+    pts.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
+  }
+  el.setAttribute("points", pts.join(" "));
+});
 
 /* ------------------------------------------------------------------ */
 /* Scene (falls back to a plain dark page if WebGL is unavailable)     */
@@ -24,17 +40,18 @@ try {
 } catch (err) {
   console.warn("WebGL unavailable, running without the 3D scene.", err);
   stage = {
-    state: { progress: 0, velocity: 0, intro: 1, fade: 0, mouse: { set() {} } },
+    state: { progress: 0, velocity: 0, intro: 1, fade: 0, altitude: 2387, mouse: { set() {} } },
     update() {},
     resize() {},
     setGates() {},
     loadAssets: async () => {},
-    setLoadReveal() {},
-    setMode() {},
   };
 }
 
-// Page content is locked and inert until the user presses Enter.
+// `?debug` exposes the stage so a camera can be parked anywhere: window.__stage.state.override = { x, y, z, tx, ty, tz }
+if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { __stage: stage, __gsap: gsap });
+
+// Page content is locked and inert until the curtain opens.
 const gated = $$("main, .hud");
 gated.forEach((el) => el.setAttribute("inert", ""));
 document.body.classList.add("is-locked");
@@ -60,7 +77,20 @@ function measure() {
     const mid = sec.offsetTop + sec.offsetHeight / 2 - window.innerHeight / 2;
     return Math.min(1, Math.max(0, mid / maxScroll));
   });
-  stage.setGates(centers.slice(1));
+}
+
+/* Altitude as kilometres: 408 km at the start (about where the space station flies), under half a kilometre at the end */
+const ALT_END = 87;
+const ALT_SPAN = 2300;
+let lastAlt = "";
+function showAltitude(units) {
+  const f = Math.min(1, Math.max(0, (units - ALT_END) / ALT_SPAN));
+  const km = 0.35 + 408 * Math.pow(f, 1.6);
+  const txt = km >= 10 ? Math.round(km).toString() : km.toFixed(1);
+  if (txt !== lastAlt) {
+    lastAlt = txt;
+    hudAlt.textContent = txt;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -84,13 +114,14 @@ gsap.ticker.add((time, deltaMs) => {
     progress += (raw - progress) * (1 - Math.pow(0.0008, dt));
   }
 
-  // speed (px/s equivalent) comes from what the camera actually did this frame
+  // speed comes from what the camera actually did this frame
   const velocity = reduced ? 0 : ((progress - prevProgress) * maxScroll) / Math.max(dt, 0.001) / 60;
   prevProgress = progress;
 
   stage.state.progress = progress;
   stage.state.velocity = velocity;
   hudBar.style.transform = `scaleX(${progress.toFixed(4)})`;
+  showAltitude(stage.state.altitude);
   updateSound(progress, velocity);
   stage.update(time, dt);
 });
@@ -131,7 +162,7 @@ if (!reduced) {
   $$("[data-split]").forEach((el) => {
     const inner = $$(".w > span", el);
     gsap.set(inner, { yPercent: 115 });
-    if (el.closest(".chapter--hero")) return; // hero plays on Enter instead
+    if (el.closest(".chapter--hero")) return; // hero plays when the curtain opens
     ScrollTrigger.create({
       trigger: el,
       start: "top 82%",
@@ -165,17 +196,18 @@ $$(".chapter").forEach((sec) => {
 });
 
 const toTop = (duration) => (lenis ? lenis.scrollTo(0, { duration }) : window.scrollTo({ top: 0 }));
-$("#again").addEventListener("click", () => toTop(3.2));
+$("#again").addEventListener("click", () => toTop(3.6));
 $(".hud__mark").addEventListener("click", (e) => {
   e.preventDefault();
-  toTop(2.4);
+  toTop(2.8);
 });
 
 /* ------------------------------------------------------------------ */
-/* Loader: streams the Kuala Lumpur model, then waits for Enter        */
+/* Curtain: loads in silence, then parts along the seam                */
 /* ------------------------------------------------------------------ */
-const num = $("#loader-num");
-let real = 0; // share of the model's bytes actually received
+const seam = $("#seam");
+const setSeam = gsap.quickSetter(seam, "scaleY");
+let real = 0; // share of the model data actually received
 let fontsOk = false;
 const pace = { v: 0 };
 
@@ -189,20 +221,20 @@ gsap.to(pace, { v: 1, duration: reduced ? 0.01 : 2.6, ease: "power2.inOut" });
 
 stage
   .loadAssets(`${import.meta.env.BASE_URL}models/`, (p) => (real = p))
-  .catch((err) => console.warn("Model failed to load, continuing without it.", err))
+  .catch((err) => console.warn("Model data failed to load, continuing without it.", err))
   .finally(() => (real = 1));
 
 function ready() {
-  if (!enter.disabled) return;
+  if (curtain.classList.contains("is-ready")) return;
+  curtain.classList.add("is-ready");
   enter.disabled = false;
-  status.textContent = "Ready";
+  status.textContent = "Ready. Press the button to begin the descent.";
   enter.focus({ preventScroll: true });
 }
 
 function tickLoader() {
   const shown = Math.min(real, pace.v);
-  stage.setLoadReveal(shown);
-  num.textContent = Math.round(shown * 100);
+  setSeam(shown); // the seam grows from the middle outward
   if (shown >= 1 && fontsOk) {
     gsap.ticker.remove(tickLoader);
     ready();
@@ -210,34 +242,34 @@ function tickLoader() {
 }
 gsap.ticker.add(tickLoader);
 setTimeout(() => {
-  // never leave a visitor stuck on the loader
+  // never leave a visitor stuck on the curtain
   gsap.ticker.remove(tickLoader);
-  stage.setLoadReveal(1);
-  num.textContent = "100";
+  setSeam(1);
   ready();
 }, 20000);
 
 enter.addEventListener("click", () => {
   const start = () => {
-    stage.setMode("world");
     gated.forEach((el) => el.removeAttribute("inert"));
     document.body.classList.remove("is-locked");
     if (lenis) lenis.start();
     $("#top").focus({ preventScroll: true });
   };
+  enter.disabled = true;
   if (reduced) {
     start();
-    gsap.set(loader, { autoAlpha: 0 });
+    gsap.set(curtain, { autoAlpha: 0 });
     return;
   }
-  // dip to black, swap the scene behind it, come back up inside the journey
-  const tl = gsap.timeline();
-  tl.to(stage.state, { fade: 1, duration: 0.8, ease: "power2.in" });
-  tl.to(loader, { autoAlpha: 0, duration: 0.4 }, 0.4);
-  tl.add(start);
-  tl.to(stage.state, { fade: 0, duration: 1.6, ease: "power2.out" });
-  tl.to(stage.state, { intro: 1, duration: 2.6, ease: "expo.out" }, "<");
-  tl.to($$(".chapter--hero .w > span"), { yPercent: 0, duration: 1.4, ease: "expo.out", stagger: 0.12 }, "<0.5");
+  const tl = gsap.timeline({ onComplete: () => gsap.set(curtain, { autoAlpha: 0 }) });
+  tl.to(".curtain__ui", { autoAlpha: 0, duration: 0.3 });
+  tl.to(seam, { scaleX: 7, duration: 0.55, ease: "power3.in" }, 0); // the light widens, then the halves part
+  tl.to(".half--l", { xPercent: -101, duration: 1.6, ease: "expo.inOut" }, 0.5);
+  tl.to(".half--r", { xPercent: 101, duration: 1.6, ease: "expo.inOut" }, 0.5);
+  tl.to(seam, { autoAlpha: 0, duration: 1.1 }, 0.6);
+  tl.add(start, 0.7);
+  tl.to(stage.state, { intro: 1, duration: 3.4, ease: "expo.out" }, 0.5); // the lens pulls in
+  tl.to($$(".chapter--hero .w > span"), { yPercent: 0, duration: 1.5, ease: "expo.out", stagger: 0.1 }, 1.5);
 });
 stage.state.intro = reduced ? 1 : 0;
 
@@ -296,7 +328,7 @@ soundBtn.addEventListener("click", async () => {
 
 function updateSound(p, velocity) {
   if (!audio || audio.ctx.state !== "running") return;
-  // the drone opens up as you go deeper and brightens when you scroll fast
+  // the drone opens up as you fall and brightens when you scroll fast
   const f = 260 + p * 700 + Math.min(Math.abs(velocity), 40) * 14;
   audio.filter.frequency.setTargetAtTime(f, audio.ctx.currentTime, 0.4);
 }

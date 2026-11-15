@@ -1,19 +1,34 @@
-# Halcyon
+# Angkasa
 
-A scroll-driven WebGL journey. A real 3D model of Kuala Lumpur streams in on the loader, then the camera flies along a curve through a particle field and arrives at the skyline.
-Built with Three.js, GSAP ScrollTrigger and Lenis. Respects `prefers-reduced-motion`, and falls back to a plain page if WebGL is unavailable.
+A scroll-driven descent from orbit to Kuala Lumpur, rendered in real time with WebGL.
+*Angkasa* is Malay for outer space.
+
+Built with Three.js, GSAP ScrollTrigger and Lenis. Respects `prefers-reduced-motion` (one still view per chapter) and falls back to a plain page if WebGL is unavailable.
 
 ```bash
 npm install
 npm run dev
 ```
 
+## The journey
+
+1. **Curtain.** The model data streams in while a seam fills outward from the middle (no numbers). When it is ready, the curtain splits along the seam.
+2. **Orbit.** The day-lit planet, with Malaysia traced in the yellow of the crescent and star.
+3. **Nusantara.** The sun sets as you fall: city lights come up across the Peninsula, Borneo and Sumatra.
+4. **Descent.** Through the cloud deck, then the first lights.
+5. **Kuala Lumpur.** The Petronas Twin Towers and the district around them at night, windows lit by a shader.
+
 ## How it works
 
-- **Loader:** `src/city.js` streams the model files and reports real byte progress. The Petronas Twin Towers rise out of the dark as the percentage climbs. A short minimum ease keeps a cached load from flashing past.
-- **Journey:** scroll drives the camera along a curve. Each ring is placed at its chapter's real scroll position, so you fly through it as that chapter's title appears.
-- **Finale:** the KLCC district at night, with windows lit by a shader, and the detailed Petronas model standing where the district's own blocky towers were cut out.
+- `src/earth.js`: rasterises country outlines into two masks (world, plus a sharper one over Malaysia and its neighbours); planet, cloud and atmosphere shaders; procedural night lights plus real city positions.
+- `src/city.js`: streams and decodes the KL models, cuts room for the detailed towers, and one shader for towers and district (rim light, procedural lit windows, haze).
+- `src/space.js`: a nebula baked once into a texture, and a star field.
+- `src/scene.js`: the descent path, camera, sun, cloud pass and post-processing.
+- `src/main.js`: curtain, scroll, text reveals, altitude readout, optional synthesized sound.
 
-## Models
+Add `?debug` to the URL to expose `window.__stage` and `window.__gsap` for parking the camera anywhere.
 
-`public/models/klcc.json` and `public/models/klcc_district.json` come from [7YMERA/7ymera.github.io](https://github.com/7YMERA/7ymera.github.io) (`assets/city/`). Check that repo for the original sources and licences before reusing the data elsewhere.
+## Data
+
+- `public/models/klcc.json`, `klcc_district.json`: from [7YMERA/7ymera.github.io](https://github.com/7YMERA/7ymera.github.io) (`assets/city/`). Check that repo for the original sources and licences before reusing them.
+- `public/models/countries-50m.json`: [Natural Earth](https://www.naturalearthdata.com/) country outlines (public domain), as packaged by `world-atlas`.
