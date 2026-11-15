@@ -31,6 +31,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 body.is-locked { overflow: hidden; }
+body.is-locked main { visibility: hidden; }
 
 #stage {
   position: fixed;
@@ -44,24 +45,34 @@ body.is-locked { overflow: hidden; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
 /* ---------- Loader ---------- */
+/* transparent: the canvas behind it shows the Petronas Towers rising as the model streams in */
 .loader {
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 2.5rem;
-  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(88px, 12svh) var(--gutter) max(28px, env(safe-area-inset-bottom));
 }
+.loader__label {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.loader__label em { font-family: var(--serif); font-size: 1.5em; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.loader__foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem; }
 .loader__count {
   margin: 0;
   font-family: var(--serif);
-  font-size: clamp(5rem, 18vw, 12rem);
-  line-height: 1;
+  font-size: clamp(4.5rem, 14vw, 10rem);
+  line-height: 0.85;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 40px var(--bg);
 }
-.loader__count i { font-style: normal; font-size: 0.35em; color: var(--muted); margin-left: 0.1em; }
+.loader__count i { font-style: normal; font-size: 0.32em; color: var(--muted); margin-left: 0.1em; }
 .loader__enter {
   font: inherit;
   font-size: 0.8rem;
@@ -95,7 +106,8 @@ body.is-locked { overflow: hidden; }
   pointer-events: none;
 }
 .hud--top { top: 0; padding-top: max(20px, env(safe-area-inset-top)); }
-.hud--bottom { bottom: 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+.hud--bottom { bottom: 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); transition: opacity 0.8s var(--ease); }
+body.is-locked .hud--bottom { opacity: 0; }
 .hud a, .hud button { pointer-events: auto; }
 .hud__mark, .hud__sound {
   color: #fff;
@@ -139,7 +151,7 @@ main { position: relative; z-index: 5; }
 }
 .chapter--hero { min-height: 100svh; flex-direction: column; justify-content: center; text-align: center; position: relative; }
 .chapter--right { justify-content: flex-end; }
-.chapter--end { min-height: 120svh; justify-content: center; text-align: center; }
+.chapter--end { min-height: 120svh; justify-content: flex-start; }
 .copy { max-width: 40rem; text-shadow: 0 0 40px var(--bg), 0 0 12px var(--bg); }
 
 .display {
@@ -174,7 +186,6 @@ main { position: relative; z-index: 5; }
   text-wrap: balance;
 }
 .body { margin: 1.6rem 0 0; max-width: 34ch; color: var(--muted); }
-.chapter--end .body, .chapter--end .copy { margin-inline: auto; }
 
 .again {
   margin-top: 2.4rem;
@@ -223,6 +234,7 @@ main { position: relative; z-index: 5; }
 @media (max-width: 700px) {
   .chapter--left, .chapter--right { align-items: flex-end; padding-bottom: 14svh; }
   .body { max-width: 30ch; }
+  .chapter--end { align-items: flex-start; min-height: 100svh; padding-top: 24svh; }
 }
 
 @media (prefers-reduced-motion: reduce) {

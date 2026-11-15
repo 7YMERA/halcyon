@@ -14,11 +14,14 @@
 
   <!-- Loader -->
   <div class="loader" id="loader">
-    <p class="loader__count" aria-hidden="true"><span id="loader-num">0</span><i>%</i></p>
+    <p class="loader__label">Loading <em>Kuala Lumpur</em></p>
+    <div class="loader__foot">
+      <p class="loader__count" aria-hidden="true"><span id="loader-num">0</span><i>%</i></p>
+      <button class="loader__enter" id="enter" type="button" disabled>
+        <span>Enter</span>
+      </button>
+    </div>
     <p class="sr-only" id="loader-status" role="status">Loading</p>
-    <button class="loader__enter" id="enter" type="button" disabled>
-      <span>Enter</span>
-    </button>
   </div>
 
   <!-- HUD -->
@@ -66,10 +69,11 @@
       </div>
     </section>
 
-    <section class="chapter chapter--end" data-chapter="04" data-name="Return">
+    <section class="chapter chapter--end" data-chapter="04" data-name="Kuala Lumpur">
       <div class="copy">
-        <p class="eyebrow" data-fade>04 &mdash; Return</p>
-        <h2 class="title" data-split>Begin again.</h2>
+        <p class="eyebrow" data-fade>04 &mdash; Kuala Lumpur</p>
+        <h2 class="title" data-split>Home, after dark.</h2>
+        <p class="body" data-fade>The skyline at the end of the path is real geometry: the Petronas Twin Towers and the streets around them, lit window by window.</p>
         <button class="again" id="again" type="button">Back to the start</button>
       </div>
     </section>

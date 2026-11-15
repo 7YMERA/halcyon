@@ -23,7 +23,15 @@ try {
   stage = createScene($("#stage"), { reduced });
 } catch (err) {
   console.warn("WebGL unavailable, running without the 3D scene.", err);
-  stage = { state: { progress: 0, velocity: 0, intro: 1, mouse: { set() {} } }, update() {}, resize() {}, setGates() {} };
+  stage = {
+    state: { progress: 0, velocity: 0, intro: 1, fade: 0, mouse: { set() {} } },
+    update() {},
+    resize() {},
+    setGates() {},
+    loadAssets: async () => {},
+    setLoadReveal() {},
+    setMode() {},
+  };
 }
 
 // Page content is locked and inert until the user presses Enter.
@@ -164,41 +172,72 @@ $(".hud__mark").addEventListener("click", (e) => {
 });
 
 /* ------------------------------------------------------------------ */
-/* Loader -> Enter                                                     */
+/* Loader: streams the Kuala Lumpur model, then waits for Enter        */
 /* ------------------------------------------------------------------ */
 const num = $("#loader-num");
-const counter = { v: 0 };
-const show = () => (num.textContent = Math.round(counter.v));
+let real = 0; // share of the model's bytes actually received
+let fontsOk = false;
+const pace = { v: 0 };
+
+// Never faster than the network, and never faster than a short ease, so a cached load still reads as an entrance.
+gsap.to(pace, { v: 1, duration: reduced ? 0.01 : 2.6, ease: "power2.inOut" });
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  fontsOk = true;
+  measure();
+  ScrollTrigger.refresh(); // fonts change line breaks, so re-measure triggers
+});
+
+stage
+  .loadAssets(`${import.meta.env.BASE_URL}models/`, (p) => (real = p))
+  .catch((err) => console.warn("Model failed to load, continuing without it.", err))
+  .finally(() => (real = 1));
 
 function ready() {
   if (!enter.disabled) return;
-  gsap.to(counter, { v: 100, duration: 0.3, onUpdate: show });
   enter.disabled = false;
   status.textContent = "Ready";
   enter.focus({ preventScroll: true });
 }
 
-const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
-const countTween = gsap.to(counter, { v: 90, duration: reduced ? 0.01 : 1.4, ease: "power2.out", onUpdate: show });
-Promise.all([fontsReady, new Promise((r) => countTween.then(r))]).then(() => {
-  measure();
-  ScrollTrigger.refresh(); // fonts change line breaks, so re-measure triggers
+function tickLoader() {
+  const shown = Math.min(real, pace.v);
+  stage.setLoadReveal(shown);
+  num.textContent = Math.round(shown * 100);
+  if (shown >= 1 && fontsOk) {
+    gsap.ticker.remove(tickLoader);
+    ready();
+  }
+}
+gsap.ticker.add(tickLoader);
+setTimeout(() => {
+  // never leave a visitor stuck on the loader
+  gsap.ticker.remove(tickLoader);
+  stage.setLoadReveal(1);
+  num.textContent = "100";
   ready();
-});
-setTimeout(ready, 6000); // never leave a visitor stuck on the loader
+}, 20000);
 
 enter.addEventListener("click", () => {
-  gated.forEach((el) => el.removeAttribute("inert"));
-  document.body.classList.remove("is-locked");
-  if (lenis) lenis.start();
-  $("#top").focus({ preventScroll: true });
-
-  const tl = gsap.timeline();
-  tl.to(loader, { autoAlpha: 0, duration: reduced ? 0.01 : 0.9, ease: "power2.inOut" });
-  if (!reduced) {
-    tl.to(stage.state, { intro: 1, duration: 2.4, ease: "expo.out" }, 0);
-    tl.to($$(".chapter--hero .w > span"), { yPercent: 0, duration: 1.4, ease: "expo.out", stagger: 0.12 }, 0.5);
+  const start = () => {
+    stage.setMode("world");
+    gated.forEach((el) => el.removeAttribute("inert"));
+    document.body.classList.remove("is-locked");
+    if (lenis) lenis.start();
+    $("#top").focus({ preventScroll: true });
+  };
+  if (reduced) {
+    start();
+    gsap.set(loader, { autoAlpha: 0 });
+    return;
   }
+  // dip to black, swap the scene behind it, come back up inside the journey
+  const tl = gsap.timeline();
+  tl.to(stage.state, { fade: 1, duration: 0.8, ease: "power2.in" });
+  tl.to(loader, { autoAlpha: 0, duration: 0.4 }, 0.4);
+  tl.add(start);
+  tl.to(stage.state, { fade: 0, duration: 1.6, ease: "power2.out" });
+  tl.to(stage.state, { intro: 1, duration: 2.6, ease: "expo.out" }, "<");
+  tl.to($$(".chapter--hero .w > span"), { yPercent: 0, duration: 1.4, ease: "expo.out", stagger: 0.12 }, "<0.5");
 });
 stage.state.intro = reduced ? 1 : 0;
 
