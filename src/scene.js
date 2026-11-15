@@ -4,7 +4,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { loadCity, createMaterials, SC, AXIS, CITY_BYTES } from "./city.js";
+import { loadCity, createMaterials, SC, AXIS, CITY_BYTES, LANDMARK_KEYS, SECTIONS, SECTION_N } from "./city.js";
 import { loadEarth, buildMasks, createEarth, latLonToVec3, noiseGLSL, CITIES, EARTH_R, EARTH_BYTES, KL } from "./earth.js";
 import { createSky } from "./space.js";
 import { createNetwork } from "./network.js";
@@ -229,6 +229,10 @@ export function createScene(canvas, { reduced = false } = {}) {
     lon: 0,
     pointerActive: false, // set by main.js while the pointer is over the page
     hover: null, // { name, lat, lon } of the city under the pointer, if any
+    anat: 0, // 0..1 through the anatomy section that follows the skyline
+    landmark: 0, // which building is being taken apart (index into LANDMARK_KEYS)
+    swap: 1, // 0..1: re-opens the exploded view after choosing another building
+    band: 0, // the section that is lit right now (read by the HUD)
   };
   const cityDirs = CITIES.map((c) => latLonToVec3(c[1], c[2]).normalize());
   const probeV = new THREE.Vector3();
@@ -247,6 +251,60 @@ export function createScene(canvas, { reduced = false } = {}) {
   let earth = null;
   let worldMats = null;
   let loaded = false;
+
+  /* ---- Anatomy: the exploded view of one landmark ---- */
+  let cityGroupRef = null;
+  const lmInfo = []; // per landmark: { key, x, z, H, theta0 } (null if its model failed to load)
+  const rings = []; // the lab-style rings drawn on the ground under each landmark
+  const ringMat = new THREE.LineBasicMaterial({ color: 0x59f0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const orbitW = new THREE.Vector3();
+  const tgtW = new THREE.Vector3();
+  let aTy = 0;
+  let aD = 0;
+  let aTh = 0;
+  let aCx = 0;
+  let aCz = 0;
+  const wrap = (d) => ((((d + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI;
+  const bendK = SC / (2 * R);
+
+  function buildAnatomy(city) {
+    cityRoot.updateMatrixWorld(true);
+    const endLocal = cityGroupRef.worldToLocal(endPos.clone());
+    LANDMARK_KEYS.forEach((key, i) => {
+      const m = city[key];
+      if (!m) return;
+      const [cx, cz] = SECTIONS[key].center; // the building's real middle, not the model's origin
+      const L = { x: cx, z: cz };
+      const H = m.raw.height;
+      lmInfo[i] = { key, x: L.x, z: L.z, H, theta0: Math.atan2(endLocal.z - L.z, endLocal.x - L.x) };
+      // concentric rings and four ticks on the ground, in the city's own metres (bent with the planet like everything else)
+      const g = new THREE.Group();
+      const y = (x, z) => -1 - (x * x + z * z) * bendK;
+      for (const r of [0.22 * H, 0.4 * H, 0.6 * H]) {
+        const pts = [];
+        for (let k = 0; k < 128; k++) {
+          const th = (k / 128) * Math.PI * 2;
+          const x = L.x + Math.cos(th) * r;
+          const z = L.z + Math.sin(th) * r;
+          pts.push(new THREE.Vector3(x, y(x, z), z));
+        }
+        g.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), ringMat));
+      }
+      const ticks = [];
+      for (let k = 0; k < 4; k++) {
+        const th = (k * Math.PI) / 2;
+        for (const r of [0.14 * H, 0.68 * H]) {
+          const x = L.x + Math.cos(th) * r;
+          const z = L.z + Math.sin(th) * r;
+          ticks.push(new THREE.Vector3(x, y(x, z), z));
+        }
+      }
+      g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ticks), ringMat));
+      g.visible = false;
+      cityGroupRef.add(g);
+      rings[i] = g;
+    });
+  }
 
   async function loadAssets(base, onProgress) {
     const total = CITY_BYTES + EARTH_BYTES + satBytes(lite);
@@ -296,6 +354,8 @@ export function createScene(canvas, { reduced = false } = {}) {
         cityGroup.add(new THREE.Mesh(city[key].body, worldMats.body), new THREE.Mesh(city[key].glass, worldMats.glass));
       }
       cityRoot.add(cityGroup);
+      cityGroupRef = cityGroup;
+      buildAnatomy(city);
       assembly.build({ klcc: city.klcc, menara: city.menara, merdeka: city.merdeka, exchange: city.exchange });
       loaded = true;
     }
@@ -357,6 +417,68 @@ export function createScene(canvas, { reduced = false } = {}) {
       camera.lookAt(look);
     }
 
+    // anatomy: past the skyline the camera leaves the flight path and orbits the chosen building. The timeline:
+    //   0.00-0.10  the rest of the city sinks into the dark and the camera swings round to the building
+    //   0.08-0.30  its sections come free one at a time, bottom to top (a teardown, not a burst)
+    //   0.30-0.36  the whole exploded view is held
+    //   0.34-1.00  the camera climbs through the sections, pausing on each
+    const a = state.anat;
+    const info = lmInfo[state.landmark];
+    let exV = 0;
+    if (a > 0 && !state.override && cityGroupRef && info) {
+      cityGroupRef.updateWorldMatrix(true, false);
+      const H = info.H;
+      const spread = 0.15 * H;
+      exV = THREE.MathUtils.smoothstep(a, 0, 0.04);
+      const step = (SECTION_N - 1) * THREE.MathUtils.smoothstep(a, 0.08, 0.3) * state.swap; // how many gaps have opened
+      const f = THREE.MathUtils.clamp((a - 0.36) / 0.64, 0, 1);
+      const u = f * (SECTION_N - 1);
+      const activeF = Math.floor(u) + THREE.MathUtils.smoothstep(0.25, 0.75, u - Math.floor(u)); // a rest on every section
+      state.band = Math.round(activeF);
+      const bnd = SECTIONS[info.key].bounds;
+      // where each section really is (measured from the model); the nominal cut is only a fallback for an empty one
+      const ext = SECTIONS[info.key].ext;
+      const lo = (b) => (ext && ext[b].n ? ext[b].lo : bnd[b] * H);
+      const hi = (b) => (ext && ext[b].n ? ext[b].hi : bnd[b + 1] * H);
+      const cen = (b) => (lo(b) + hi(b)) / 2 + Math.min(b, step) * spread;
+      const i0 = Math.min(SECTION_N - 2, Math.floor(activeF));
+      const bandY = THREE.MathUtils.lerp(cen(i0), cen(i0 + 1), activeF - i0);
+      const overY = H * 0.5 + step * spread * 0.5;
+      const focus = THREE.MathUtils.smoothstep(a, 0.34, 0.44);
+      const tyT = THREE.MathUtils.lerp(overY, bandY, focus);
+      // fit the section in the frame, whichever way it is big: a wide slab needs room, a needle needs a close-up
+      // (width counts for more on a portrait screen; the blend is in log space so thin and wide sections do not make the zoom pump)
+      const wide = Math.max(1, 1 / camera.aspect);
+      const size = (b) => Math.max(hi(b) - lo(b), (ext && ext[b].n ? ext[b].w : 0) * wide, 20);
+      const dFocus = THREE.MathUtils.clamp(Math.exp(THREE.MathUtils.lerp(Math.log(size(i0)), Math.log(size(i0 + 1)), activeF - i0)) * 2.4, 0.12 * H, 1.2 * H);
+      const dT = THREE.MathUtils.lerp(1.45 * (H + step * spread) * Math.max(1, 0.8 / camera.aspect), dFocus, focus);
+      // it turns with the scroll, and a little on its own, like a display on a turntable
+      const thT = info.theta0 + (reduced ? 0 : a * 1.6 + time * 0.04);
+      const kk = reduced || a < 0.002 ? 1 : 1 - Math.pow(0.002, dt);
+      const kd = reduced || a < 0.002 ? 1 : 1 - Math.pow(0.02, dt); // the zoom moves more slowly than everything else
+      aTy += (tyT - aTy) * kk;
+      aD += (dT - aD) * kd;
+      aTh += wrap(thT - aTh) * kk;
+      aCx += (info.x - aCx) * kk; // the centre is smoothed too, so choosing another building glides instead of jumping
+      aCz += (info.z - aCz) * kk;
+      const w = THREE.MathUtils.smoothstep(a, 0, 0.1);
+      const ox = aCx + Math.cos(aTh) * aD;
+      const oz = aCz + Math.sin(aTh) * aD;
+      orbitW.set(ox, aTy + aD * 0.2 - (ox * ox + oz * oz) * bendK, oz);
+      tgtW.set(aCx, aTy - (aCx * aCx + aCz * aCz) * bendK, aCz);
+      cityGroupRef.localToWorld(orbitW);
+      cityGroupRef.localToWorld(tgtW);
+      camera.position.lerp(orbitW, w);
+      look.lerp(tgtW, w);
+      camera.up.copy(upV.copy(camera.position).normalize());
+      camera.lookAt(look);
+      if (worldMats) worldMats.setAnatomy({ sel: state.landmark, explode: exV, step, spread, active: activeF, others: 0.97 * THREE.MathUtils.smoothstep(a, 0.02, 0.1) });
+    } else if (worldMats) {
+      worldMats.setAnatomy({ sel: state.landmark, explode: 0, step: 0, spread: 60, active: 0, others: 0 });
+    }
+    ringMat.opacity = 0.55 * THREE.MathUtils.smoothstep(a, 0.06, 0.2);
+    rings.forEach((g, i) => (g.visible = i === state.landmark && ringMat.opacity > 0.01));
+
     // the opening view is tilted so the planet's limb cuts across the frame; it straightens as we fall
     const tilt = reduced ? -0.2 : -0.38 * (1 - THREE.MathUtils.smoothstep(p, 0, 0.3));
     camera.rotateZ(tilt);
@@ -374,8 +496,10 @@ export function createScene(canvas, { reduced = false } = {}) {
     // Smoothed. Raw scroll speed arrives as a sawtooth (every wheel notch is a spike), and bloom, fringing and the lens
     // all follow it: unsmoothed, the whole screen pulses ten or twenty times a second while you scroll.
     const k = 1 - Math.pow(0.02, dt);
-    speedS += ((reduced ? 0 : Math.min(Math.abs(state.velocity), 60)) - speedS) * k;
-    velS += ((reduced ? 0 : state.velocity) - velS) * k;
+    // (switched off in the anatomy: those are flight effects, and they would undo the careful framing of each section)
+    const calm = reduced ? 0 : 1 - THREE.MathUtils.smoothstep(state.anat, 0, 0.08);
+    speedS += (Math.min(Math.abs(state.velocity), 60) * calm - speedS) * k;
+    velS += (state.velocity * calm - velS) * k;
     const speed = speedS;
     const targetFov = 56 + speed * 0.35 + (1 - state.intro) * 40 - THREE.MathUtils.smoothstep(p, 0.88, 1) * 14;
     fov += (targetFov - fov) * (1 - Math.pow(0.0005, dt));
@@ -405,12 +529,14 @@ export function createScene(canvas, { reduced = false } = {}) {
     // (it is enormous at the planet's scale, so it must not appear until we are below the cloud deck)
     cityRoot.visible = loaded && p > 0.665; // not before it starts to fade in, or it shows as a black silhouette over the Peninsula
     if (worldMats) worldMats.setMix(THREE.MathUtils.smoothstep(p, 0.66, 0.9));
-    cap.material.uniforms.uFade.value = THREE.MathUtils.smoothstep(p, 0.665, 0.75); // the ground comes up gently instead of popping in
+    // the ground comes up gently instead of popping in, and dims away again in the anatomy
+    cap.material.uniforms.uFade.value = THREE.MathUtils.smoothstep(p, 0.665, 0.75) * (1 - 0.85 * THREE.MathUtils.smoothstep(state.anat, 0.02, 0.16));
     assembly.update(t, p);
 
     // the cloud deck sits at 260 above the ground
     const cloud = 1 - THREE.MathUtils.smoothstep(Math.abs(alt - 260), 0, 160);
-    grade.uniforms.uCloud.value = reduced ? 0 : cloud;
+    // (not in the anatomy: the orbiting camera passes through that altitude band, and there is no cloud up there)
+    grade.uniforms.uCloud.value = reduced ? 0 : cloud * (1 - THREE.MathUtils.smoothstep(state.anat, 0, 0.03));
     grade.uniforms.uSpeed.value = speed;
     grade.uniforms.uTime.value = time;
     grade.uniforms.uFade.value = state.fade;
@@ -455,5 +581,22 @@ export function createScene(canvas, { reduced = false } = {}) {
     grade.uniforms.uAspect.value = w / h;
   }
 
-  return { state, update, resize, loadAssets };
+  return {
+    state,
+    update,
+    resize,
+    loadAssets,
+    buildingAvailable: (i) => !!lmInfo[i],
+    // for ?debug: where a point of a landmark (metres, city space) lands on screen, after the explosion and the planet's bend
+    debugProject: (i, y) => {
+      const m = lmInfo[i];
+      if (!m || !cityGroupRef) return null;
+      const v = new THREE.Vector3(m.x, y, m.z);
+      v.y -= (m.x * m.x + m.z * m.z) * bendK;
+      cityGroupRef.localToWorld(v);
+      const d = v.distanceTo(camera.position);
+      v.project(camera);
+      return { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(4), dist: Math.round(d) };
+    },
+  };
 }

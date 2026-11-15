@@ -72,6 +72,13 @@
     </div>
   </aside>
 
+  <!-- Anatomy: the section list and the building picker, shown only while a landmark is taken apart -->
+  <aside class="anat" id="anat" aria-label="Anatomy">
+    <p class="sr-only" id="anat-live" role="status"></p>
+    <ol class="anat__list" id="anat-list"></ol>
+    <div class="anat__picks" id="anat-picks" role="group" aria-label="Choose a building"></div>
+  </aside>
+
   <main id="top" tabindex="-1">
     <section class="chapter chapter--hero" data-chapter="00" data-name="Halcyon">
       <div class="copy">
@@ -103,7 +110,10 @@
         <h2 class="title" data-split>Kuala Lumpur, after dark.</h2>
         <button class="again" id="again" type="button">Back to orbit</button><a class="again" href="lab.html">Open the particle lab</a>
       </div>
+      <p class="endhint" aria-hidden="true"><span>Scroll to take it apart</span><i></i></p>
     </section>
+
+    <section class="chapter chapter--anatomy" data-chapter="05" data-name="Anatomy" aria-label="Anatomy of the skyline"></section>
   </main>
 </body>
 </html>

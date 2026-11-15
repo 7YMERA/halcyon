@@ -178,16 +178,83 @@ function flat(positions, index) {
 export function decodeLandmark(json) {
   return { pos: b64(json.positions, Float32Array), body: b64(json.body, Uint16Array), glass: b64(json.glass, Uint16Array), height: json.height };
 }
+/*
+ * The anatomy: every landmark is cut into eight stacked sections by height, so it can be pulled apart like an exploded
+ * view of a watch. `bounds` are fractions of the building's height; each triangle joins the section its centre falls in
+ * (so a slab moves as one piece and nothing tears at the cuts).
+ */
+export const SECTION_N = 8;
+export const LANDMARK_KEYS = ["klcc", "menara", "merdeka", "exchange"];
+export const SECTIONS = {
+  klcc: { title: "Petronas Towers", bounds: [0, 0.06, 0.2, 0.34, 0.44, 0.6, 0.78, 0.9, 1], names: ["Podium", "Lower tower", "Mid tower", "Skybridge", "Upper tower", "Crown", "Pinnacle", "Spire"] },
+  // (cut where the model's triangles really are: its shaft is a few long tubes, and nearly all the detail is in the pod)
+  menara: { title: "Menara KL", bounds: [0, 0.2, 0.5, 0.6, 0.65, 0.7, 0.75, 0.85, 1], names: ["Base shaft", "Upper shaft", "Pod base", "Lower deck", "Observation pod", "Pod crown", "Mast", "Antenna"] },
+  merdeka: { title: "Merdeka 118", bounds: [0, 0.08, 0.28, 0.5, 0.7, 0.8, 0.88, 0.94, 1], names: ["Podium", "Lower tower", "Mid tower", "Upper tower", "Crown base", "Crown", "Pinnacle", "Spire"] },
+  exchange: { title: "The Exchange 106", bounds: [0, 0.1, 0.3, 0.5, 0.68, 0.78, 0.88, 0.95, 1], names: ["Podium", "Lower tower", "Mid tower", "Upper tower", "Crown", "Mast", "Antenna", "Tip"] },
+};
+
+// `ext` collects what each section really spans (metres): where the model's geometry is, not where the cut fractions say
+function tagBands(geo, bounds, height, id, ext) {
+  const pos = geo.attributes.position;
+  const n = pos.count;
+  const band = new Float32Array(n);
+  for (let t = 0; t < n; t += 3) {
+    const y0 = pos.getY(t), y1 = pos.getY(t + 1), y2 = pos.getY(t + 2);
+    const y = (y0 + y1 + y2) / 3 / height;
+    let b = 0;
+    while (b < SECTION_N - 1 && y >= bounds[b + 1]) b++;
+    band[t] = band[t + 1] = band[t + 2] = b;
+    const e = ext[b];
+    e.lo = Math.min(e.lo, y0, y1, y2);
+    e.hi = Math.max(e.hi, y0, y1, y2);
+    e.sx += (pos.getX(t) + pos.getX(t + 1) + pos.getX(t + 2)) / 3; // where the section is on the ground, for the camera to look at
+    e.sz += (pos.getZ(t) + pos.getZ(t + 1) + pos.getZ(t + 2)) / 3;
+    for (let v = 0; v < 3; v++) {
+      const x = pos.getX(t + v);
+      const z = pos.getZ(t + v);
+      if (x < e.x0) e.x0 = x;
+      if (x > e.x1) e.x1 = x;
+      if (z < e.z0) e.z0 = z;
+      if (z > e.z1) e.z1 = z;
+    }
+    e.n++;
+  }
+  geo.setAttribute("aBand", new THREE.BufferAttribute(band, 1));
+  geo.setAttribute("aId", new THREE.BufferAttribute(new Float32Array(n).fill(id), 1));
+}
+
 // The geometry is moved to its place in the skyline up front, so every landmark shares the district's own coordinates
 // (the planet-curvature bend in the shader is measured from the city's origin).
 const landmark = (json, key) => {
   const raw = decodeLandmark(json);
   const out = { raw, body: flat(raw.pos, raw.body), glass: flat(raw.pos, raw.glass) };
   const L = LANDMARKS[key];
+  const ext = Array.from({ length: SECTION_N }, () => ({ lo: Infinity, hi: -Infinity, n: 0, sx: 0, sz: 0, x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity }));
+  SECTIONS[key].ext = ext;
   for (const g of [out.body, out.glass]) {
+    tagBands(g, SECTIONS[key].bounds, raw.height, LANDMARK_KEYS.indexOf(key), ext);
     g.rotateY(L.ry);
     g.translate(L.x, 0, L.z);
   }
+  // The model's origin is not the building's middle (Menara's pod, for one, hangs well off to the side of it), so the camera
+  // orbits the average of the sections' real centres, in the city's own coordinates.
+  const cs = Math.cos(L.ry);
+  const sn = Math.sin(L.ry);
+  let cx = 0;
+  let cz = 0;
+  let k = 0;
+  for (const e of ext) {
+    if (!e.n) continue;
+    const mx = e.sx / e.n;
+    const mz = e.sz / e.n;
+    e.w = Math.max(e.x1 - e.x0, e.z1 - e.z0); // how wide it is: a needle and a slab need very different zooms
+    e.cx = mx * cs + mz * sn + L.x;
+    e.cz = -mx * sn + mz * cs + L.z;
+    cx += e.cx;
+    cz += e.cz;
+    k++;
+  }
+  SECTIONS[key].center = k ? [cx / k, cz / k] : [L.x, L.z];
   return out;
 };
 
@@ -269,6 +336,8 @@ export async function loadCity(base, onProgress) {
   const dpos = new Float32Array(q.length);
   for (let k = 0; k < q.length; k++) dpos[k] = q[k] * distJson.scale;
   const district = flat(dpos, clearPlots(dpos, b64(distJson.indices, Uint16Array), PLOTS));
+  district.setAttribute("aBand", new THREE.BufferAttribute(new Float32Array(district.attributes.position.count), 1));
+  district.setAttribute("aId", new THREE.BufferAttribute(new Float32Array(district.attributes.position.count).fill(-1), 1));
 
   if (night) {
     night.wrapS = night.wrapT = THREE.RepeatWrapping;
@@ -300,16 +369,29 @@ export async function loadCity(base, onProgress) {
 /* lit windows after dark, a scan line while loading, distance haze.   */
 /* ------------------------------------------------------------------ */
 const vert = /* glsl */ `
+  attribute float aBand;
+  attribute float aId;
   uniform float uCurve;
+  uniform float uExplode;
+  uniform float uSel;
+  uniform float uSpread;
+  uniform float uStep;
   varying vec3 vLocal;
   varying vec3 vLN;
   varying vec3 vWorld;
   varying vec3 vN;
+  varying float vSel;
+  varying float vBand;
   void main() {
     vLocal = position;
     vLN = normal;
-    // the city sits on a planet: bend it down with the ground (position is in metres)
+    // the selected building comes apart: each section rises by its own step (position is in metres)
     vec3 p = position;
+    float sel = 1.0 - step(0.5, abs(aId - uSel));
+    p.y += sel * min(aBand, uStep) * uSpread * uExplode; // each gap opens once uStep passes it
+    vSel = sel;
+    vBand = aBand;
+    // the city sits on a planet: bend it down with the ground
     p.y -= dot(p.xz, p.xz) * uCurve;
     vec4 w = modelMatrix * vec4(p, 1.0);
     vWorld = w.xyz;
@@ -328,10 +410,15 @@ const frag = /* glsl */ `
   uniform vec4 uClear;
   uniform sampler2D uNight;
   uniform float uNightK;
+  uniform float uExplode;
+  uniform float uActive;
+  uniform float uOthers;
   varying vec3 vLocal;
   varying vec3 vLN;
   varying vec3 vWorld;
   varying vec3 vN;
+  varying float vSel;
+  varying float vBand;
 
   float hash(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -382,6 +469,14 @@ const frag = /* glsl */ `
     float live = 1.0 - step(5000.0, uReveal);
     col += uAmber * live * (1.0 - smoothstep(0.0, 7.0, uReveal - vLocal.y)) * 3.2;
 
+    // anatomy: the sections you are not looking at recede, the active one is lit gold with a cool edge, and everything
+    // that is not the chosen building fades into the dark
+    float act = vSel * (1.0 - smoothstep(0.0, 0.7, abs(vBand - uActive)));
+    float ex = vSel * uExplode;
+    col *= mix(1.0, 0.55, ex * (1.0 - act));
+    col += (uAmber * 0.14 + uIce * rim * 0.8) * act * ex + uIce * rim * 0.5 * ex;
+    col *= mix(1.0 - uOthers, 1.0, vSel);
+
     float hz = 1.0 - exp(-pow(dist * uHaze, 1.5));
     col = mix(col, uBg, hz);
     col = mix(uBg, col, uMix);
@@ -408,6 +503,12 @@ export function createMaterials({ haze, reveal = 1e4, clear = null, curve = 0, n
         uCurve: { value: curve },
         uNight: { value: night || black },
         uNightK: { value: night ? 1 : 0 },
+        uExplode: { value: 0 },
+        uSel: { value: 0 },
+        uSpread: { value: 60 },
+        uStep: { value: 0 },
+        uActive: { value: 0 },
+        uOthers: { value: 0 },
         uClear: { value: clear ? new THREE.Vector4(clear.x, clear.y, clear.z, clear.r) : new THREE.Vector4(0, 0, 0, 0) },
       },
     });
@@ -419,7 +520,17 @@ export function createMaterials({ haze, reveal = 1e4, clear = null, curve = 0, n
     body,
     glass,
     district,
-    setReveal: (v) => all.forEach((m) => (m.uniforms.uReveal.value = v)),
     setMix: (v) => all.forEach((m) => (m.uniforms.uMix.value = v)),
+    // the exploded view: which building, how far apart, how big a step, which section glows, how dark the rest is
+    setAnatomy: (a) =>
+      all.forEach((m) => {
+        m.uniforms.uSel.value = a.sel;
+        m.uniforms.uExplode.value = a.explode;
+        m.uniforms.uSpread.value = a.spread;
+        m.uniforms.uStep.value = a.step;
+        if (clear) m.uniforms.uClear.value.w = a.explode > 0 ? 0 : clear.r; // the hole kept clear for the camera is only for the flight
+        m.uniforms.uActive.value = a.active;
+        m.uniforms.uOthers.value = a.others;
+      }),
   };
 }

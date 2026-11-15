@@ -3,6 +3,7 @@ import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { createScene } from "./scene.js";
+import { LANDMARK_KEYS, SECTIONS } from "./city.js";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -68,18 +69,19 @@ try {
 } catch (err) {
   console.warn("WebGL unavailable, running without the 3D scene.", err);
   stage = {
-    state: { progress: 0, velocity: 0, intro: 1, fade: 0, altitude: 2387, lat: 3.139, lon: 101.687, mouse: { set() {} } },
+    state: { progress: 0, velocity: 0, intro: 1, fade: 0, altitude: 2387, lat: 3.139, lon: 101.687, anat: 0, landmark: 0, swap: 1, band: 0, mouse: { set() {} } },
     update() {},
     resize() {},
     loadAssets: async () => {},
+    buildingAvailable: () => false,
   };
 }
 
 // `?debug` exposes the stage so a camera can be parked anywhere: window.__stage.state.override = { x, y, z, tx, ty, tz }
-if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { __stage: stage, __gsap: gsap });
+if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { __stage: stage, __gsap: gsap, __sections: SECTIONS });
 
 // Page content is locked and inert until the curtain opens.
-const gated = $$("main, .hud");
+const gated = $$("main, .hud, .anat");
 gated.forEach((el) => el.setAttribute("inert", ""));
 document.body.classList.add("is-locked");
 
@@ -95,14 +97,21 @@ if (lenis) {
 /* ------------------------------------------------------------------ */
 let centers = [0, 0.25, 0.5, 0.75, 1];
 let maxScroll = 1;
+let descentMax = 1; // the scroll position where the skyline is fully in view: the end of the flight
+let anatStart = 1; // where the anatomy begins: a beat after the skyline arrives, so the finale is held
+let anatLen = 1; // the scroll distance from there to the end
 
 function measure() {
   maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  centers = $$(".chapter").map((sec, i, all) => {
+  descentMax = Math.max(1, $(".chapter--end").offsetTop);
+  anatStart = descentMax + 0.5 * window.innerHeight;
+  anatLen = Math.max(1, maxScroll - anatStart);
+  const flight = $$(".chapter").filter((s) => !s.classList.contains("chapter--anatomy"));
+  centers = flight.map((sec, i, all) => {
     if (i === 0) return 0;
     if (i === all.length - 1) return 1;
     const mid = sec.offsetTop + sec.offsetHeight / 2 - window.innerHeight / 2;
-    return Math.min(1, Math.max(0, mid / maxScroll));
+    return Math.min(1, Math.max(0, mid / descentMax));
   });
 }
 
@@ -136,36 +145,83 @@ function showCoords(lat, lon) {
 /* Frame loop: one ticker drives Lenis, the camera and the audio       */
 /* ------------------------------------------------------------------ */
 let progress = 0;
-let prevProgress = 0;
+let smoothY = 0;
+let prevY = 0;
 
 gsap.ticker.lagSmoothing(0);
 gsap.ticker.add((time, deltaMs) => {
   const dt = Math.min(deltaMs / 1000, 0.05);
   if (lenis) lenis.raf(time * 1000);
 
-  const raw = Math.min(1, Math.max(0, (lenis ? lenis.scroll : window.scrollY) / maxScroll));
-  if (reduced) {
-    // one still view per chapter, no camera travel
-    progress = centers.reduce((best, c) => (Math.abs(c - raw) < Math.abs(best - raw) ? c : best), centers[0]);
-  } else if (lenis) {
-    progress = raw; // Lenis already smooths; a second lerp would only add lag
-  } else {
-    progress += (raw - progress) * (1 - Math.pow(0.0008, dt));
-  }
+  const scrollNow = lenis ? lenis.scroll : window.scrollY;
+  if (!lenis && !reduced) smoothY += (scrollNow - smoothY) * (1 - Math.pow(0.0008, dt)); // native scroll: ease it ourselves
+  else smoothY = scrollNow; // Lenis already smooths; a second lerp would only add lag
+  const raw = Math.min(1, Math.max(0, smoothY / descentMax));
+  const anat = Math.min(1, Math.max(0, (smoothY - anatStart) / anatLen));
+  // reduced motion: one still view per chapter, no camera travel
+  progress = reduced ? centers.reduce((best, c) => (Math.abs(c - raw) < Math.abs(best - raw) ? c : best), centers[0]) : raw;
 
-  // speed comes from what the camera actually did this frame
-  // measured over the real frame time, not the clamped one: after a long frame the clamp would overstate the speed
-  const velocity = reduced ? 0 : ((progress - prevProgress) * maxScroll) / Math.max(deltaMs / 1000, 0.001) / 60;
-  prevProgress = progress;
+  // speed comes from what the camera actually did this frame, over the real frame time (after a long frame the clamp would overstate it)
+  const velocity = reduced ? 0 : (smoothY - prevY) / Math.max(deltaMs / 1000, 0.001) / 60 / Math.max(1, maxScroll / 5000);
+  prevY = smoothY;
 
   stage.state.progress = progress;
+  stage.state.anat = anat;
   stage.state.velocity = velocity;
-  hudBar.style.transform = `scaleX(${progress.toFixed(4)})`;
+  hudBar.style.transform = `scaleX(${Math.min(1, smoothY / maxScroll).toFixed(4)})`;
   showAltitude(stage.state.altitude);
   showCoords(stage.state.lat, stage.state.lon);
+  updateAnatomyUI(anat);
   updateSound(progress, velocity);
   stage.update(time, dt);
 });
+
+/* ------------------------------------------------------------------ */
+/* Anatomy UI: the list of sections and the building picker            */
+/* ------------------------------------------------------------------ */
+const anatList = $("#anat-list");
+const anatPicks = $("#anat-picks");
+const anatLive = $("#anat-live");
+let shownLandmark = -1;
+let shownBand = -1;
+let inAnat = false;
+
+function pick(i) {
+  if (!stage.buildingAvailable(i) || i === stage.state.landmark) return;
+  $$("button", anatPicks).forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+  // the old building closes up, then the new one opens
+  gsap
+    .timeline({ overwrite: true })
+    .to(stage.state, { swap: 0, duration: reduced ? 0.01 : 0.45, ease: "power2.in" })
+    .add(() => (stage.state.landmark = i))
+    .to(stage.state, { swap: 1, duration: reduced ? 0.01 : 1.6, ease: "power2.out" });
+}
+function buildPicks() {
+  anatPicks.innerHTML = LANDMARK_KEYS.map((k, i) => `<button type="button" aria-pressed="${i === 0}"${stage.buildingAvailable(i) ? "" : " disabled"}>${SECTIONS[k].title}</button>`).join("");
+  $$("button", anatPicks).forEach((b, i) => b.addEventListener("click", () => pick(i)));
+}
+function updateAnatomyUI(a) {
+  const on = a > 0.04;
+  if (on !== inAnat) {
+    inAnat = on;
+    document.body.classList.toggle("in-anatomy", on);
+  }
+  if (!on) return;
+  const L = stage.state.landmark;
+  const sec = SECTIONS[LANDMARK_KEYS[L]];
+  if (L !== shownLandmark) {
+    shownLandmark = L;
+    anatList.innerHTML = sec.names.map((n) => `<li>${n}</li>`).join("");
+    shownBand = -1;
+  }
+  const b = stage.state.band;
+  if (b !== shownBand) {
+    shownBand = b;
+    const lis = $$("li", anatList);
+    lis.forEach((li, i) => li.classList.toggle("on", i === b));
+    anatLive.textContent = `${sec.title}: ${sec.names[b]}`;
+  }
+}
 
 // Resize: ignore mobile address-bar height jitter, debounce the rest.
 let lastW = window.innerWidth;
@@ -176,11 +232,11 @@ window.addEventListener("resize", () => {
   resizeTimer = setTimeout(() => {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    measure(); // cheap, and the scroll ranges drift if the address bar changes the height
     if (w === lastW && Math.abs(h - lastH) < 120) return;
     lastW = w;
     lastH = h;
     stage.resize();
-    measure();
     ScrollTrigger.refresh();
   }, 150);
 });
@@ -281,10 +337,18 @@ gsap.to(pace, { v: 1, duration: reduced ? 0.01 : 2.6, ease: "power2.inOut" });
 stage
   .loadAssets(`${import.meta.env.BASE_URL}models/`, (p) => (real = p))
   .catch((err) => console.warn("Model data failed to load, continuing without it.", err))
-  .finally(() => (real = 1));
+  .finally(() => {
+    real = 1;
+    buildPicks();
+    if (![0, 1, 2, 3].some((i) => stage.buildingAvailable(i))) {
+      $(".chapter--anatomy").style.display = "none"; // no model, no anatomy: do not leave a long empty scroll
+      measure();
+    }
+  });
 
 function ready() {
   if (curtain.classList.contains("is-ready")) return;
+  measure(); // the scroll ranges must be known before scrolling is allowed, even if the fonts never reported in
   curtain.classList.add("is-ready");
   enter.disabled = false;
   status.textContent = "Ready. Press the button to begin the descent.";
