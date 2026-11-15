@@ -111,7 +111,7 @@ export function createNetwork({ R, dpr, reduced }) {
         .multiplyScalar(Math.sin((1 - t) * ang) / Math.sin(ang))
         .addScaledVector(b, Math.sin(t * ang) / Math.sin(ang))
         .normalize()
-        .multiplyScalar(R + 3 + Math.sin(Math.PI * t) * h);
+        .multiplyScalar(R + 8 + Math.sin(Math.PI * t) * h); // clear of the planet's surface, so the lines never z-fight it
       if (i > 0) {
         for (const [q, tt] of [[prev, (i - 1) / SEGS], [p, t]]) {
           pos[k++] = q.x;

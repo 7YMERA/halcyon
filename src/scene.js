@@ -61,7 +61,7 @@ const GradeShader = {
       }
 
       col *= 1.0 - d * 1.15;
-      col += (h12(gl_FragCoord.xy + floor(uTime * 24.0) * 17.0) - 0.5) * uGrain;
+      col += (h12(gl_FragCoord.xy) - 0.5) * uGrain; // static: grain that changes every frame reads as flicker
       col *= 1.0 - uFade;
       gl_FragColor = vec4(col, 1.0);
     }
@@ -71,7 +71,8 @@ const GradeShader = {
 export function createScene(canvas, { reduced = false } = {}) {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const portrait = window.innerWidth < window.innerHeight;
-  const lite = small || window.matchMedia("(pointer: coarse)").matches; // phones and tablets: lower resolution, no MSAA
+  // phones and tablets get lower resolution and no MSAA; add ?lite to any URL to force this on a desktop
+  const lite = small || window.matchMedia("(pointer: coarse)").matches || new URLSearchParams(window.location.search).has("lite");
   const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5);
   const R = EARTH_R;
 
@@ -90,7 +91,8 @@ export function createScene(canvas, { reduced = false } = {}) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.28;
   pmrem.dispose();
-  const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 1, 40000);
+  // near = 5 (not 1): five times the depth precision, so thin lines never fight the planet's surface
+  const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 5, 40000);
 
   const sky = createSky({ renderer, dpr, reduced, small });
   scene.add(sky.group);
@@ -283,8 +285,29 @@ export function createScene(canvas, { reduced = false } = {}) {
     onProgress(1);
   }
 
+  // If the GPU cannot keep up, drop the resolution a notch at a time rather than stutter (it never goes back up, so it cannot oscillate)
+  let quality = 1;
+  let emaDt = 1 / 60;
+  let slowFor = 0;
+  function adapt(dt) {
+    emaDt += (dt - emaDt) * 0.05;
+    if (emaDt > 0.026 && quality > 0.55) {
+      slowFor += dt;
+      if (slowFor > 1.5) {
+        quality = Math.max(0.55, quality - 0.15);
+        const r = dpr * quality;
+        renderer.setPixelRatio(r);
+        composer.setPixelRatio(r);
+        composer.setSize(window.innerWidth, window.innerHeight);
+        slowFor = 0;
+        emaDt = 1 / 40;
+      }
+    } else slowFor = 0;
+  }
+
   /* ---- Per-frame ---- */
   function update(time, dt) {
+    if (state.intro >= 1 && !document.hidden) adapt(dt); // only once the curtain is open and the lens has settled
     if (!reduced) mouseSmooth.lerp(state.mouse, 1 - Math.pow(0.001, dt));
     const p = THREE.MathUtils.clamp(state.progress, 0, 1);
 
