@@ -12,24 +12,52 @@ const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const hudBar = $("#hud-bar");
 const hudAlt = $("#hud-alt");
+const hudLat = $("#hud-lat");
+const hudLon = $("#hud-lon");
 const curtain = $("#curtain");
 const enter = $("#enter");
 const status = $("#loader-status");
 
-/* The 14-point star of the crescent mark */
-$$(".star14").forEach((el) => {
-  const cx = +el.dataset.cx;
-  const cy = +el.dataset.cy;
-  const ro = +el.dataset.ro;
-  const ri = +el.dataset.ri;
-  const pts = [];
-  for (let i = 0; i < 28; i++) {
-    const r = i % 2 ? ri : ro;
-    const a = (Math.PI * i) / 14 - Math.PI / 2;
-    pts.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
+/* Text that resolves out of noise: random glyphs settle into the real letters, left to right */
+const GLYPHS = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789<>/[]#%&*+=";
+function scramble(el, text, { duration = 0.9, delay = 0, glitch = false } = {}) {
+  if (reduced) {
+    el.textContent = text;
+    return;
   }
-  el.setAttribute("points", pts.join(" "));
+  const s = { t: 0 };
+  gsap.to(s, {
+    t: 1,
+    duration,
+    delay,
+    ease: "none",
+    onUpdate: () => {
+      const n = Math.floor(s.t * text.length);
+      let out = "";
+      for (let i = 0; i < text.length; i++) out += i < n || text[i] === " " ? text[i] : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+      el.textContent = out;
+    },
+    onComplete: () => {
+      el.textContent = text;
+      if (glitch) el.parentElement.classList.add("is-glitch");
+    },
+  });
+}
+
+// the hero's words keep their layout, stay hidden until the curtain opens, then scramble in
+$$("[data-scramble]").forEach((el) => {
+  const text = el.textContent.trim();
+  el.innerHTML = `<span class="sr-only">${text}</span><span class="scr" aria-hidden="true">${text}</span>`;
+  el.dataset.text = text;
+  if (!reduced) $(".scr", el).style.visibility = "hidden";
 });
+function revealHero() {
+  $$("[data-scramble]").forEach((el, i) => {
+    const scr = $(".scr", el);
+    scr.style.visibility = "visible";
+    scramble(scr, el.dataset.text, { duration: i ? 1.1 : 1.0, delay: i * 0.25, glitch: i === 0 });
+  });
+}
 
 /* ------------------------------------------------------------------ */
 /* Scene (falls back to a plain dark page if WebGL is unavailable)     */
@@ -40,10 +68,9 @@ try {
 } catch (err) {
   console.warn("WebGL unavailable, running without the 3D scene.", err);
   stage = {
-    state: { progress: 0, velocity: 0, intro: 1, fade: 0, altitude: 2387, mouse: { set() {} } },
+    state: { progress: 0, velocity: 0, intro: 1, fade: 0, altitude: 2387, lat: 3.139, lon: 101.687, mouse: { set() {} } },
     update() {},
     resize() {},
-    setGates() {},
     loadAssets: async () => {},
   };
 }
@@ -93,6 +120,14 @@ function showAltitude(units) {
   }
 }
 
+// where on the planet we are, live: the point on the ground directly below the camera
+const fmtLat = (d) => `${Math.abs(d).toFixed(3).padStart(6, "0")}° ${d >= 0 ? "N" : "S"}`;
+const fmtLon = (d) => `${Math.abs(d).toFixed(3).padStart(7, "0")}° ${d >= 0 ? "E" : "W"}`;
+function showCoords(lat, lon) {
+  hudLat.textContent = fmtLat(lat);
+  hudLon.textContent = fmtLon(lon);
+}
+
 /* ------------------------------------------------------------------ */
 /* Frame loop: one ticker drives Lenis, the camera and the audio       */
 /* ------------------------------------------------------------------ */
@@ -122,6 +157,7 @@ gsap.ticker.add((time, deltaMs) => {
   stage.state.velocity = velocity;
   hudBar.style.transform = `scaleX(${progress.toFixed(4)})`;
   showAltitude(stage.state.altitude);
+  showCoords(stage.state.lat, stage.state.lon);
   updateSound(progress, velocity);
   stage.update(time, dt);
 });
@@ -144,8 +180,26 @@ window.addEventListener("resize", () => {
   }, 150);
 });
 
+const probe = $("#probe");
+let probeName = "";
 window.addEventListener("pointermove", (e) => {
   stage.state.mouse.set((e.clientX / window.innerWidth - 0.5) * 2, -(e.clientY / window.innerHeight - 0.5) * 2);
+  stage.state.pointerActive = e.pointerType === "mouse";
+  probe.style.transform = `translate(${e.clientX + 18}px, ${e.clientY + 18}px)`;
+});
+document.addEventListener("pointerout", (e) => {
+  if (!e.relatedTarget) stage.state.pointerActive = false; // the pointer left the window
+});
+// the probe names the city under the pointer, and where it is
+gsap.ticker.add(() => {
+  const h = stage.state.hover;
+  const name = h ? h.name : "";
+  if (name === probeName) return;
+  probeName = name;
+  probe.classList.toggle("on", !!name);
+  if (!h) return;
+  scramble($("#probe-name"), name.toUpperCase(), { duration: 0.3 });
+  $("#probe-xy").textContent = `${fmtLat(h.lat)}  ${fmtLon(h.lon)}`;
 });
 
 /* ------------------------------------------------------------------ */
@@ -190,7 +244,7 @@ $$(".chapter").forEach((sec) => {
     onToggle: (self) => {
       if (!self.isActive) return;
       $("#hud-index").textContent = sec.dataset.chapter;
-      $("#hud-name").textContent = sec.dataset.name;
+      scramble($("#hud-name"), sec.dataset.name, { duration: 0.45 });
     },
   });
 });
@@ -232,9 +286,11 @@ function ready() {
   enter.focus({ preventScroll: true });
 }
 
+const bootLines = $$(".boot li");
 function tickLoader() {
   const shown = Math.min(real, pace.v);
   setSeam(shown); // the seam grows from the middle outward
+  for (const li of bootLines) li.classList.toggle("on", shown >= +li.dataset.at);
   if (shown >= 1 && fontsOk) {
     gsap.ticker.remove(tickLoader);
     ready();
@@ -256,8 +312,11 @@ enter.addEventListener("click", () => {
     $("#top").focus({ preventScroll: true });
   };
   enter.disabled = true;
+  setSound(true); // inside the click, so the browser allows it
+  for (const li of bootLines) li.classList.add("on");
   if (reduced) {
     start();
+    revealHero();
     gsap.set(curtain, { autoAlpha: 0 });
     return;
   }
@@ -269,7 +328,7 @@ enter.addEventListener("click", () => {
   tl.to(seam, { autoAlpha: 0, duration: 1.1 }, 0.6);
   tl.add(start, 0.7);
   tl.to(stage.state, { intro: 1, duration: 3.4, ease: "expo.out" }, 0.5); // the lens pulls in
-  tl.to($$(".chapter--hero .w > span"), { yPercent: 0, duration: 1.5, ease: "expo.out", stagger: 0.1 }, 1.5);
+  tl.add(revealHero, 1.5);
 });
 stage.state.intro = reduced ? 1 : 0;
 
@@ -277,6 +336,7 @@ stage.state.intro = reduced ? 1 : 0;
 /* Optional ambient sound: synthesized, no assets, off by default      */
 /* ------------------------------------------------------------------ */
 let audio = null;
+let soundOn = false;
 const soundBtn = $("#sound");
 const soundState = $("#sound-state");
 
@@ -309,22 +369,24 @@ function buildAudio() {
   return { ctx, master, filter };
 }
 
-soundBtn.addEventListener("click", async () => {
-  const on = soundBtn.getAttribute("aria-pressed") !== "true";
+// Sound is on by default. Browsers only allow audio after a click, so it starts from "Begin descent"; the HUD button mutes it.
+async function setSound(on) {
   if (on && !audio) audio = buildAudio();
   if (!audio) return;
-  const t = audio.ctx.currentTime;
-  audio.master.gain.cancelScheduledValues(t);
+  soundOn = on;
+  soundState.textContent = on ? "on" : "off";
+  const g = audio.master.gain;
+  g.cancelScheduledValues(audio.ctx.currentTime);
+  g.setValueAtTime(g.value, audio.ctx.currentTime);
   if (on) {
     await audio.ctx.resume();
-    audio.master.gain.linearRampToValueAtTime(0.16, audio.ctx.currentTime + 1.2);
+    g.linearRampToValueAtTime(0.16, audio.ctx.currentTime + 1.6);
   } else {
-    audio.master.gain.linearRampToValueAtTime(0, t + 0.8);
-    setTimeout(() => soundBtn.getAttribute("aria-pressed") !== "true" && audio.ctx.suspend(), 1000); // stop burning CPU
+    g.linearRampToValueAtTime(0, audio.ctx.currentTime + 0.8);
+    setTimeout(() => !soundOn && audio.ctx.suspend(), 1000); // stop burning CPU
   }
-  soundBtn.setAttribute("aria-pressed", String(on));
-  soundState.textContent = on ? "on" : "off";
-});
+}
+soundBtn.addEventListener("click", () => setSound(!soundOn));
 
 function updateSound(p, velocity) {
   if (!audio || audio.ctx.state !== "running") return;

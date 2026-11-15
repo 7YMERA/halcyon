@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { feature } from "topojson-client";
 import { fetchJSON } from "./city.js";
-import { BG, GOLD, ICE } from "./theme.js";
+import { GOLD, CYAN, ICE } from "./theme.js";
 
 /*
  * The planet. Country outlines come from Natural Earth (via the world-atlas package, public domain),
@@ -68,15 +68,51 @@ function maskTexture(canvas, wrapS) {
   return t;
 }
 
+// City lights, painted once as soft dots (one channel, strength / 3), so any number of cities costs nothing per pixel.
+function drawLights() {
+  const W = 2048;
+  const H = 1024;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "lighter";
+  for (const [, lat, lon, s] of CITIES) {
+    const x = ((lon + 180) / 360) * W;
+    const y = ((90 - lat) / 180) * H;
+    const r = (0.22 * W) / 360 * 2.6; // about 0.22 degrees of sigma
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const a = Math.min(1, s / 3);
+    g.addColorStop(0, `rgba(255,255,255,${a})`);
+    g.addColorStop(0.35, `rgba(255,255,255,${a * 0.35})`);
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  return c;
+}
+
+// just the continents, for pages that do not need the Malaysia detail or the lights
+export function buildWorldMask(topo) {
+  const feats = feature(topo, topo.objects.countries).features;
+  return drawMask(feats, 2048, 1024, (lon, lat) => [((lon + 180) / 360) * 2048, ((90 - lat) / 180) * 1024]);
+}
+
 export function buildMasks(topo) {
   const feats = feature(topo, topo.objects.countries).features;
-  const world = drawMask(feats, 4096, 2048, (lon, lat) => [((lon + 180) / 360) * 4096, ((90 - lat) / 180) * 2048]);
+  const world = drawMask(feats, 2048, 1024, (lon, lat) => [((lon + 180) / 360) * 2048, ((90 - lat) / 180) * 1024]); // the sharp mask covers Malaysia; this one only needs the continents
   const spanLon = DETAIL.lon1 - DETAIL.lon0;
   const spanLat = DETAIL.lat1 - DETAIL.lat0;
   const dw = 4096;
   const dh = Math.round((dw * spanLat) / spanLon);
   const detail = drawMask(feats, dw, dh, (lon, lat) => [((lon - DETAIL.lon0) / spanLon) * dw, ((DETAIL.lat1 - lat) / spanLat) * dh]);
-  return { world: maskTexture(world, THREE.RepeatWrapping), detail: maskTexture(detail, THREE.ClampToEdgeWrapping) };
+  return {
+    world: maskTexture(world, THREE.RepeatWrapping),
+    detail: maskTexture(detail, THREE.ClampToEdgeWrapping),
+    lights: maskTexture(drawLights(), THREE.RepeatWrapping),
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -98,23 +134,49 @@ export const noiseGLSL = /* glsl */ `
   float fbm3(vec3 p) { float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * vn3(p); p = p * 2.03 + 7.7; a *= .5; } return s; }
 `;
 
-// [lat, lon, strength]: the cities whose lights you can see from orbit
-const CITIES = [
-  [3.139, 101.687, 2.8], // Kuala Lumpur
-  [1.352, 103.82, 2.2], // Singapore
-  [1.49, 103.74, 1.2], // Johor Bahru
-  [5.416, 100.33, 1.4], // George Town
-  [4.597, 101.09, 0.8], // Ipoh
-  [2.19, 102.25, 0.7], // Melaka
-  [3.81, 103.33, 0.6], // Kuantan
-  [6.13, 102.24, 0.6], // Kota Bharu
-  [1.553, 110.359, 1.0], // Kuching
-  [5.98, 116.07, 1.0], // Kota Kinabalu
-  [4.4, 114.0, 0.5], // Miri
-  [13.75, 100.5, 2.2], // Bangkok
-  [-6.2, 106.85, 2.4], // Jakarta
-  [3.59, 98.67, 1.0], // Medan
+// [name, lat, lon, strength]: the cities whose lights you can see from orbit, and the nodes of the network.
+// Malaysia's are listed first and drawn in gold; the rest of the world is cyan.
+export const CITIES = [
+  ["Kuala Lumpur", 3.139, 101.687, 2.8],
+  ["George Town", 5.416, 100.33, 1.4],
+  ["Johor Bahru", 1.49, 103.74, 1.2],
+  ["Ipoh", 4.597, 101.09, 0.8],
+  ["Melaka", 2.19, 102.25, 0.7],
+  ["Kuantan", 3.81, 103.33, 0.6],
+  ["Kota Bharu", 6.13, 102.24, 0.6],
+  ["Kuching", 1.553, 110.359, 1.0],
+  ["Kota Kinabalu", 5.98, 116.07, 1.0],
+  ["Miri", 4.4, 114.0, 0.5],
+  ["Singapore", 1.352, 103.82, 2.2],
+  ["Bangkok", 13.75, 100.5, 2.2],
+  ["Jakarta", -6.2, 106.85, 2.4],
+  ["Medan", 3.59, 98.67, 1.0],
+  ["Manila", 14.6, 121.0, 2.0],
+  ["Ho Chi Minh City", 10.8, 106.7, 1.8],
+  ["Hong Kong", 22.3, 114.2, 2.2],
+  ["Shanghai", 31.2, 121.5, 2.6],
+  ["Beijing", 39.9, 116.4, 2.6],
+  ["Seoul", 37.6, 127.0, 2.4],
+  ["Tokyo", 35.7, 139.7, 3.0],
+  ["Delhi", 28.6, 77.2, 2.6],
+  ["Mumbai", 19.1, 72.9, 2.4],
+  ["Dubai", 25.2, 55.3, 1.8],
+  ["Moscow", 55.75, 37.6, 2.2],
+  ["Istanbul", 41.0, 29.0, 2.0],
+  ["Cairo", 30.0, 31.2, 2.0],
+  ["Lagos", 6.5, 3.4, 1.8],
+  ["Nairobi", -1.3, 36.8, 1.2],
+  ["Johannesburg", -26.2, 28.0, 1.8],
+  ["London", 51.5, -0.13, 2.6],
+  ["Paris", 48.9, 2.35, 2.2],
+  ["New York", 40.7, -74.0, 3.0],
+  ["Toronto", 43.7, -79.4, 1.8],
+  ["San Francisco", 37.8, -122.4, 2.2],
+  ["Mexico City", 19.4, -99.1, 2.2],
+  ["São Paulo", -23.5, -46.6, 2.6],
+  ["Sydney", -33.9, 151.2, 2.0],
 ];
+export const MALAYSIAN_CITIES = 10; // the first ten entries
 
 /* ------------------------------------------------------------------ */
 /* Planet, clouds, atmosphere                                          */
@@ -133,9 +195,10 @@ const planetVert = /* glsl */ `
 const planetFrag = /* glsl */ `
   uniform sampler2D uMask;
   uniform sampler2D uDetail;
+  uniform sampler2D uLights;
   uniform vec3 uSun;
-  uniform vec3 uCities[14];
   uniform vec3 uGold;
+  uniform vec3 uCyan;
   uniform vec3 uIce;
   varying vec3 vN;
   varying vec3 vWorld;
@@ -164,14 +227,19 @@ const planetFrag = /* glsl */ `
     float px = dist * 1.1e-6;
     float t1 = max(.0008, px), t2 = max(.003, px * 5.);
     float g0 = dm.g;
-    float a1 = (texture2D(uDetail, cuv + vec2(t1, 0.)).g + texture2D(uDetail, cuv - vec2(t1, 0.)).g + texture2D(uDetail, cuv + vec2(0., t1)).g + texture2D(uDetail, cuv - vec2(0., t1)).g) * .25;
-    float a2 = (texture2D(uDetail, cuv + vec2(t2, 0.)).g + texture2D(uDetail, cuv - vec2(t2, 0.)).g + texture2D(uDetail, cuv + vec2(0., t2)).g + texture2D(uDetail, cuv - vec2(0., t2)).g) * .25;
+    float a1 = 0.;
+    float a2 = 0.;
+    if (inside > .5) { // only over Malaysia and its neighbours do these eight reads matter
+    a1 = (texture2D(uDetail, cuv + vec2(t1, 0.)).g + texture2D(uDetail, cuv - vec2(t1, 0.)).g + texture2D(uDetail, cuv + vec2(0., t1)).g + texture2D(uDetail, cuv - vec2(0., t1)).g) * .25;
+    a2 = (texture2D(uDetail, cuv + vec2(t2, 0.)).g + texture2D(uDetail, cuv - vec2(t2, 0.)).g + texture2D(uDetail, cuv + vec2(0., t2)).g + texture2D(uDetail, cuv - vec2(0., t2)).g) * .25;
+    }
     float outline = (abs(g0 - a1) * 1.6 + (1. - g0) * a2 * .6) * inside;
 
     vec3 L = normalize(uSun);
     float ndl = dot(n, L);
     float day = smoothstep(-.06, .20, ndl);
-    float tw = exp(-pow((ndl + .02) / .11, 2.));
+    float twq = (ndl + .02) / .11;
+    float tw = exp(-twq * twq);
     vec3 V = normalize(cameraPosition - vWorld);
     float fres0 = pow(1. - clamp(dot(n, V), 0., 1.), 2.);
 
@@ -189,14 +257,10 @@ const planetFrag = /* glsl */ `
     float pop = clamp(smoothstep(.40, .80, fbm2(deg * .40 + 3.1)) + my * .45, 0., 1.);
     vec2 cell = floor(deg * 9.);
     float hh = h12(cell);
-    float near = smoothstep(2200., 700., dist);
+    float near = 1. - smoothstep(700., 2200., dist);
     float spark = step(1. - (.015 + .10 * pop), hh) * (.5 + hh) * near * land;
     float glow = pop * .12 * land * (1. - near * .6);
-    float cityL = 0.;
-    for (int i = 0; i < 14; i++) {
-      vec2 d = deg - uCities[i].xy;
-      cityL += uCities[i].z * exp(-dot(d, d) / .05);
-    }
+    float cityL = texture2D(uLights, vec2(lon / (2. * PI) + .5, lat / PI + .5)).r * 3.;
     float lit = (spark + glow + cityL * (.4 + .6 * land)) * (1. - smoothstep(-.04, .08, ndl)); // only on the night side
     vec3 lightC = mix(uGold, uIce * .9, step(.78, h12(cell + 4.2))) * lit * .75;
 
@@ -205,6 +269,13 @@ const planetFrag = /* glsl */ `
     // atmosphere on the limb, with a gold band where day turns to night
     float fres = pow(1. - clamp(dot(n, V), 0., 1.), 3.);
     col += fres * (vec3(.16, .36, 1.) * day * .9 + uGold * tw * .28 + vec3(.01, .015, .05));
+
+    // a graticule: a line every 15 degrees, one pixel wide, fading as we fall toward it
+    vec2 gq = deg / 15.;
+    vec2 gw = max(min(fwidth(gq), vec2(.25)), vec2(1e-4));
+    vec2 gd = abs(fract(gq - .5) - .5) / gw;
+    float grid = 1. - min(min(gd.x, gd.y), 1.);
+    col += uCyan * grid * (.07 + .09 * (1. - day)) * smoothstep(350., 1500., dist);
 
     col += uGold * clamp(outline, 0., 1.) * (.5 + .5 * (1. - day)) * 2.6;
     gl_FragColor = vec4(col, 1.);
@@ -228,7 +299,8 @@ const cloudFrag = /* glsl */ `
     dens *= .25 + .75 * smoothstep(3., 9., distance(deg, vec2(108., 4.5))); // clear skies over Malaysia
     float ndl = dot(n, normalize(uSun));
     float day = smoothstep(-.1, .28, ndl);
-    float tw = exp(-pow((ndl + .03) / .12, 2.));
+    float twq = (ndl + .03) / .12;
+    float tw = exp(-twq * twq);
     vec3 c = mix(vec3(.018, .024, .05), vec3(.80, .86, 1.) * (.22 + .50 * max(ndl, 0.)), day);
     c += vec3(.55, .30, .18) * tw * .22; // a warm edge to the cloud tops at dusk, not a floodlight
     float dist = distance(cameraPosition, vWorld);
@@ -262,7 +334,8 @@ const haloFrag = /* glsl */ `
     float halo = pow(1. - k, 3.2) * step(uR, d);
     float ndl = dot(normalize(q), normalize(uSun));
     float day = smoothstep(-.25, .45, ndl);
-    float tw = exp(-pow((ndl + .04) / .18, 2.));
+    float twq = (ndl + .04) / .18;
+    float tw = exp(-twq * twq);
     vec3 c = vec3(.10, .30, 1.) * day + uGold * tw * .38 + vec3(.05, .07, .30) * .15;
     float fade = smoothstep(uRh, uRh + 600., uCamR); // gone once you are inside it
     gl_FragColor = vec4(c * halo * fade * .9, 1.);
@@ -282,10 +355,11 @@ export function createEarth({ masks, sunDir }) {
       uniforms: {
         uMask: { value: masks.world },
         uDetail: { value: masks.detail },
+        uLights: { value: masks.lights },
         uSun: { value: sun },
         uGold: { value: GOLD },
+        uCyan: { value: CYAN },
         uIce: { value: ICE },
-        uCities: { value: CITIES.map(([la, lo, s]) => new THREE.Vector3(lo, la, s)) },
       },
     })
   );
@@ -326,6 +400,7 @@ export function createEarth({ masks, sunDir }) {
       const r = camPos.length();
       clouds.material.uniforms.uTime.value = time;
       clouds.material.uniforms.uCamR.value = r;
+      clouds.visible = r > RC; // below the deck it is only a faint haze, and the grade pass already draws the cloud we fly through
       halo.material.uniforms.uCamR.value = r;
     },
   };

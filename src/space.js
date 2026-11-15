@@ -15,7 +15,8 @@ const bakeFrag = /* glsl */ `
     float lon = (vUv.x - .5) * 6.2831853;
     float lat = (vUv.y - .5) * 3.1415927;
     vec3 d = vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon));
-    float band = exp(-pow(dot(d, normalize(vec3(.35, .8, .45))) / .34, 2.));
+    float bq = dot(d, normalize(vec3(.35, .8, .45))) / .34;
+    float band = exp(-bq * bq);
     float c1 = fbm3(d * 3.2);
     float c2 = fbm3(d * 7.5 + 4.);
     float neb = band * smoothstep(.35, .85, c1 * .7 + c2 * .5);
@@ -77,7 +78,7 @@ const starFrag = /* glsl */ `
   varying float vWarm;
   void main() {
     float d = length(gl_PointCoord - .5);
-    float a = smoothstep(.5, 0., d);
+    float a = 1. - smoothstep(0., .5, d);
     gl_FragColor = vec4(mix(uIce, uGold, vWarm), a * a * vA);
   }
 `;

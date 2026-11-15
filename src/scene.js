@@ -5,8 +5,11 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { loadCity, createMaterials, SC, AXIS, CITY_BYTES } from "./city.js";
-import { loadEarth, buildMasks, createEarth, latLonToVec3, noiseGLSL, EARTH_R, EARTH_BYTES, KL } from "./earth.js";
+import { loadEarth, buildMasks, createEarth, latLonToVec3, noiseGLSL, CITIES, EARTH_R, EARTH_BYTES, KL } from "./earth.js";
 import { createSky } from "./space.js";
+import { createNetwork } from "./network.js";
+import { createSatellites, satBytes } from "./satellites.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { BG } from "./theme.js";
 
 /* ------------------------------------------------------------------ */
@@ -68,19 +71,31 @@ const GradeShader = {
 export function createScene(canvas, { reduced = false } = {}) {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const portrait = window.innerWidth < window.innerHeight;
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const lite = small || window.matchMedia("(pointer: coarse)").matches; // phones and tablets: lower resolution, no MSAA
+  const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5);
   const R = EARTH_R;
 
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    window.location.reload(); // a GPU reset leaves a blank canvas; starting over is the reliable recovery
+  });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.setPixelRatio(dpr);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.setClearColor(BG, 1);
 
   const scene = new THREE.Scene();
+  // soft studio reflections for the satellites' metal (only physically-based materials use this; the rest of the scene is unaffected)
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.28;
+  pmrem.dispose();
   const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 1, 40000);
 
   const sky = createSky({ renderer, dpr, reduced, small });
   scene.add(sky.group);
+  const network = createNetwork({ R, dpr, reduced });
+  scene.add(network.group);
 
   /* ---- Geometry of the descent, in a frame anchored at Kuala Lumpur ---- */
   const klN = latLonToVec3(KL.lat, KL.lon).normalize(); // local "up" at KL
@@ -94,7 +109,7 @@ export function createScene(canvas, { reduced = false } = {}) {
   // The sun starts high over Kuala Lumpur and sets in the west as you descend (a time-lapse, not a journey across the terminator).
   const sunDir = new THREE.Vector3();
   const setSunAngle = (rad) => sunDir.copy(klN).multiplyScalar(Math.cos(rad)).addScaledVector(fwd, -Math.sin(rad));
-  setSunAngle(THREE.MathUtils.degToRad(55));
+  setSunAngle(THREE.MathUtils.degToRad(80));
 
   // Altitude falls fast then eases out; the arc around the planet does the same, so we pull out of the dive and fly in level.
   const ALT_END = 87;
@@ -112,11 +127,36 @@ export function createScene(canvas, { reduced = false } = {}) {
   const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
   const endPos = curve.getPoint(1);
 
+  // A point in the camera's view at a given moment of the descent (x right, y up, z straight ahead), used to hang things
+  // in front of the lens: the hero satellite and the fly-bys. It repeats the pose update() gives the camera.
+  const poseCam = new THREE.PerspectiveCamera(56, 1, 1, 40000);
+  const poseTan = new THREE.Vector3();
+  const poseLook = new THREE.Vector3();
+  const viewPoint = (p, x, y, z) => {
+    curve.getPoint(p, poseCam.position);
+    curve.getTangent(p, poseTan);
+    poseLook.copy(poseTan).multiplyScalar(10).add(poseCam.position);
+    poseCam.up.copy(poseCam.position).normalize();
+    poseCam.lookAt(poseLook);
+    poseCam.rotateZ(reduced ? -0.2 : -0.38 * (1 - THREE.MathUtils.smoothstep(p, 0, 0.3)));
+    poseCam.rotateX((reduced ? 0.4 : 0.55) * (1 - THREE.MathUtils.smoothstep(p, 0, 0.32)));
+    poseCam.updateMatrixWorld();
+    return new THREE.Vector3(x, y, -z).applyMatrix4(poseCam.matrixWorld);
+  };
+  const groundPoint = (name) => {
+    const c = CITIES.find((x) => x[0] === name);
+    return latLonToVec3(c[1], c[2]).multiplyScalar(R);
+  };
+  const sats = createSatellites({ dpr, lite, viewPoint, groundPoint, reduced });
+  scene.add(sats.group);
+
   /* ---- Where the city stands: beside our approach line, on the ground at KL ---- */
   const cPos = klN.clone().multiplyScalar(R).addScaledVector(rightV, portrait ? 0 : 85).normalize().multiplyScalar(R);
   const cUp = cPos.clone().normalize();
   const cFwd = fwd.clone().addScaledVector(cUp, -fwd.dot(cUp)).normalize();
   const cRight = new THREE.Vector3().crossVectors(cFwd, cUp).normalize();
+  // where the last stretch of the descent looks: the towers, nudged left so they sit in the right third of the frame
+  const towerTarget = cPos.clone().addScaledVector(cUp, 80).addScaledVector(cRight, portrait ? 0 : -90);
   const cityRoot = new THREE.Group();
   cityRoot.position.copy(cPos);
   cityRoot.setRotationFromMatrix(new THREE.Matrix4().makeBasis(cRight, cUp, cFwd.clone().negate()));
@@ -146,7 +186,7 @@ export function createScene(canvas, { reduced = false } = {}) {
   cityRoot.add(cap);
 
   /* ---- Post-processing ---- */
-  const target = new THREE.WebGLRenderTarget(window.innerWidth * dpr, window.innerHeight * dpr, { type: THREE.HalfFloatType, samples: 4 });
+  const target = new THREE.WebGLRenderTarget(window.innerWidth * dpr, window.innerHeight * dpr, { type: THREE.HalfFloatType, samples: lite ? 0 : 4 });
   const composer = new EffectComposer(renderer, target);
   composer.setPixelRatio(dpr);
   composer.setSize(window.innerWidth, window.innerHeight);
@@ -167,10 +207,18 @@ export function createScene(canvas, { reduced = false } = {}) {
     intro: 0, // 0..1: the lens pulls in as the curtain opens
     fade: 0,
     altitude: ALT_END + ALT_SPAN, // world units above the ground; main.js turns it into kilometres
+    lat: 0, // the point on the ground directly below the camera
+    lon: 0,
+    pointerActive: false, // set by main.js while the pointer is over the page
+    hover: null, // { name, lat, lon } of the city under the pointer, if any
   };
+  const cityDirs = CITIES.map((c) => latLonToVec3(c[1], c[2]).normalize());
+  const probeV = new THREE.Vector3();
+  const camDir = new THREE.Vector3();
   const mouseSmooth = new THREE.Vector2();
   const look = new THREE.Vector3();
   const tangent = new THREE.Vector3();
+  const tdir = new THREE.Vector3();
   const upV = new THREE.Vector3();
   let roll = 0;
   let fov = 56;
@@ -181,33 +229,57 @@ export function createScene(canvas, { reduced = false } = {}) {
   let loaded = false;
 
   async function loadAssets(base, onProgress) {
-    const total = CITY_BYTES + EARTH_BYTES;
+    const total = CITY_BYTES + EARTH_BYTES + satBytes(lite);
     let c = 0;
     let e = 0;
-    const report = () => onProgress(Math.min(0.99, (c + e) / total));
-    const [city, topo] = await Promise.all([
+    let s = 0;
+    const report = () => onProgress(Math.min(0.99, (c + e + s) / total));
+    // each asset may fail on its own: whatever arrives is shown, the rest is skipped
+    const [cityR, topoR] = await Promise.allSettled([
       loadCity(base, (f) => ((c = f * CITY_BYTES), report())),
       loadEarth(base, (n) => ((e = Math.min(n, EARTH_BYTES)), report())),
+      // the satellites are a bonus: if their decoder stalls, the planet must not wait for them forever
+      Promise.race([
+        sats.load(base, (n) => ((s = n), report())),
+        new Promise((resolve) => setTimeout(resolve, 20000)),
+      ]).catch((err) => console.warn("Satellites failed to load.", err)),
     ]);
+    if (cityR.status === "rejected") console.warn("City model failed to load.", cityR.reason);
+    if (topoR.status === "rejected") console.warn("Country outlines failed to load.", topoR.reason);
+    const pause = () => new Promise((r) => setTimeout(r, 16)); // let the seam keep moving between the heavy steps
 
-    earth = createEarth({ masks: buildMasks(topo), sunDir });
-    scene.add(earth.group);
-
-    worldMats = createMaterials({
-      haze: 0.003,
-      curve: SC / (2 * R),
-      clear: { x: endPos.x, y: endPos.y, z: endPos.z, r: 60 }, // nothing stands in the camera's way at the end
-    });
-    const cityGroup = new THREE.Group();
-    cityGroup.scale.setScalar(SC);
-    cityGroup.rotation.y = AXIS + 0.45; // twin towers seen side-on, skybridge showing
-    cityGroup.add(
-      new THREE.Mesh(city.klcc.body, worldMats.body),
-      new THREE.Mesh(city.klcc.glass, worldMats.glass),
-      new THREE.Mesh(city.district, worldMats.district)
-    );
-    cityRoot.add(cityGroup);
-    loaded = true;
+    await pause();
+    if (topoR.status === "fulfilled") {
+      earth = createEarth({ masks: buildMasks(topoR.value), sunDir });
+      scene.add(earth.group);
+    }
+    await pause();
+    if (cityR.status === "fulfilled") {
+      const city = cityR.value;
+      worldMats = createMaterials({
+        haze: 0.003,
+        curve: SC / (2 * R),
+        clear: { x: endPos.x, y: endPos.y, z: endPos.z, r: 60 }, // nothing stands in the camera's way at the end
+      });
+      const cityGroup = new THREE.Group();
+      cityGroup.scale.setScalar(SC);
+      cityGroup.rotation.y = AXIS + 0.45; // twin towers seen side-on, skybridge showing
+      cityGroup.add(
+        new THREE.Mesh(city.klcc.body, worldMats.body),
+        new THREE.Mesh(city.klcc.glass, worldMats.glass),
+        new THREE.Mesh(city.district, worldMats.district)
+      );
+      cityRoot.add(cityGroup);
+      loaded = true;
+    }
+    // compile every shader now, behind the curtain, so nothing hitches when the city first comes into view
+    cityRoot.visible = true;
+    try {
+      await renderer.compileAsync(scene, camera);
+    } catch {
+      /* compiling lazily is fine too */
+    }
+    cityRoot.visible = false;
     onProgress(1);
   }
 
@@ -225,6 +297,10 @@ export function createScene(canvas, { reduced = false } = {}) {
     } else {
       curve.getPoint(p, camera.position);
       curve.getTangent(p, tangent);
+      // from three quarters of the way down, the view eases from "along the path" to "at the towers",
+      // so the last chapter is a level push toward them instead of a snap at the very end
+      const aim = THREE.MathUtils.smoothstep(p, 0.72, 0.92);
+      if (aim > 0) tangent.lerp(tdir.copy(towerTarget).sub(camera.position).normalize(), aim).normalize();
       look.copy(tangent).multiplyScalar(10).add(camera.position);
       camera.up.copy(upV.copy(camera.position).normalize()); // keep the horizon level relative to the planet
       camera.lookAt(look);
@@ -255,13 +331,19 @@ export function createScene(canvas, { reduced = false } = {}) {
     roll += (targetRoll - roll) * (1 - Math.pow(0.002, dt));
     camera.rotateZ(roll);
 
-    const alt = camera.position.length() - R;
+    const camR = camera.position.length();
+    const alt = camR - R;
     state.altitude = alt;
+    state.lat = THREE.MathUtils.radToDeg(Math.asin(camera.position.y / camR));
+    state.lon = THREE.MathUtils.radToDeg(Math.atan2(camera.position.x, camera.position.z));
+    const t = reduced ? 0 : time; // with reduced motion nothing drifts or pulses
+    network.update(t, p);
 
-    // the sun sets between the first and last third of the descent; the planet and its clouds share this vector
-    setSunAngle(THREE.MathUtils.degToRad(55 + 75 * THREE.MathUtils.smoothstep(p, 0.08, 0.62)));
+    // the sun reaches the terminator over Malaysia during the first chapter, so the lights and the arcs share the screen
+    setSunAngle(THREE.MathUtils.degToRad(80 + 45 * THREE.MathUtils.smoothstep(p, 0.08, 0.62)));
     sky.update(time, camera.position);
-    if (earth) earth.update(time, camera.position);
+    sats.update(t, dt, p, sunDir);
+    if (earth) earth.update(t, camera.position);
 
     // the city exists only once you are near it, and arrives out of the dark
     // (it is enormous at the planet's scale, so it must not appear until we are below the cloud deck)
@@ -277,6 +359,31 @@ export function createScene(canvas, { reduced = false } = {}) {
     grade.uniforms.uAberration.value = reduced ? 0 : 0.0015 + speed * 0.00028;
     bloom.strength = 0.6 + Math.min(speed, 40) * 0.008;
 
+    // inspect: project every city that faces the camera to the screen, and pick the one within a thumb of the pointer
+    state.hover = null;
+    if (earth && state.pointerActive && p < 0.4) {
+      camera.updateMatrixWorld();
+      camDir.copy(camera.position).normalize();
+      const horizon = R / camR; // a city is on the near side of the planet if it is above this
+      const hw = window.innerWidth / 2;
+      const hh = window.innerHeight / 2;
+      let best = -1;
+      let bestD = 30 * 30;
+      for (let i = 0; i < cityDirs.length; i++) {
+        if (cityDirs[i].dot(camDir) < horizon + 0.02) continue;
+        probeV.copy(cityDirs[i]).multiplyScalar(R).project(camera);
+        if (probeV.z > 1) continue;
+        const dx = (probeV.x - state.mouse.x) * hw;
+        const dy = (probeV.y - state.mouse.y) * hh;
+        const d = dx * dx + dy * dy;
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      }
+      if (best >= 0) state.hover = { name: CITIES[best][0], lat: CITIES[best][1], lon: CITIES[best][2] };
+    }
+
     composer.render();
   }
 
@@ -290,5 +397,5 @@ export function createScene(canvas, { reduced = false } = {}) {
     grade.uniforms.uAspect.value = w / h;
   }
 
-  return { state, update, resize, loadAssets, setGates() {}, renderer };
+  return { state, update, resize, loadAssets };
 }

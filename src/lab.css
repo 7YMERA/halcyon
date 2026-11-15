@@ -1,0 +1,24 @@
+body.lab { overflow: hidden; height: 100svh; touch-action: none; }
+body.lab #stage { cursor: grab; }
+body.lab #stage:active { cursor: grabbing; }
+.lab__tag { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--cyan); }
+.lab__copy {
+  position: fixed;
+  left: calc(var(--gutter) + 6px);
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 5;
+  max-width: 24rem;
+  pointer-events: none;
+  text-shadow: 0 0 40px var(--bg), 0 0 12px var(--bg);
+}
+.lab__status { margin: 1.6rem 0 0; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--cyan); animation: breathe 2.4s ease-in-out infinite; }
+.lab__status.is-ready { animation: none; opacity: 0; }
+@keyframes breathe { 50% { opacity: 0.35; } }
+#next:disabled { opacity: 0.35; cursor: default; }
+@media (max-width: 700px) {
+  .lab__copy { top: 16svh; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab__status { animation: none; }
+}
