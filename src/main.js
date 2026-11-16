@@ -466,20 +466,7 @@ function buildAudio() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
   const ctx = new Ctx();
-  const master = ctx.createGain(); master.gain.value = 0;
-  const filter = ctx.createBiquadFilter();
-  filter.type = "lowpass"; filter.frequency.value = 300; filter.Q.value = 6;
-  [55, 82.41, 110.3].forEach((f, i) => {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = i === 2 ? "triangle" : "sine";
-    o.frequency.value = f; g.gain.value = i === 2 ? 0.12 : 0.4;
-    o.connect(g).connect(filter); o.start();
-  });
-  const lfo = ctx.createOscillator(), lfoG = ctx.createGain();
-  lfo.frequency.value = 0.07; lfoG.gain.value = 120;
-  lfo.connect(lfoG).connect(filter.frequency); lfo.start();
-  filter.connect(master).connect(ctx.destination);
-  return { ctx, master, filter };
+  return { ctx };
 }
 
 async function setSound(on) {
@@ -487,27 +474,12 @@ async function setSound(on) {
   if (!audio) return;
   soundOn = on;
   bridge.actions.setSoundOn?.(on);
-  const g = audio.master.gain;
-  g.cancelScheduledValues(audio.ctx.currentTime);
-  g.setValueAtTime(g.value, audio.ctx.currentTime);
-  if (on) {
-    await audio.ctx.resume();
-    g.linearRampToValueAtTime(0.16, audio.ctx.currentTime + 1.6);
-  } else {
-    g.linearRampToValueAtTime(0, audio.ctx.currentTime + 0.8);
-    setTimeout(() => !soundOn && audio.ctx.suspend(), 1000);
-  }
+  if (on) await audio.ctx.resume();
+  else setTimeout(() => !soundOn && audio.ctx.suspend(), 500);
 }
 bridge.actions.toggleSound = () => setSound(!soundOn);
 
-function updateSound(p, velocity) {
-  if (!audio || audio.ctx.state !== "running") return;
-  const f = 260 + p * 700 + Math.min(Math.abs(velocity), 40) * 14;
-  const freq = audio.filter.frequency;
-  freq.cancelScheduledValues(audio.ctx.currentTime);
-  freq.setValueAtTime(freq.value, audio.ctx.currentTime);
-  freq.setTargetAtTime(f, audio.ctx.currentTime, 0.4);
-}
+function updateSound() {} // drone removed — click sounds still play via tone()
 
 function tone(freq, vol, decay, type = "sine", offset = 0) {
   if (!audio || !soundOn || audio.ctx.state !== "running") return;
