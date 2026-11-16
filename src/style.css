@@ -248,6 +248,10 @@ main { position: relative; z-index: 5; }
   line-height: 0.88;
   letter-spacing: -0.015em;
   white-space: pre;
+  position: relative;
+  --glitch-split: 0;
+  --glitch-a-x: 0px;
+  --glitch-b-x: 0px;
 }
 .display.is-glitch { animation: glitch 0.7s steps(2, end) 1; }
 @keyframes glitch {
@@ -514,4 +518,27 @@ body.has-cursor * { cursor: none; }
 
 /* ---------- Per-letter hover scramble ---------- */
 .letter { display: inline-block; cursor: default; }
+
+/* ---------- RGB glitch slices on hero title (technique from react-bits GlitchText) ---------- */
+/* Two colour-shifted copies sit absolutely over the title. CSS vars drive the x offset and     */
+/* opacity; JS updates them on hover via a rAF loop. Cyan + gold = Halcyon palette.             */
+.glitch__slice {
+  position: absolute; top: 0; left: 0;
+  font: inherit; white-space: pre; letter-spacing: inherit;
+  pointer-events: none; user-select: none;
+  mix-blend-mode: screen;
+}
+.glitch__slice--a {
+  color: var(--cyan);
+  transform: translate3d(var(--glitch-a-x, 0px), 0, 0);
+  opacity: calc(var(--glitch-split, 0) * 0.75);
+}
+.glitch__slice--b {
+  color: var(--gold);
+  transform: translate3d(var(--glitch-b-x, 0px), 0, 0);
+  opacity: calc(var(--glitch-split, 0) * 0.65);
+}
+@media (prefers-reduced-motion: reduce) {
+  .glitch__slice { display: none; }
+}
 

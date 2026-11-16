@@ -21,6 +21,9 @@ const status = $("#loader-status");
 
 /* Text that resolves out of noise: random glyphs settle into the real letters, left to right */
 const GLYPHS = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789<>/[]#%&*+=";
+
+/* Wave ease from react-bits SplitText — snappier than expo.out, adds a subtle ripple tail */
+const waveEase = (t) => 1 - Math.cos(t * Math.PI * 1.5) * Math.pow(1 - t, 1.2);
 function scramble(el, text, { duration = 0.9, delay = 0, glitch = false } = {}) {
   if (reduced) {
     el.textContent = text;
@@ -94,6 +97,89 @@ function setupLetterHover() {
       });
     });
   });
+}
+
+/* RGB glitch on the hero title: two colour-shifted copies (cyan + gold) slide apart
+   on hover via CSS custom properties, driven by a rAF loop.
+   Technique adapted from react-bits GlitchText 'rgb' mode — no React needed. */
+function setupGlitch() {
+  const el = $(".chapter--hero .display");
+  if (!el || reduced) return;
+  const text = $("[data-scramble]", el.closest(".chapter"))?.dataset.text || "Halcyon";
+  const sliceA = document.createElement("span");
+  const sliceB = document.createElement("span");
+  sliceA.className = "glitch__slice glitch__slice--a";
+  sliceB.className = "glitch__slice glitch__slice--b";
+  sliceA.setAttribute("aria-hidden", "true");
+  sliceB.setAttribute("aria-hidden", "true");
+  sliceA.textContent = text.toUpperCase();
+  sliceB.textContent = text.toUpperCase();
+  el.appendChild(sliceA);
+  el.appendChild(sliceB);
+
+  let raf = 0, last = 0, hovering = false;
+  const OFF = 10;
+  const write = (k, v) => el.style.setProperty(k, v);
+  const rest = () => { write("--glitch-split", "0"); write("--glitch-a-x", "0px"); write("--glitch-b-x", "0px"); };
+
+  const frame = (now) => {
+    raf = 0;
+    if (!hovering) { rest(); last = 0; return; }
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    last = now;
+    const j = [0.5 + Math.random() * 1.1, 0.5 + Math.random() * 1.1];
+    const ax = OFF * j[0];
+    const bx = -OFF * j[1];
+    write("--glitch-split", (0.65 + Math.random() * 0.35).toFixed(2));
+    write("--glitch-a-x", `${ax.toFixed(2)}px`);
+    write("--glitch-b-x", `${bx.toFixed(2)}px`);
+    raf = requestAnimationFrame(frame);
+  };
+
+  el.addEventListener("pointerenter", () => { hovering = true; if (!raf) raf = requestAnimationFrame(frame); });
+  el.addEventListener("pointerleave", () => { hovering = false; });
+}
+
+/* Spring-physics magnet: element eases toward the cursor then settles back.
+   Technique adapted from react-bits Magnet component — Hooke's law spring, no React needed. */
+function setupMagnet(el, { strength = 2.5, padding = 90 } = {}) {
+  if (!el || reduced) return;
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  const pos = { x: 0, y: 0 }, vel = { x: 0, y: 0 }, tgt = { x: 0, y: 0 };
+  const K = 170, D = 16;
+  let raf = 0, last = 0;
+
+  const frame = (now) => {
+    raf = 0;
+    const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60;
+    last = now;
+    vel.x += (K * (tgt.x - pos.x) - D * vel.x) * dt;
+    vel.y += (K * (tgt.y - pos.y) - D * vel.y) * dt;
+    pos.x += vel.x * dt;
+    pos.y += vel.y * dt;
+    el.style.transform = `translate3d(${pos.x.toFixed(2)}px,${pos.y.toFixed(2)}px,0)`;
+    const settled = Math.abs(tgt.x - pos.x) < 0.05 && Math.abs(vel.x) < 0.05 &&
+                    Math.abs(tgt.y - pos.y) < 0.05 && Math.abs(vel.y) < 0.05;
+    if (!settled) raf = requestAnimationFrame(frame);
+    else { last = 0; el.style.transform = ""; }
+  };
+  const wake = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
+
+  window.addEventListener("pointermove", (e) => {
+    const r = el.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + r.height / 2);
+    const outside = Math.hypot(
+      Math.max(0, Math.abs(dx) - r.width / 2),
+      Math.max(0, Math.abs(dy) - r.height / 2)
+    );
+    const pull = outside < padding
+      ? 1 - Math.min(1, Math.max(0, (outside - padding * 0.5) / (padding * 0.5)))
+      : 0;
+    tgt.x = (dx / strength) * pull;
+    tgt.y = (dy / strength) * pull;
+    wake();
+  }, { passive: true });
 }
 
 /* ------------------------------------------------------------------ */
@@ -234,7 +320,10 @@ function pick(i) {
 }
 function buildPicks() {
   anatPicks.innerHTML = LANDMARK_KEYS.map((k, i) => `<button type="button" aria-pressed="${i === 0}"${stage.buildingAvailable(i) ? ' data-cursor="select"' : " disabled"}>${SECTIONS[k].title}</button>`).join("");
-  $$("button", anatPicks).forEach((b, i) => b.addEventListener("click", () => pick(i)));
+  $$("button", anatPicks).forEach((b, i) => {
+    b.addEventListener("click", () => pick(i));
+    setupMagnet(b, { strength: 3, padding: 55 });
+  });
 }
 function updateAnatomyUI(a) {
   const on = a > 0.04;
@@ -359,7 +448,7 @@ if (!reduced) {
     ScrollTrigger.create({
       trigger: el,
       start: "top 82%",
-      onEnter: () => gsap.to(inner, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: { each: 0.07, onStart: () => playClick(0.18) }, overwrite: true }),
+      onEnter: () => gsap.to(inner, { yPercent: 0, duration: 1.1, ease: waveEase, stagger: { each: 0.07, onStart: () => playClick(0.18) }, overwrite: true }),
       onLeaveBack: () => gsap.to(inner, { yPercent: 115, duration: 0.6, ease: "power3.in", stagger: 0.03, overwrite: true }),
     });
   });
@@ -477,8 +566,10 @@ enter.addEventListener("click", () => {
   tl.to(stage.state, { intro: 1, duration: 3.4, ease: "expo.out" }, 0.5); // the lens pulls in
   tl.add(revealHero, 1.5);
   tl.add(() => setTimeout(setupLetterHover, 1300), 1.5); // wire hover re-scramble after letters have settled
+  tl.add(() => setTimeout(setupGlitch, 1400), 1.5);      // rgb glitch slices on the hero title
 });
 stage.state.intro = reduced ? 1 : 0;
+setupMagnet(enter); // "Begin descent" button pulls toward the cursor like a magnet
 
 /* ------------------------------------------------------------------ */
 /* Optional ambient sound: synthesized, no assets, off by default      */
