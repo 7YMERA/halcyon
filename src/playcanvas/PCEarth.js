@@ -223,6 +223,7 @@ function maskTexture(device, canvas, repeatU) {
     anisotropy: 8,
     addressU: repeatU ? pc.ADDRESS_REPEAT : pc.ADDRESS_CLAMP_TO_EDGE,
     addressV: pc.ADDRESS_CLAMP_TO_EDGE,
+    flipY: true, // the shader samples with v=1 at the north (Three's default); PlayCanvas defaults to false
   });
   t.setSource(canvas);
   return t;
@@ -233,14 +234,14 @@ export function createEarth(app, { R, sunDir, canvases }) {
 
   /* ---- Helper: create sphere entity with custom ShaderMaterial ---- */
   function makeSphere(radius, mat, drawOrder = 0) {
-    const e = new pc.Entity();
-    e.addComponent('render', { type: 'sphere' });
-    // sphere primitive has radius 0.5; scale to desired radius
-    e.setLocalScale(radius * 2, radius * 2, radius * 2);
-    // Replace default material with custom shader
-    const mi = e.render.meshInstances[0];
-    mi.material = mat;
+    // The built-in sphere is coarse: at R = 3000 its faces sit tens of units under the true radius, which
+    // faceted the limb and left anything placed "on the ground" floating. Tessellate finely instead.
+    const mesh = pc.Mesh.fromGeometry(device, new pc.SphereGeometry({ radius: 0.5, latitudeBands: 96, longitudeBands: 96 }));
+    const mi = new pc.MeshInstance(mesh, mat);
     mi.drawOrder = drawOrder;
+    const e = new pc.Entity();
+    e.addComponent('render', { meshInstances: [mi] });
+    e.setLocalScale(radius * 2, radius * 2, radius * 2); // radius 0.5 -> scale 2R
     mat.update();
     return e;
   }

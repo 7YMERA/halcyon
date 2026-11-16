@@ -177,7 +177,7 @@ let maxScroll = 1, descentMax = 1;
 
 function measure() {
   maxScroll  = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  descentMax = Math.max(1, $(".chapter--end").offsetTop);
+  descentMax = Math.max(1, Math.min($(".chapter--end").offsetTop, maxScroll));
   centers = $$(".chapter").map((sec, i, all) => {
     if (i === 0) return 0;
     if (i === all.length - 1) return 1;

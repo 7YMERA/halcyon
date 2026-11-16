@@ -69,12 +69,13 @@ export function createPCScene(canvas, { reduced = false } = {}) {
   /* ---- Application ------------------------------------------------ */
   const app = new pc.Application(canvas, {
     mouse: new pc.Mouse(canvas),
-    graphicsDeviceOptions: { antialias: false, powerPreference: 'high-performance', alpha: false },
+    graphicsDeviceOptions: { antialias: small ? false : true, powerPreference: 'high-performance', alpha: false },
   });
-  app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
+  app.setCanvasFillMode(pc.FILLMODE_NONE); // CSS sizes #stage; RESOLUTION_AUTO then tracks its size every frame
   app.setCanvasResolution(pc.RESOLUTION_AUTO);
   // Phones render fewer pixels: the planet is shader-heavy.
-  if (small) app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  // (the engine's default cap is 1, which would leave retina screens soft)
+  app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
 
   const cameraEntity = new pc.Entity('camera');
   cameraEntity.addComponent('camera', {
@@ -224,8 +225,8 @@ export function createPCScene(canvas, { reduced = false } = {}) {
   let loadTimer = 0;
   async function loadAssets(base, onProgress) {
     const total = EARTH_BYTES + satBytes(small);
-    let e = 0, s = 0;
-    const report = () => onProgress(Math.min(0.99, (e + s) / total));
+    let e = 0, s = 0, done = false;
+    const report = () => { if (!done) onProgress(Math.min(0.99, (e + s) / total)); };
 
     const [topoR] = await Promise.allSettled([
       loadEarth(base, (n) => { e = Math.min(n, EARTH_BYTES); report(); }),
@@ -245,10 +246,11 @@ export function createPCScene(canvas, { reduced = false } = {}) {
     } else {
       console.warn('Planet data failed to load.', topoR.reason);
     }
+    done = true;
     onProgress(1);
   }
 
-  function resize() { /* FILLMODE_FILL_WINDOW resizes the canvas and camera aspect itself */ }
+  function resize() { /* the canvas follows its CSS size every frame (FILLMODE_NONE + RESOLUTION_AUTO) */ }
   function update(time) { gTime = time; }
   function destroy() { app.destroy(); }
 

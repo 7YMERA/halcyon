@@ -72,7 +72,6 @@ function smoothstep(x, e0, e1) {
 export function createSatellites(app, { reduced, lite = false, viewPoint, groundPoint }) {
   const device = app.graphicsDevice;
   const worldLayer = app.scene.layers.getLayerById(pc.LAYERID_WORLD);
-  const portrait = window.innerWidth < window.innerHeight;
 
   const sats = [];
   let beamsMesh = null, beamsMI = null, beamMat = null, positions = null;
@@ -124,8 +123,9 @@ export function createSatellites(app, { reduced, lite = false, viewPoint, ground
       // The GLB root may carry its own unit-conversion scale, so scale relative to what it has.
       const k = cfg.size / (2 * Math.max(he.x, he.y, he.z, 1e-6));
       const cur = model.getLocalScale();
+      const p0 = model.getLocalPosition().clone();
       model.setLocalScale(cur.x * k, cur.y * k, cur.z * k);
-      model.setLocalPosition(-box.center.x * k, -box.center.y * k, -box.center.z * k);
+      model.setLocalPosition((p0.x - box.center.x) * k, (p0.y - box.center.y) * k, (p0.z - box.center.z) * k);
 
       const holder = new pc.Entity(`sat-${key}`);
       holder.addChild(model);
@@ -208,7 +208,7 @@ export function createSatellites(app, { reduced, lite = false, viewPoint, ground
 
     for (const s of sats) {
       if (s.hero) {
-        viewPoint(Math.min(p, HERO_RELEASE), portrait ? 0 : 8, 2, 66, _a);
+        viewPoint(Math.min(p, HERO_RELEASE), window.innerWidth < window.innerHeight ? 0 : 8, 2, 66, _a);
         s.holder.setPosition(_a);
       } else {
         s.holder.setPosition(s.fixed);
