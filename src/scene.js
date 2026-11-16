@@ -521,7 +521,7 @@ export function createScene(canvas, { reduced = false } = {}) {
 
     // the sun reaches the terminator over Malaysia during the first chapter, so the lights and the arcs share the screen
     setSunAngle(THREE.MathUtils.degToRad(80 + 45 * THREE.MathUtils.smoothstep(p, 0.08, 0.62)));
-    sky.update(time, camera.position);
+    sky.update(time, camera.position, 1 - THREE.MathUtils.smoothstep(p, 0.3, 0.6));
     sats.update(t, dt, p, sunDir);
     if (earth) earth.update(t, camera.position);
 

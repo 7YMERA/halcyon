@@ -233,7 +233,7 @@ body::after { bottom: 0; background: linear-gradient(to top, rgba(5, 7, 22, 0.88
 
 /* ---------- Chapters ---------- */
 main { position: relative; z-index: 5; }
-.chapter { min-height: 150svh; padding: 0 calc(var(--gutter) + 6px); display: flex; align-items: center; }
+.chapter { min-height: 150svh; padding: 0 calc(var(--gutter) + 6px); display: flex; align-items: center; position: relative; }
 .chapter--hero { min-height: 100svh; flex-direction: column; justify-content: flex-end; align-items: flex-start; text-align: left; position: relative; padding-bottom: max(13svh, 90px); }
 .chapter--right { justify-content: flex-end; }
 .chapter--end { position: relative; min-height: 100svh; justify-content: flex-start; align-items: flex-start; padding-top: max(16svh, 96px); }
@@ -444,3 +444,72 @@ body.in-anatomy .hud--bottom .hud__right { visibility: hidden; } /* the planet r
   .endhint i::after { animation: none; transform: none; }
   .anat, .anat__list li, .anat__list li::after, .anat__picks button { transition: none; }
 }
+
+/* ---------- Grid rules ---------- */
+.grid-rules {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+}
+.grid-rules i {
+  position: absolute; top: 0; bottom: 0; width: 1px;
+  background: rgba(89, 240, 255, 0.038);
+}
+.grid-rules i:nth-child(1) { left: 25%; }
+.grid-rules i:nth-child(2) { left: 50%; }
+.grid-rules i:nth-child(3) { left: 75%; }
+
+/* ---------- Ghost chapter text ---------- */
+.chapter__ghost {
+  position: absolute;
+  right: calc(var(--gutter) + 6px);
+  top: 50%;
+  translate: 0 -50%;
+  writing-mode: vertical-rl;
+  font-family: var(--mono);
+  font-size: clamp(4.5rem, 10vw, 9rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(89, 240, 255, 0.07);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+.chapter__ghost--left {
+  right: auto;
+  left: calc(var(--gutter) + 6px);
+}
+.chapter--end .chapter__ghost {
+  -webkit-text-stroke-color: rgba(255, 201, 51, 0.09);
+}
+@media (max-width: 700px) {
+  .chapter__ghost { font-size: clamp(2.8rem, 8vw, 5rem); }
+}
+
+/* ---------- Custom cursor ---------- */
+.cursor-dot {
+  position: fixed; left: 0; top: 0;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--cyan);
+  pointer-events: none; z-index: 200;
+  transform: translate(-200px, -200px);
+}
+.cursor-ring {
+  position: fixed; left: 0; top: 0;
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid rgba(238, 241, 250, 0.45);
+  mix-blend-mode: difference;
+  pointer-events: none; z-index: 199;
+  display: flex; align-items: center; justify-content: center;
+  transform: translate(-200px, -200px);
+}
+.cursor-ring__label {
+  font-family: var(--mono); font-size: 4px;
+  font-weight: 700; letter-spacing: 0.18em;
+  text-transform: uppercase; color: white;
+}
+body:not(.has-cursor) .cursor-dot,
+body:not(.has-cursor) .cursor-ring { display: none; }
+
+/* ---------- Per-letter hover scramble ---------- */
+.letter { display: inline-block; cursor: default; }
+

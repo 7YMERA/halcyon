@@ -136,11 +136,147 @@ export function createSky({ renderer, dpr, reduced, small }) {
   stars.frustumCulled = false;
   group.add(stars);
 
+  /* ------------------------------------------------------------------ */
+  /* Comets: shooting stars that arc across the sky every 5–14 seconds.  */
+  /* Each is a Line of TRAIL_N points; the head moves along the sphere   */
+  /* surface, the tail follows, alpha fades head→bright, tail→zero.      */
+  /* Concept from aimirah.me starfield study.                             */
+  /* ------------------------------------------------------------------ */
+  const COMET_R = 13500;
+  const MAX_COMETS = 3;
+  const TRAIL_N = 22;
+
+  const cometVert = /* glsl */ `
+    attribute float aA;
+    varying float vA;
+    void main() {
+      vA = aA;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `;
+  const cometFrag = /* glsl */ `
+    uniform float uVis;
+    varying float vA;
+    void main() {
+      gl_FragColor = vec4(vec3(0.84, 0.92, 1.0) * vA * uVis, 1.0);
+    }
+  `;
+
+  const cometPool = [];
+  let cometClock = 4 + Math.random() * 6; // seconds until first comet
+  let _prevTime = -1;
+  const _cv = new THREE.Vector3(); // scratch
+
+  function mkComet() {
+    // random point on the sky sphere
+    const phi = Math.acos(2 * Math.random() - 1);
+    const theta = Math.random() * Math.PI * 2;
+    const px = Math.sin(phi) * Math.cos(theta);
+    const py = Math.sin(phi) * Math.sin(theta);
+    const pz = Math.cos(phi);
+    const startPos = new THREE.Vector3(px, py, pz).multiplyScalar(COMET_R);
+
+    // random tangent direction on the sphere at that point
+    const norm = startPos.clone().normalize();
+    const arb = Math.abs(norm.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+    const dir = new THREE.Vector3().crossVectors(norm, arb).normalize();
+    // rotate tangent randomly around the normal for variety
+    const rot = Math.random() * Math.PI * 2;
+    const tan2 = new THREE.Vector3().crossVectors(norm, dir).normalize();
+    dir.multiplyScalar(Math.cos(rot)).addScaledVector(tan2, Math.sin(rot)).normalize();
+
+    // allocate geometry
+    const positions = new Float32Array(TRAIL_N * 3);
+    const alphas = new Float32Array(TRAIL_N);
+    for (let i = 0; i < TRAIL_N; i++) {
+      positions[i * 3] = startPos.x;
+      positions[i * 3 + 1] = startPos.y;
+      positions[i * 3 + 2] = startPos.z;
+      alphas[i] = 0;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute("aA", new THREE.BufferAttribute(alphas, 1));
+    const cMat = new THREE.ShaderMaterial({
+      vertexShader: cometVert,
+      fragmentShader: cometFrag,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uVis: { value: 1 } },
+    });
+    const line = new THREE.Line(geo, cMat);
+    line.frustumCulled = false;
+    group.add(line);
+
+    return {
+      pos: startPos.clone(),
+      dir,
+      speed: 380 + Math.random() * 420, // world units per second
+      trail: Array.from({ length: TRAIL_N }, () => startPos.clone()),
+      life: 0,
+      maxLife: 2.2 + Math.random() * 2.2,
+      geo,
+      mat: cMat,
+      line,
+    };
+  }
+
+  function updateComets(dt, skyVis) {
+    if (reduced || dt <= 0) return;
+    cometClock -= dt;
+    if (cometClock <= 0 && cometPool.length < MAX_COMETS) {
+      cometPool.push(mkComet());
+      cometClock = 5 + Math.random() * 9;
+    }
+    for (let ci = cometPool.length - 1; ci >= 0; ci--) {
+      const c = cometPool[ci];
+      c.life += dt;
+      const t = c.life / c.maxLife;
+      if (t >= 1) {
+        group.remove(c.line);
+        c.geo.dispose();
+        c.mat.dispose();
+        cometPool.splice(ci, 1);
+        continue;
+      }
+      // fade in over first 15% of life, out over last 20%
+      const fade = Math.min(1, t / 0.15) * Math.min(1, (1 - t) / 0.20);
+      c.mat.uniforms.uVis.value = fade * skyVis;
+
+      // move head along sphere surface
+      c.pos.addScaledVector(c.dir, c.speed * dt);
+      c.pos.normalize().multiplyScalar(COMET_R);
+      // re-tangentize direction so the comet follows a great circle
+      _cv.copy(c.pos).normalize();
+      c.dir.sub(_cv.multiplyScalar(c.dir.dot(_cv))).normalize();
+
+      // shift trail ring-buffer style: newest point at index 0
+      for (let i = TRAIL_N - 1; i > 0; i--) c.trail[i].copy(c.trail[i - 1]);
+      c.trail[0].copy(c.pos);
+
+      // write to geometry buffers
+      const pa = c.geo.attributes.position.array;
+      const aa = c.geo.attributes.aA.array;
+      for (let i = 0; i < TRAIL_N; i++) {
+        pa[i * 3] = c.trail[i].x;
+        pa[i * 3 + 1] = c.trail[i].y;
+        pa[i * 3 + 2] = c.trail[i].z;
+        aa[i] = Math.max(0, 1 - i / (TRAIL_N - 1));
+      }
+      c.geo.attributes.position.needsUpdate = true;
+      c.geo.attributes.aA.needsUpdate = true;
+    }
+  }
+
   return {
     group,
-    update(time, camPos) {
+    update(time, camPos, skyVis = 1) {
+      const dt = _prevTime < 0 ? 0 : Math.min(time - _prevTime, 0.05);
+      _prevTime = time;
       mat.uniforms.uTime.value = time;
       group.position.copy(camPos);
+      updateComets(dt, skyVis);
     },
   };
 }

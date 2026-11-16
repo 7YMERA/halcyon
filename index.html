@@ -12,6 +12,9 @@
   <noscript><style>.curtain{display:none}</style></noscript>
   <canvas id="stage" aria-hidden="true"></canvas>
   <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="grid-rules" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="cursor-dot" aria-hidden="true"></div>
+  <div class="cursor-ring" aria-hidden="true"><span class="cursor-ring__label"></span></div>
 
   <!-- Split curtain: loads in silence, then parts along the seam -->
   <div class="curtain" id="curtain">
@@ -81,6 +84,7 @@
 
   <main id="top" tabindex="-1">
     <section class="chapter chapter--hero" data-chapter="00" data-name="Halcyon">
+      <span class="chapter__ghost" aria-hidden="true">Earth</span>
       <div class="copy">
         <h1 class="display" data-scramble>Halcyon</h1>
       </div>
@@ -88,27 +92,31 @@
     </section>
 
     <section class="chapter chapter--left" data-chapter="01" data-name="Orbit">
+      <span class="chapter__ghost" aria-hidden="true">Orbit</span>
       <div class="copy">
         <h2 class="title" data-split>A planet that never sleeps.</h2>
       </div>
     </section>
 
     <section class="chapter chapter--right" data-chapter="02" data-name="Network">
+      <span class="chapter__ghost chapter__ghost--left" aria-hidden="true">Signal</span>
       <div class="copy">
         <h2 class="title" data-split>Everything is connected.</h2>
       </div>
     </section>
 
     <section class="chapter chapter--left" data-chapter="03" data-name="Descent">
+      <span class="chapter__ghost" aria-hidden="true">Descent</span>
       <div class="copy">
         <h2 class="title" data-split>Through the cloud.</h2>
       </div>
     </section>
 
     <section class="chapter chapter--end" data-chapter="04" data-name="Kuala Lumpur">
+      <span class="chapter__ghost" aria-hidden="true">KUL</span>
       <div class="copy">
         <h2 class="title" data-split>Kuala Lumpur, after dark.</h2>
-        <button class="again" id="again" type="button">Back to orbit</button><a class="again" href="lab.html">Open the particle lab</a>
+        <button class="again" id="again" type="button" data-cursor="orbit">Back to orbit</button><a class="again" href="lab.html" data-cursor="lab">Open the particle lab</a>
       </div>
       <p class="endhint" aria-hidden="true"><span>Scroll to take it apart</span><i></i></p>
     </section>

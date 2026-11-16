@@ -27,6 +27,7 @@ function scramble(el, text, { duration = 0.9, delay = 0, glitch = false } = {}) 
     return;
   }
   const s = { t: 0 };
+  let prevN = 0;
   gsap.to(s, {
     t: 1,
     duration,
@@ -34,6 +35,7 @@ function scramble(el, text, { duration = 0.9, delay = 0, glitch = false } = {}) 
     ease: "none",
     onUpdate: () => {
       const n = Math.floor(s.t * text.length);
+      if (n > prevN) { playClick(0.28); prevN = n; }
       let out = "";
       for (let i = 0; i < text.length; i++) out += i < n || text[i] === " " ? text[i] : GLYPHS[(Math.random() * GLYPHS.length) | 0];
       el.textContent = out;
@@ -57,6 +59,40 @@ function revealHero() {
     const scr = $(".scr", el);
     scr.style.visibility = "visible";
     scramble(scr, el.dataset.text, { duration: i ? 1.1 : 1.0, delay: i * 0.25, glitch: i === 0 });
+  });
+}
+
+/* After the hero scramble settles, split the display title into per-letter spans so each
+   letter can be re-scrambled on hover — the aimirah "trailing scramble wave" effect. */
+function setupLetterHover() {
+  if (reduced) return;
+  $$(".chapter--hero [data-scramble]").forEach((el) => {
+    const scr = $(".scr", el);
+    if (!scr) return;
+    const text = el.dataset.text;
+    scr.innerHTML = text.split("").map((ch) =>
+      ch === " " ? " " : `<span class="letter" data-char="${ch}">${ch}</span>`
+    ).join("");
+    $$(".letter", scr).forEach((span) => {
+      const ch = span.dataset.char;
+      let going = false;
+      span.addEventListener("pointerenter", () => {
+        if (going) return;
+        going = true;
+        let n = 0;
+        const id = setInterval(() => {
+          n++;
+          if (n > 7) {
+            span.textContent = ch;
+            clearInterval(id);
+            going = false;
+          } else {
+            span.textContent = GLYPHS[(Math.random() * GLYPHS.length) | 0];
+            playClick(0.14);
+          }
+        }, 45);
+      });
+    });
   });
 }
 
@@ -197,7 +233,7 @@ function pick(i) {
     .to(stage.state, { swap: 1, duration: reduced ? 0.01 : 1.6, ease: "power2.out" });
 }
 function buildPicks() {
-  anatPicks.innerHTML = LANDMARK_KEYS.map((k, i) => `<button type="button" aria-pressed="${i === 0}"${stage.buildingAvailable(i) ? "" : " disabled"}>${SECTIONS[k].title}</button>`).join("");
+  anatPicks.innerHTML = LANDMARK_KEYS.map((k, i) => `<button type="button" aria-pressed="${i === 0}"${stage.buildingAvailable(i) ? ' data-cursor="select"' : " disabled"}>${SECTIONS[k].title}</button>`).join("");
   $$("button", anatPicks).forEach((b, i) => b.addEventListener("click", () => pick(i)));
 }
 function updateAnatomyUI(a) {
@@ -220,6 +256,7 @@ function updateAnatomyUI(a) {
     const lis = $$("li", anatList);
     lis.forEach((li, i) => li.classList.toggle("on", i === b));
     anatLive.textContent = `${sec.title}: ${sec.names[b]}`;
+    playClick(0.22);
   }
 }
 
@@ -264,6 +301,47 @@ gsap.ticker.add(() => {
 });
 
 /* ------------------------------------------------------------------ */
+/* Custom cursor: dot + elastic trailing ring (desktop only)           */
+/* Concept from aimirah.me: a dot that teleports, a ring that lerps.   */
+/* mix-blend-mode: difference keeps the ring visible over any colour.  */
+/* ------------------------------------------------------------------ */
+(function initCursor() {
+  const dot = document.querySelector(".cursor-dot");
+  const ring = document.querySelector(".cursor-ring");
+  const label = document.querySelector(".cursor-ring__label");
+  if (!dot || !ring) return;
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  document.body.classList.add("has-cursor");
+  const cp = { x: -200, y: -200 }; // current pointer
+  const cr = { x: -200, y: -200 }; // ring (lerps behind)
+  let cScale = 1;
+  let cTarget = 1;
+  let cVisible = false;
+  window.addEventListener("pointermove", (e) => {
+    cp.x = e.clientX;
+    cp.y = e.clientY;
+    if (!cVisible) { cr.x = cp.x; cr.y = cp.y; cVisible = true; }
+    const labeled = e.target?.closest?.("[data-cursor]");
+    const interactive = e.target?.closest?.("a, button");
+    cTarget = labeled ? 2.4 : interactive ? 1.8 : 1;
+    if (label) label.textContent = labeled?.dataset.cursor ?? "";
+  }, { passive: true });
+  document.addEventListener("pointerleave", () => {
+    cVisible = false;
+    cp.x = -200;
+    cp.y = -200;
+  });
+  (function loop() {
+    cr.x += (cp.x - cr.x) * 0.16;
+    cr.y += (cp.y - cr.y) * 0.16;
+    cScale += (cTarget - cScale) * 0.18;
+    dot.style.transform = `translate3d(${cp.x}px,${cp.y}px,0) translate(-50%,-50%)`;
+    ring.style.transform = `translate3d(${cr.x}px,${cr.y}px,0) translate(-50%,-50%) scale(${cScale})`;
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ------------------------------------------------------------------ */
 /* Text: split headings into masked words, reveal on scroll            */
 /* ------------------------------------------------------------------ */
 $$("[data-split]").forEach((el) => {
@@ -281,7 +359,7 @@ if (!reduced) {
     ScrollTrigger.create({
       trigger: el,
       start: "top 82%",
-      onEnter: () => gsap.to(inner, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.07, overwrite: true }),
+      onEnter: () => gsap.to(inner, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: { each: 0.07, onStart: () => playClick(0.18) }, overwrite: true }),
       onLeaveBack: () => gsap.to(inner, { yPercent: 115, duration: 0.6, ease: "power3.in", stagger: 0.03, overwrite: true }),
     });
   });
@@ -327,7 +405,7 @@ let fontsOk = false;
 const pace = { v: 0 };
 
 // Never faster than the network, and never faster than a short ease, so a cached load still reads as an entrance.
-gsap.to(pace, { v: 1, duration: reduced ? 0.01 : 2.6, ease: "power2.inOut" });
+gsap.to(pace, { v: 1, duration: reduced ? 0.01 : 2.6, ease: (t) => 1 - Math.pow(1 - t, 2.4) });
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
   fontsOk = true;
   measure();
@@ -398,6 +476,7 @@ enter.addEventListener("click", () => {
   tl.add(start, 0.7);
   tl.to(stage.state, { intro: 1, duration: 3.4, ease: "expo.out" }, 0.5); // the lens pulls in
   tl.add(revealHero, 1.5);
+  tl.add(() => setTimeout(setupLetterHover, 1300), 1.5); // wire hover re-scramble after letters have settled
 });
 stage.state.intro = reduced ? 1 : 0;
 
@@ -406,6 +485,7 @@ stage.state.intro = reduced ? 1 : 0;
 /* ------------------------------------------------------------------ */
 let audio = null;
 let soundOn = false;
+let lastClick = 0;
 const soundBtn = $("#sound");
 const soundState = $("#sound-state");
 
@@ -462,4 +542,31 @@ function updateSound(p, velocity) {
   // the drone opens up as you fall and brightens when you scroll fast
   const f = 260 + p * 700 + Math.min(Math.abs(velocity), 40) * 14;
   audio.filter.frequency.setTargetAtTime(f, audio.ctx.currentTime, 0.4);
+}
+
+/* Short percussive noise burst: the digital click that fires as text resolves, words reveal, and anatomy sections change.
+   Routed directly to the destination (not through the ambient master) so the volume is independent of scroll depth,
+   but respects the mute state via the soundOn flag. Rate-limited to 45 ms so a fast scramble does not smear into noise. */
+function playClick(vol = 0.28) {
+  if (!audio || !soundOn || audio.ctx.state !== "running") return;
+  const ctx = audio.ctx;
+  const now = ctx.currentTime;
+  if (now - lastClick < 0.045) return;
+  lastClick = now;
+  // 18 ms of white noise, amplitude envelope baked in so we do not need a separate gain ramp
+  const len = Math.floor(ctx.sampleRate * 0.018);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  // bandpass in the 2–4 kHz range gives a crisp digital tick rather than a dull thud; slight random pitch keeps it alive
+  const f = ctx.createBiquadFilter();
+  f.type = "bandpass";
+  f.frequency.value = 2400 + Math.random() * 1200;
+  f.Q.value = 1.4;
+  const g = ctx.createGain();
+  g.gain.value = vol;
+  src.connect(f).connect(g).connect(ctx.destination);
+  src.start(now);
 }
