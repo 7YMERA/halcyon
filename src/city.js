@@ -492,6 +492,11 @@ export function createMaterials({ haze, reveal = 1e4, clear = null, curve = 0, n
       vertexShader: vert,
       fragmentShader: frag,
       side: THREE.DoubleSide,
+      // glass panels sit on structural surfaces: push them slightly toward the camera
+      // so they always win over coplanar body geometry and stop flickering
+      polygonOffset: glass === 1,
+      polygonOffsetFactor: glass === 1 ? -1 : 0,
+      polygonOffsetUnits: glass === 1 ? -1 : 0,
       uniforms: {
         uBg: { value: BG },
         uAmber: { value: AMBER },

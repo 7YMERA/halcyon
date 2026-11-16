@@ -144,6 +144,9 @@ export function createScene(canvas, { reduced = false } = {}) {
     poseLook.copy(poseTan).multiplyScalar(10).add(poseCam.position);
     poseCam.up.copy(poseCam.position).normalize();
     poseCam.lookAt(poseLook);
+    poseCam.fov = camera.fov;
+    poseCam.aspect = camera.aspect;
+    poseCam.updateProjectionMatrix();
     poseCam.rotateZ(reduced ? -0.2 : -0.38 * (1 - THREE.MathUtils.smoothstep(p, 0, 0.3)));
     poseCam.rotateX((reduced ? 0.4 : 0.55) * (1 - THREE.MathUtils.smoothstep(p, 0, 0.32)));
     poseCam.updateMatrixWorld();
@@ -203,13 +206,13 @@ export function createScene(canvas, { reduced = false } = {}) {
   cityRoot.add(cap);
 
   /* ---- Post-processing ---- */
-  const target = new THREE.WebGLRenderTarget(window.innerWidth * dpr, window.innerHeight * dpr, { type: THREE.HalfFloatType, samples: lite ? 0 : 4 });
+  const target = new THREE.WebGLRenderTarget(window.innerWidth * dpr, window.innerHeight * dpr, { type: THREE.HalfFloatType, samples: lite ? 0 : (dpr > 1.5 ? 2 : 4) });
   const composer = new EffectComposer(renderer, target);
   composer.setPixelRatio(dpr);
   composer.setSize(window.innerWidth, window.innerHeight);
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new ShaderPass(sanitizeShader(3))); // nothing brighter than 3 reaches the bloom
-  const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.8, 0.65, 0.4);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(Math.round(window.innerWidth * dpr * 0.75), Math.round(window.innerHeight * dpr * 0.75)), 0.8, 0.65, 0.4);
   composer.addPass(bloom);
   const grade = new ShaderPass(GradeShader);
   grade.uniforms.uGrain.value = reduced ? 0 : 0.022;

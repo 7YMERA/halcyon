@@ -509,6 +509,8 @@ body.in-anatomy .hud--bottom .hud__right { visibility: hidden; } /* the planet r
 }
 body:not(.has-cursor) .cursor-dot,
 body:not(.has-cursor) .cursor-ring { display: none; }
+body.has-cursor,
+body.has-cursor * { cursor: none; }
 
 /* ---------- Per-letter hover scramble ---------- */
 .letter { display: inline-block; cursor: default; }

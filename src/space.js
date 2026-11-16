@@ -225,7 +225,7 @@ export function createSky({ renderer, dpr, reduced, small }) {
   function updateComets(dt, skyVis) {
     if (reduced || dt <= 0) return;
     cometClock -= dt;
-    if (cometClock <= 0 && cometPool.length < MAX_COMETS) {
+    if (cometClock <= 0 && cometPool.length < MAX_COMETS && skyVis > 0.05) {
       cometPool.push(mkComet());
       cometClock = 5 + Math.random() * 9;
     }
@@ -276,7 +276,7 @@ export function createSky({ renderer, dpr, reduced, small }) {
       _prevTime = time;
       mat.uniforms.uTime.value = time;
       group.position.copy(camPos);
-      updateComets(dt, skyVis);
+      if (skyVis > 0.01) updateComets(dt, skyVis);
     },
   };
 }

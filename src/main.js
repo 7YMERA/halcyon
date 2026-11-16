@@ -515,7 +515,15 @@ function buildAudio() {
   lfo.connect(lfoGain).connect(filter.frequency);
   lfo.start();
   filter.connect(master).connect(ctx.destination);
-  return { ctx, master, filter };
+  // pre-bake 4 click buffers with slight pitch variation so each sounds a little different
+  const clickBufs = Array.from({ length: 4 }, (_, k) => {
+    const len = Math.floor(ctx.sampleRate * 0.018);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    return buf;
+  });
+  return { ctx, master, filter, clickBufs };
 }
 
 // Sound is on by default. Browsers only allow audio after a click, so it starts from "Begin descent"; the HUD button mutes it.
@@ -524,6 +532,7 @@ async function setSound(on) {
   if (!audio) return;
   soundOn = on;
   soundState.textContent = on ? "on" : "off";
+  soundBtn.setAttribute("aria-pressed", String(on));
   const g = audio.master.gain;
   g.cancelScheduledValues(audio.ctx.currentTime);
   g.setValueAtTime(g.value, audio.ctx.currentTime);
@@ -541,7 +550,10 @@ function updateSound(p, velocity) {
   if (!audio || audio.ctx.state !== "running") return;
   // the drone opens up as you fall and brightens when you scroll fast
   const f = 260 + p * 700 + Math.min(Math.abs(velocity), 40) * 14;
-  audio.filter.frequency.setTargetAtTime(f, audio.ctx.currentTime, 0.4);
+  const freq = audio.filter.frequency;
+  freq.cancelScheduledValues(audio.ctx.currentTime);
+  freq.setValueAtTime(freq.value, audio.ctx.currentTime);
+  freq.setTargetAtTime(f, audio.ctx.currentTime, 0.4);
 }
 
 /* Short percussive noise burst: the digital click that fires as text resolves, words reveal, and anatomy sections change.
@@ -553,14 +565,9 @@ function playClick(vol = 0.28) {
   const now = ctx.currentTime;
   if (now - lastClick < 0.045) return;
   lastClick = now;
-  // 18 ms of white noise, amplitude envelope baked in so we do not need a separate gain ramp
-  const len = Math.floor(ctx.sampleRate * 0.018);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const ch = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  // pick one of the pre-baked buffers; only the cheap BufferSourceNode is allocated per click
   const src = ctx.createBufferSource();
-  src.buffer = buf;
-  // bandpass in the 2–4 kHz range gives a crisp digital tick rather than a dull thud; slight random pitch keeps it alive
+  src.buffer = audio.clickBufs[(Math.random() * 4) | 0];
   const f = ctx.createBiquadFilter();
   f.type = "bandpass";
   f.frequency.value = 2400 + Math.random() * 1200;
