@@ -10,78 +10,14 @@
 </head>
 <body>
   <noscript><style>.curtain{display:none}</style></noscript>
+
+  <!-- WebGL canvas -->
   <canvas id="stage" aria-hidden="true"></canvas>
-  <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div class="grid-rules" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="cursor-dot" aria-hidden="true"></div>
-  <div class="cursor-ring" aria-hidden="true"><span class="cursor-ring__label"></span></div>
 
-  <!-- Split curtain: loads in silence, then parts along the seam -->
-  <div class="curtain" id="curtain">
-    <div class="half half--t" aria-hidden="true">
-      <div class="half__in">
-        <svg class="mark mark--lg" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-28 12 12)" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="12" cy="12" r="3.2"/><circle cx="19.2" cy="7.9" r="1.4"/></svg>
-        <p class="curtain__word">Halcyon</p>
-        <p class="curtain__tag">A descent through light</p>
-        <ul class="boot">
-          <li data-at="0.06">&gt; acquiring orbit</li>
-          <li data-at="0.8">&gt; locking on target</li>
-        </ul>
-      </div>
-    </div>
-    <div class="half half--b" aria-hidden="true">
-      <div class="half__in">
-        <svg class="mark mark--lg" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-28 12 12)" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="12" cy="12" r="3.2"/><circle cx="19.2" cy="7.9" r="1.4"/></svg>
-        <p class="curtain__word">Halcyon</p>
-        <p class="curtain__tag">A descent through light</p>
-        <ul class="boot">
-          <li data-at="0.06">&gt; acquiring orbit</li>
-          <li data-at="0.8">&gt; locking on target</li>
-        </ul>
-      </div>
-    </div>
-    <div class="seam" id="seam" aria-hidden="true"></div>
-    <div class="curtain__ui">
-      <button class="enter" id="enter" type="button" disabled>
-        <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
-        <span>Begin descent</span>
-      </button>
-      <p class="curtain__hint">Sound on. Best with headphones.</p>
-    </div>
-    <p class="sr-only" id="loader-status" role="status">Preparing the descent</p>
-  </div>
+  <!-- React UI overlay: curtain, HUD, probe, anatomy, cursor, grid rules, frame -->
+  <div id="ui"></div>
 
-  <div class="probe" id="probe" aria-hidden="true"><span id="probe-name"></span><small id="probe-xy"></small></div>
-
-  <!-- HUD -->
-  <header class="hud hud--top">
-    <a class="hud__mark" href="#top">
-      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-28 12 12)" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="3.2"/><circle cx="19.2" cy="7.9" r="1.4"/></svg>
-      <span>Halcyon</span>
-    </a>
-    <button class="hud__sound" id="sound" type="button" aria-pressed="false">
-      Sound <span id="sound-state">off</span>
-    </button>
-  </header>
-  <aside class="hud hud--bottom" aria-hidden="true">
-    <p class="hud__chapter">[<span id="hud-index">00</span>] <span id="hud-name">Halcyon</span></p>
-    <div class="hud__right">
-      <dl class="hud__tele">
-        <div><dt>Alt</dt><dd><b id="hud-alt">408</b> km</dd></div>
-        <div><dt>Lat</dt><dd id="hud-lat">00.000&deg; N</dd></div>
-        <div><dt>Lon</dt><dd id="hud-lon">000.000&deg; E</dd></div>
-      </dl>
-      <div class="hud__meter"><i id="hud-bar"></i></div>
-    </div>
-  </aside>
-
-  <!-- Anatomy: the section list and the building picker, shown only while a landmark is taken apart -->
-  <aside class="anat" id="anat" aria-label="Anatomy">
-    <p class="sr-only" id="anat-live" role="status"></p>
-    <ol class="anat__list" id="anat-list"></ol>
-    <div class="anat__picks" id="anat-picks" role="group" aria-label="Choose a building"></div>
-  </aside>
-
+  <!-- Scrollable page content — stays in HTML so GSAP ScrollTrigger can hook into it -->
   <main id="top" tabindex="-1">
     <section class="chapter chapter--hero" data-chapter="00" data-name="Halcyon">
       <span class="chapter__ghost" aria-hidden="true">Earth</span>
