@@ -293,7 +293,6 @@ function updateAnatomyUI(a) {
     shownBand = b;
     bridge.actions.setActiveBand?.(b);
     bridge.actions.setAnatomyLive?.(`${sec.title}: ${sec.names[b]}`);
-    playClick(0.22);
   }
 }
 
@@ -355,7 +354,7 @@ if (!reduced) {
       onEnter: () => {
         let idx = 0;
         gsap.to(inner, { yPercent: 0, duration: 1.1, ease: waveEase,
-          stagger: { each: 0.07, onStart: () => playWordTone(idx++) }, overwrite: true });
+          stagger: { each: 0.07 }, overwrite: true });
       },
       onLeaveBack: () => gsap.to(inner, { yPercent: 115, duration: 0.6, ease: "power3.in", stagger: 0.03, overwrite: true }),
     });
