@@ -1,69 +1,259 @@
-# Halcyon: handoff for the next agent
+# Halcyon — handoff for the next agent
 
-Read this first. It assumes you have none of the earlier conversation. The README is the public face; this file is the working brief.
+Read this first. It assumes you have none of the earlier conversation.
+The README is the public face; this file is the working brief.
+
+---
 
 ## 1. What this is and what the owner wants
 
-A scroll-driven WebGL showcase: orbit, down through the cloud, to Kuala Lumpur at night, then an exploded-view "anatomy" of four landmarks. Live at https://halcyon-xmr.vercel.app/ (auto-deploys from `main` of https://github.com/7YMERA/halcyon). A second page, `/lab.html`, is a particle-morph sculpture.
+A scroll-driven WebGL showcase: descent from orbit to Kuala Lumpur using a real CesiumJS
+globe, with three NASA satellite models orbiting overhead. Live at
+https://halcyon-xmr.vercel.app/ (auto-deploys from `main` of https://github.com/7YMERA/halcyon).
+A second page `/lab.html` is a standalone particle-morph sculpture (untouched by the recent
+rewrite).
 
-The owner's intent, which outranks any of my choices:
+**The owner's intent, which outranks any of my choices:**
 
-- **It is a showcase.** Cool, immersive, "epic". Not informative. **They dislike text.** Keep copy to a few words. Do not add paragraphs, labels or explanations to the UI.
-- **Name stays Halcyon.** Look is cyber + cosmic. Malaysia is a highlight (gold outline, gold lights, KL finale), **not** the whole concept: the project stays global.
-- **No loading numbers.** The loader is a split curtain; a seam fills silently; a bracketed "Begin descent" button appears.
-- **Sound on by default** (starts on the Begin click, because browsers require a gesture). The HUD button mutes.
-- Inspiration is the owner's own taste: mirage-miii.vercel.app, and the work of the author of `strdst7/aimirah.me` ("I really love her work"). See README "Inspirations". **Do not copy code from those**: aimirah.me is GPL-3.0, and the 21st.dev components were deliberately re-implemented, not pasted.
-
-Working preferences the owner stated:
-
+- **Showcase first.** Cool, immersive, epic. Not informative. They dislike text. Keep copy to
+  a few words. Never add paragraphs, labels or explanations to the UI.
+- **Name stays Halcyon.** Look is cyber + cosmic. Malaysia is the destination, not the whole
+  concept. The project is global.
+- **No loading numbers.** The curtain fills its seam silently; a bracketed "Begin descent"
+  button appears when ready.
+- **Sound on by default** (starts on the Begin click — browsers require a user gesture).
+  HUD button mutes.
+- **Always push to `main`** of `7YMERA/halcyon` after changes. No PRs unless asked.
 - **English only** unless told otherwise.
-- **Always push to `main`** of `7YMERA/halcyon` after changes. Do not open a PR unless asked.
-- **Use the model split**: build on the main model, send mechanical audits to a small fast model (Haiku), send judgment review to the largest (Opus), log what each caught. The owner asked for this explicitly and noticed when it lapsed.
-- Treat anything about their employer or accounts as private. Nothing about that belongs in this repo.
+- **Inspirations:** mirage-miii.vercel.app (starting reference), strdst7/aimirah.me (cyber
+  aesthetic, motion techniques — GPL-3.0, **do not paste code**). See STUDY.md.
 
-## 2. State right now (commit `481e7fc` and later)
+---
 
-Working and pushed:
+## 2. Current state (commit `b48db1e`)
 
-1. **Curtain** (`index.html`, `src/main.js`): split halves with a seam that fills with real load progress; focus moves to the button; 20 s fallback so it can never stick.
-2. **Orbit/descent** (`src/scene.js`, `src/earth.js`, `src/network.js`, `src/space.js`, `src/satellites.js`): planet shader from Natural Earth outlines, Malaysia outline in gold, procedural clouds and halo, sun time-lapse, great-circle arcs with pulses, graticule, three NASA satellites (GPM is the hero; TRMM and AIM fly by; each fires a beam at a city), hover probe that names the city under the pointer.
-3. **Skyline finale** (`src/city.js`, `src/assembly.js`): Petronas, Menara KL, Merdeka 118, The Exchange 106 + the KLCC district, in the portfolio's own layout, windows lit using the portfolio's photo `facade_night.jpg`. Particles pull together into it on the way down.
-4. **Anatomy** (`src/city.js` tagging + shader, `src/scene.js` camera, `src/main.js` UI): scroll continues past the finale; sections of the chosen building lift apart one at a time (`uStep`), camera orbits and climbs section by section; building picker; section list.
-5. **Lab** (`lab.html`, `src/lab.js`): 30k-particle morph between Chladni plate, sphere, Earth, Petronas, Menara KL, Merdeka 118, The Exchange 106, KL skyline, torus knot, helix, standing wave. Space or the button advances.
+### Main page (`index.html` / `src/main.js`)
+
+**Working and live:**
+
+1. **Curtain** — split top/bottom halves, Aurora WebGL glow behind them, seam fills with an
+   eased `1-(1-t)^2.4` pace tween (no load numbers); "Begin descent" button with magnet spring
+   physics. Halves slide up/down on click.
+
+2. **CesiumJS globe** (`src/cesium/Globe.jsx`) — real Earth rendered by Cesium. Scroll progress
+   0→1 drives altitude from 1 500 km orbit down to 800 m over KL (`3.139°N, 101.687°E`). Camera
+   pitch eases from -80° (overhead) to -35° (angled city approach). Day/night terminator, Cesium
+   sky box stars, atmospheric haze — all built-in Cesium rendering.
+
+3. **NASA satellites** (`src/cesium/satellites.js`) — GPM, TRMM and AIM orbit in simplified
+   circular paths using real altitude and inclination data. Cyan/gold signal beams fire down to
+   target cities (PolylineGlow). Satellites and beams fade out as scroll passes 50%.
+
+4. **Imagery** — Natural Earth II (built into Cesium) when no token is set. With
+   `VITE_CESIUM_ION_TOKEN` in `.env` (locally) or as a Vercel environment variable, switches to
+   real Bing satellite imagery — dramatically better. The token is a Cesium ion JWT for account
+   ID 550456. **Never commit `.env` or the raw token to git** — `.gitignore` blocks it.
+
+5. **UI layer (React 19)** — all fixed overlays are React components in `src/ui/`:
+   - `Curtain.jsx` — loading curtain with Aurora background
+   - `Hud.jsx` — top nav (mark + sound toggle) and bottom telemetry (alt/lat/lon + progress bar);
+     per-frame DOM writes bypass React for 60 fps telemetry
+   - `Probe.jsx` — city hover tooltip structure (populated by main.js)
+   - `Cursor.jsx` — 6 px cyan dot + 36 px ring with `mix-blend-mode: difference`; lerps behind
+     pointer at 16 %/frame; scales 1.8× on interactive elements, 2.4× on `[data-cursor]`
+   - `Aurora.jsx` — WebGL2 aurora adapted from react-bits (MIT)
+   - `bridge.js` — the only channel between React and vanilla JS; React components register
+     their setState callbacks in `useEffect`; `main.js` calls `bridge.actions.X?.()` to trigger
+
+6. **Motion layer** (all from STUDY.md, all in `main.js`):
+   - Scramble text with glyph-scan beeps → ascending pentatonic lock tones → resolve chord
+   - Per-letter hover re-scramble on the "HALCYON" display title
+   - RGB glitch slices (cyan + gold) on title hover
+   - Wave ease (`1-cos(t×π×1.5)×(1-t)^1.2`) on chapter word reveals
+   - Magnet spring physics on "Begin descent" button
+   - Ghost vertical text on every chapter (EARTH / ORBIT / SIGNAL / DESCENT / KUL)
+   - Faint 1 px grid rules at 25 / 50 / 75 %
+
+7. **Audio** — synthesized drone (three oscillators + LFO through a lowpass filter). Filter
+   cutoff is now tied to Cesium altitude: deep rumble in orbit, opens up near ground. Click
+   sounds: glyph-scan uses square-wave pentatonic beeps; character lock-in plays ascending sine
+   tones; word reveals play C-major warmth; full text resolve plays a soft arpeggiated chord.
+
+### Lab page (`lab.html` / `src/lab.js`)
+
+Unchanged from the original Three.js implementation. Morphs 30 k particles between 11 forms
+(Chladni, sphere, Earth, four KL landmarks, skyline, torus knot, helix, standing wave). Space
+or the button advances forms. Shares `earth.js`, `city.js`, `theme.js`, `post.js` with the
+main bundle but runs as a completely independent Vite entry point.
+
+---
 
 ## 3. Known issues and open work (most useful first)
 
-1. **The owner's reported flicker on scroll is NOT confirmed fixed.** It was never reproducible here (software renderer). Two rounds of fixes are in. Ask the owner what flickers (whole screen / planet / text), their browser, GPU, and Windows display scale. Useful probes: `?lite`, `?noadapt`, and this console line, which compares canvas buffer size to its on-screen size: `c=document.getElementById('stage');[c.width,c.height,Math.round(c.clientWidth*devicePixelRatio),Math.round(c.clientHeight*devicePixelRatio),devicePixelRatio]`. Already done: scanlines removed, grain static, scroll-speed effects smoothed (was a per-wheel-notch sawtooth), scrollbar hidden so the canvas is not resampled, dpr cap 2, brightness cap before bloom (`src/post.js`), cloud/ground fades instead of pops, explicit render order, HUD text 10 Hz, adaptive resolution only when idle. Untried suspects: duplicate triangles between body and glass meshes in Exchange 106 / Merdeka 118 (z-fighting in the finale), transparent-layer sorting, 4x MSAA half-float cost.
-2. **Anatomy cuts are by triangle centroid**, so tall triangles straddle cuts and Menara KL's shaft (a few long tubes) does not separate dramatically. Best next step: split triangles at the cut heights inside `tagBands` in `src/city.js`. It also makes the measured section extents (`SECTIONS[key].ext`) exact.
-3. **Only vertical separation.** Sideways/rotating parts would read more like a watch teardown; needs per-building tuning.
-4. Opus review items not yet done: a visible marker on probe targets; building the lab's Earth/towers in a Worker; baking cloud noise into a texture (cost); a cyan glowing line at each cut height; ground rings are 1px lines (can vanish on dense phone screens); a vertical axis line through the building.
-5. Phone and reduced-motion anatomy paths run without errors but were only glanced at.
-6. Not used from the portfolio: `facade_glass.jpg`, the owner's photos, notes, CV and projects. Putting those in is a design decision, ask first.
-7. Licences: SketchUp-exported landmarks and OpenStreetMap-based district can carry terms. README says to check before sharing.
+1. **KL skyline is out.** The city models (klcc.json, menara_kl.json, merdeka118.json,
+   exchange106.json, klcc_district.json, facade_night.jpg) are still in `public/models/` and
+   still used by `lab.html`. Re-adding them to the main page is a future design decision — ask
+   the owner first.
+
+2. **Anatomy section is gone.** Removed with the Three.js scene. If restored, it would live
+   in a new Cesium mode (buildings as 3D Tiles or glTF overlay at the city-level phase).
+
+3. **Satellite model scale tuning needed.** The `.maximumScale` values in `satellites.js`
+   (600 k – 800 k) make them visible from orbit but the transition as you approach is not yet
+   calibrated. Models may appear very large at mid-altitude. Adjust per-satellite.
+
+4. **No city-hover probe at ground level.** The old Three.js probe raycasted against CITIES
+   array positions. Cesium has its own picking API (`viewer.scene.pickPosition`) which could
+   replace it, but this is not yet implemented.
+
+5. **Vercel deploy needs the Cesium ion token set as an environment variable** to get real
+   satellite imagery. Without it the deployed site shows Natural Earth II. The token for account
+   550456 is in the owner's local `.env`.
+
+6. **Large build.** Cesium static assets (~50 MB) are copied to `dist/cesium/` by
+   `vite-plugin-cesium`. Vercel handles this fine but build time is longer than before.
+
+7. **Lab page imports Three.js** — `earth.js`, `city.js`, `theme.js`, `post.js`, `scene.js`
+   (the old Three.js files) are still in `src/` because `lab.js` needs them. Do not delete them.
+
+8. **`src/ui/Anatomy.jsx` is still in the repo** but not rendered by App.jsx. It can be
+   deleted or kept for future use.
+
+9. **Probe component** (`src/ui/Probe.jsx`) is rendered but `main.js` no longer raycasts cities
+   against the Cesium globe, so the probe tooltip is always hidden. Either remove it or wire
+   up Cesium picking.
+
+---
 
 ## 4. Architecture in one screen
 
-- One ticker (GSAP) drives Lenis, the camera and audio (`src/main.js`). Scroll maps to two things: `progress` (0..1 along the descent, ending at the top of `.chapter--end`) and `anat` (0..1 through the anatomy, starting half a screen later). `measure()` computes `descentMax`, `anatStart`, `anatLen`; it must run before scrolling is enabled.
-- `src/scene.js` `update()`: flight camera from a CatmullRom curve → anatomy block overrides it when `anat > 0` → post-processing (RenderPass → sanitize → bloom → grade → output).
-- The city lives at ~700x the planet's scale on purpose (a cheat), bent down with the planet by `uCurve` in its vertex shader. Anything added to the city must use the same bend (the assembly shader does).
-- Asset loading is `Promise.allSettled`: one failed asset must not block the scene. Satellites have a 20 s timeout.
-- Lite path (phones, coarse pointer, or `?lite`): dpr 1, no MSAA, GPM skipped (AIM becomes the hero), fewer particles.
-- Models are served from `public/models`, Draco decoder from `public/draco`. The Draco path is derived from the models path in `src/satellites.js`.
+```
+index.html
+  └─ src/main.js                       Entry: React mount + scroll loop + text + audio
+        ├─ src/ui/mount.jsx             flushSync React mount (synchronous before DOM queries)
+        │    └─ src/ui/App.jsx          Root: Globe, Curtain, Hud, Probe, Cursor
+        │         ├─ src/cesium/Globe.jsx   CesiumJS viewer, camera, satellites
+        │         │    └─ src/cesium/satellites.js  Orbital math + entity creation
+        │         ├─ src/ui/Curtain.jsx     Loading curtain + Aurora bg
+        │         │    └─ src/ui/Aurora.jsx WebGL2 aurora (react-bits adapted)
+        │         ├─ src/ui/Hud.jsx         Top/bottom HUD, sound button
+        │         ├─ src/ui/Probe.jsx        City tooltip shell (unpopulated)
+        │         └─ src/ui/Cursor.jsx       Dot + ring cursor
+        ├─ src/ui/bridge.js            main.js ↔ React communication bus
+        └─ src/scrollState.js          Shared mutable { progress, velocity } read by Globe.jsx
 
-## 5. Run, test, deploy
+lab.html
+  └─ src/lab.js (unchanged Three.js particle morph)
+        ├─ src/earth.js, src/city.js, src/theme.js, src/post.js
+        └─ src/scene.js (kept for lab, not used by main page)
+```
 
-- `npm install && npm run dev`; `npm run build`; `npm run preview` (port 4173).
-- Pushing: the working copy is `/home/user/halcyon`; git operations were done from a second clone, `/home/user/halcyon-push`, by copying files across with `tar --exclude=node_modules --exclude=dist --exclude=.git` and committing there (`git push` to `origin main`). If you start fresh, just clone `7YMERA/halcyon` and work in it directly.
-- Commit messages in this session ended with the attribution lines the harness specified.
-- Testing used Playwright's bundled Chromium with `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`. It is a **software renderer**: slow (use 10-20 s waits after scroll), no real frame-rate information, and it will not show GPU-specific problems. `?debug` exposes `window.__stage` (state, `debugProject`) and `window.__sections`; `?noadapt` keeps resolution fixed during tests. Test every change on desktop, at 390x844 mobile with touch, and with `reducedMotion: 'reduce'`, and look at the screenshots (several real bugs were only visible that way: a milky lab background, an invisible spire, sections off-centre).
-- A harmless console warning appears under test: `KHR_parallel_shader_compile extension not supported`.
+**Key invariants:**
+- `mountUI()` uses `flushSync` — React renders synchronously before `main.js` queries the DOM.
+- Per-frame HUD numbers (altitude, lat/lon, progress bar) are written directly to DOM nodes by
+  Globe.jsx's Cesium `preRender` listener — never through React state.
+- `bridge.actions` is the only channel between vanilla JS and React components.
+- `scrollState.progress` is a plain mutable object read every Cesium frame — no events.
+- The Cesium `screenSpaceCameraController` is fully disabled — scroll is the only input.
+- `VITE_CESIUM_ION_TOKEN` in `.env` (local) / Vercel env var (production) unlocks real imagery.
 
-## 6. Traps
+---
 
-- The shell tool's safety check **false-alarms on large `python3 - <<EOF` heredocs that rewrite files** (it claims a dangerous `rm`). The script contains no deletion. Do those edits with the Edit tool instead.
-- `smoothstep` with reversed edges and `pow(negative, 2.)` are undefined in GLSL; this codebase writes `1. - smoothstep(lo, hi, x)` and `x * x`. Keep it that way.
-- Never normalise a possibly-zero vector in a shader without a guard (NaN → bloom flicker).
-- Do not add `will-change`, always-on animations, or scanline/overlay layers over the canvas without testing on a real GPU. They are the usual suspects for scroll flicker.
-- `three`'s `scene.background` is set deliberately: without it the composer's clear colour is encoded twice and the background goes milky.
-- Do not paste GPL code from `aimirah.me`, and do not pull in the Slider Revolution embed (third-party script) or the Lycoris component (needs a React/Tailwind/shadcn stack).
-- Keep the UI text minimal. If you are tempted to add a sentence, don't.
+## 5. Run, build, deploy
+
+```bash
+# Local dev (needs .env with VITE_CESIUM_ION_TOKEN for real imagery)
+npm install
+npm run dev          # http://localhost:5173
+
+# Production build
+npm run build        # outputs to dist/
+npm run preview      # preview at http://localhost:4173
+```
+
+Pushing: `git push origin main` from `C:\Dev\halcyon`. Vercel auto-deploys on every push.
+Never commit `.env`. The `.gitignore` blocks `.env` and `.env.*`.
+
+For real satellite imagery on the deployed site:
+Vercel → Project → Settings → Environment Variables → add `VITE_CESIUM_ION_TOKEN`.
+
+URL switches still work: `?debug` exposes `window.__lab` on the lab page.
+
+---
+
+## 6. Tech stack
+
+| Layer | Technology |
+|---|---|
+| 3D globe | CesiumJS 1.x via `cesium` npm package |
+| Vite integration | `vite-plugin-cesium` (copies workers + assets to dist) |
+| UI framework | React 19 |
+| Animation | GSAP 3 + ScrollTrigger |
+| Smooth scroll | Lenis |
+| Background | Aurora (WebGL2, adapted from react-bits MIT) |
+| Fonts | Inter Tight Variable + JetBrains Mono Variable (Fontsource) |
+| Build | Vite 8 |
+| Deploy | Vercel (auto from main branch) |
+| Imagery | Cesium Natural Earth II (default) or Bing via Cesium ion (with token) |
+
+**Removed in total uplift rewrite:** Three.js, UnrealBloomPass, custom planet/cloud/city GLSL
+shaders, KL skyline assembly particles, anatomy exploded view, great-circle network arcs,
+custom starfield/nebula. All still present in `src/` for the lab page but not bundled into
+`main.js`.
+
+**Kept from previous work:** React UI structure, bridge pattern, all STUDY.md motion concepts,
+musical decrypting audio system, curtain top/bottom split, Aurora, magnet spring, glitch slices,
+wave ease, ghost vertical text, grid rules, per-letter hover scramble.
+
+---
+
+## 7. Files reference
+
+| File | Purpose |
+|---|---|
+| `src/main.js` | Entry: React mount, Lenis scroll loop, text animations, audio, curtain |
+| `src/scrollState.js` | `{ progress, velocity }` — shared between main.js and Globe.jsx |
+| `src/cesium/Globe.jsx` | CesiumJS Viewer, scroll-driven camera, HUD telemetry writes |
+| `src/cesium/satellites.js` | Orbital mechanics, `addSatellite()`, `SAT_DEFS` |
+| `src/ui/bridge.js` | `bridge.actions` bus — the only React↔JS channel |
+| `src/ui/mount.jsx` | `mountUI()` — flushSync React render |
+| `src/ui/App.jsx` | Root component: Globe + all overlays |
+| `src/ui/Aurora.jsx` | WebGL2 aurora (react-bits adapted, MIT) |
+| `src/ui/Curtain.jsx` | Loading curtain with Aurora bg and bridge callbacks |
+| `src/ui/Hud.jsx` | Top nav, bottom telemetry, sound toggle |
+| `src/ui/Probe.jsx` | City tooltip shell (not currently populated) |
+| `src/ui/Cursor.jsx` | Dot + ring cursor, `mix-blend-difference` |
+| `src/ui/Anatomy.jsx` | Anatomy UI (dormant — not in App.jsx) |
+| `src/style.css` | All CSS: curtain, HUD, chapters, cursor, ghost text, grid rules, glitch |
+| `src/lab.js` | Particle lab (independent Three.js entry, unchanged) |
+| `src/earth.js` | (lab only) Country masks, city list, planet shaders |
+| `src/city.js` | (lab only) KL skyline decode, section tagging, materials |
+| `src/scene.js` | (lab only) Three.js renderer setup |
+| `src/theme.js` | (lab only) Shared colour palette constants |
+| `src/post.js` | (lab only) Pre-bloom sanitize shader pass |
+| `src/satellites.js` | (lab only, unused by main) Old Three.js satellite loader |
+| `src/space.js` | (lab only, unused by main) Old nebula/starfield |
+| `src/network.js` | (lab only, unused by main) Old great-circle arcs |
+| `src/assembly.js` | (lab only, unused by main) Old particle assembly |
+
+---
+
+## 8. Traps
+
+- **Never commit `.env`** — it contains the Cesium ion token. `.gitignore` blocks it.
+- **Do not paste GPL code from aimirah.me** — STUDY.md documents techniques only.
+- **Do not delete the old Three.js src files** (`earth.js`, `city.js` etc.) — `lab.js` needs them.
+- **Cesium `screenSpaceCameraController` is fully disabled** — do not re-enable it; scroll is
+  the only navigation.
+- **Per-frame DOM writes for HUD** — do not convert `hud-alt`, `hud-lat`, `hud-lon`, `hud-bar`
+  to React state. They are written at 60 fps by Cesium's `preRender` listener.
+- **`bridge.actions` entries are nullable** — always call as `bridge.actions.X?.()`. Components
+  may not be mounted when main.js fires.
+- **Satellite scale** — `maximumScale` in `SAT_DEFS` controls visibility. Too large and they
+  dominate the mid-altitude view; too small and they disappear. Tune per satellite.
+- **`vite-plugin-cesium` and dual entry points** — the plugin copies Cesium statics to
+  `dist/cesium/` once for the whole build. Lab page shares the same dist; this is intentional
+  and harmless.
+- **React re-renders do not break direct DOM writes** — React never re-renders the HUD telemetry
+  nodes because those values are managed outside React state. Safe by design.
+- Keep UI text minimal. If you are tempted to add a sentence, don't.
