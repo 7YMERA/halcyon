@@ -4,6 +4,8 @@ A scroll-driven descent through the light of the world: from a NASA satellite in
 
 Live: https://halcyon-xmr.vercel.app/ (the particle lab is at `/lab.html`)
 
+Picking this project up? Read [HANDOFF.md](HANDOFF.md) first: the owner's preferences, current state, open issues and the traps to avoid.
+
 Real-time WebGL with Three.js, GSAP and Lenis. It respects `prefers-reduced-motion` and falls back to a plain page if WebGL is unavailable. It is a showcase, so there is almost no text on purpose.
 
 ```bash
