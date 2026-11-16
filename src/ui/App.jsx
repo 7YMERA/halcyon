@@ -1,32 +1,24 @@
-import Globe   from "../cesium/Globe.jsx";
-import Curtain from "./Curtain.jsx";
-import Hud     from "./Hud.jsx";
-import Probe   from "./Probe.jsx";
-import Cursor  from "./Cursor.jsx";
+import Curtain  from "./Curtain.jsx";
+import Hud      from "./Hud.jsx";
+import Probe    from "./Probe.jsx";
+import Anatomy  from "./Anatomy.jsx";
+import Cursor   from "./Cursor.jsx";
 
 /*
- * React root — stacking order:
- *   0  Globe      fixed, full screen, z-index 0  (Cesium WebGL)
- *   1  frame       corner brackets               z-index 9
- *   2  grid-rules  faint verticals               z-index 1
- *   3  Curtain     loading screen                z-index 50
- *   4  Probe       city hover label              z-index 20
- *   5  Hud         nav + telemetry               z-index 10
- *   6  Cursor      dot + ring                    z-index 199/200
- *
- * Anatomy removed — no KL skyline in this version.
- * The main <main> scroll chapters live in index.html, not in React.
+ * React root — fixed UI overlays on top of the Three.js canvas (#stage).
+ * The canvas is in index.html; React does not own it.
+ * Stacking: canvas (z:0) → grid/frame (z:1/9) → curtain (z:50) → probe (z:20) → hud (z:10) → anatomy (z:11) → cursor (z:199)
  */
 export default function App() {
   return (
     <>
-      <Globe />
-      <div className="frame" aria-hidden="true"><i /><i /><i /><i /></div>
+      <Cursor />
+      <div className="frame"      aria-hidden="true"><i /><i /><i /><i /></div>
       <div className="grid-rules" aria-hidden="true"><i /><i /><i /></div>
       <Curtain />
       <Probe />
       <Hud />
-      <Cursor />
+      <Anatomy />
     </>
   );
 }
