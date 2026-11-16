@@ -1,11 +1,11 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import cesium from "vite-plugin-cesium";
 import { fileURLToPath } from "node:url";
 
-// Two pages: the descent (index.html) and the particle lab (lab.html). Relative base, so it deploys under any path.
 export default defineConfig({
   base: "./",
-  plugins: [react()],
+  plugins: [react(), cesium()],
   build: {
     rollupOptions: {
       input: {

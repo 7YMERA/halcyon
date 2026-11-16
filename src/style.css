@@ -1,5 +1,7 @@
 @import "@fontsource-variable/inter-tight";
 @import "@fontsource-variable/jetbrains-mono";
+/* Cesium widget CSS reset — hides the default Cesium chrome entirely */
+#cesiumContainer, .cesium-viewer, .cesium-viewer-bottom { display: none !important; }
 
 :root {
   --bg: #050716; /* night indigo */

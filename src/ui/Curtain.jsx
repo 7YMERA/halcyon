@@ -1,9 +1,11 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { bridge } from "./bridge";
+import Aurora from "./Aurora.jsx";
 
 const Mark = ({ lg }) => (
   <svg className={`mark${lg ? " mark--lg" : ""}`} viewBox="0 0 24 24" aria-hidden="true">
-    <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-28 12 12)" fill="none" stroke="currentColor" strokeWidth={lg ? "1.2" : "1.4"} />
+    <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-28 12 12)"
+      fill="none" stroke="currentColor" strokeWidth={lg ? "1.2" : "1.4"} />
     <circle cx="12" cy="12" r="3.2" />
     <circle cx="19.2" cy="7.9" r="1.4" />
   </svg>
@@ -28,19 +30,15 @@ export default function Curtain() {
   const [statusText, setStatusText] = useState("Preparing the descent");
 
   useEffect(() => {
-    bridge.actions.setCurtainReady = () => {
-      setReady(true);
-      setEnterDisabled(false);
-      setStatusText("Ready. Press the button to begin the descent.");
-    };
-    bridge.actions.setCurtainGone = () => setGone(true);
-    bridge.actions.setEnterDisabled = (v) => setEnterDisabled(v);
-    bridge.actions.setStatus = (text) => setStatusText(text);
+    bridge.actions.setCurtainReady   = () => { setReady(true); setEnterDisabled(false); setStatusText("Ready."); };
+    bridge.actions.setCurtainGone    = () => setGone(true);
+    bridge.actions.setEnterDisabled  = setEnterDisabled;
+    bridge.actions.setStatus         = setStatusText;
     return () => {
-      bridge.actions.setCurtainReady = null;
-      bridge.actions.setCurtainGone = null;
+      bridge.actions.setCurtainReady  = null;
+      bridge.actions.setCurtainGone   = null;
       bridge.actions.setEnterDisabled = null;
-      bridge.actions.setStatus = null;
+      bridge.actions.setStatus        = null;
     };
   }, []);
 
@@ -48,15 +46,19 @@ export default function Curtain() {
 
   return (
     <div className={`curtain${ready ? " is-ready" : ""}`} id="curtain">
+      {/* Aurora glow fills both halves — gives the loading screen a cosmic feel */}
+      <Aurora
+        colorStops={["#050716", "#0d0a2e", "#0a2060", "#1a4080", "#59f0ff"]}
+        amplitude={1.2} blend={0.6} speed={0.5} height={0.55} glow={0.9}
+        brightness={0.85} layers={2}
+        style={{ position: "absolute", inset: 0, zIndex: 0 }}
+      />
       <div className="half half--t" aria-hidden="true"><HalfContent /></div>
       <div className="half half--b" aria-hidden="true"><HalfContent /></div>
       <div className="seam" id="seam" aria-hidden="true" />
       <div className="curtain__ui">
         <button
-          className="enter"
-          id="enter"
-          type="button"
-          disabled={enterDisabled}
+          className="enter" id="enter" type="button" disabled={enterDisabled}
           onClick={() => bridge.actions.onEnterClick?.()}
         >
           <i className="c tl" /><i className="c tr" /><i className="c bl" /><i className="c br" />
