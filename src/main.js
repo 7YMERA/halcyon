@@ -44,7 +44,12 @@ function scramble(el, text, { duration = 0.9, delay = 0, glitch = false } = {}) 
     t: 1, duration, delay, ease: "none",
     onUpdate: () => {
       const n = Math.floor(s.t * text.length);
-      if (n > prevN) { playClick(0.28); prevN = n; }
+      if (n > prevN) {
+        playLockTone((n - 1) / Math.max(1, text.replace(/ /g, "").length - 1));
+        prevN = n;
+      } else {
+        playGlyphBeep();
+      }
       let out = "";
       for (let i = 0; i < text.length; i++)
         out += i < n || text[i] === " " ? text[i] : GLYPHS[(Math.random() * GLYPHS.length) | 0];
@@ -53,6 +58,7 @@ function scramble(el, text, { duration = 0.9, delay = 0, glitch = false } = {}) 
     onComplete: () => {
       el.textContent = text;
       if (glitch) el.parentElement.classList.add("is-glitch");
+      if (text.replace(/ /g, "").length >= 5) playDecodeComplete();
     },
   });
 }
@@ -91,7 +97,7 @@ function setupLetterHover() {
         const id = setInterval(() => {
           n++;
           if (n > 7) { span.textContent = ch; clearInterval(id); going = false; }
-          else { span.textContent = GLYPHS[(Math.random() * GLYPHS.length) | 0]; playClick(0.14); }
+          else { span.textContent = GLYPHS[(Math.random() * GLYPHS.length) | 0]; playGlyphBeep(); }
         }, 45);
       });
     });
@@ -350,7 +356,10 @@ if (!reduced) {
     if (el.closest(".chapter--hero")) return;
     ScrollTrigger.create({
       trigger: el, start: "top 82%",
-      onEnter: () => gsap.to(inner, { yPercent: 0, duration: 1.1, ease: waveEase, stagger: { each: 0.07, onStart: () => playClick(0.18) }, overwrite: true }),
+      onEnter: () => {
+        let idx = 0;
+        gsap.to(inner, { yPercent: 0, duration: 1.1, ease: waveEase, stagger: { each: 0.07, onStart: () => playWordTone(idx++) }, overwrite: true });
+      },
       onLeaveBack: () => gsap.to(inner, { yPercent: 115, duration: 0.6, ease: "power3.in", stagger: 0.03, overwrite: true }),
     });
   });
@@ -456,7 +465,7 @@ setupMagnet(document.getElementById("enter"));
 /* ------------------------------------------------------------------ */
 /* Sound                                                                */
 /* ------------------------------------------------------------------ */
-let audio = null, soundOn = false, lastClick = 0;
+let audio = null, soundOn = false;
 
 function buildAudio() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -476,14 +485,7 @@ function buildAudio() {
   lfo.frequency.value = 0.07; lfoGain.gain.value = 120;
   lfo.connect(lfoGain).connect(filter.frequency); lfo.start();
   filter.connect(master).connect(ctx.destination);
-  const clickBufs = Array.from({ length: 4 }, () => {
-    const len = Math.floor(ctx.sampleRate * 0.018);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const ch = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    return buf;
-  });
-  return { ctx, master, filter, clickBufs };
+  return { ctx, master, filter };
 }
 
 async function setSound(on) {
@@ -514,17 +516,54 @@ function updateSound(p, velocity) {
   freq.setTargetAtTime(f, audio.ctx.currentTime, 0.4);
 }
 
-function playClick(vol = 0.28) {
+// Pentatonic frequencies across three octaves
+const SCAN_FREQS   = [110, 130.81, 146.83, 164.81, 196, 220, 261.63, 311.13, 349.23, 392, 440, 523.25, 622.25, 698.46, 880];
+const DECODE_FREQS = [220, 261.63, 311.13, 349.23, 392, 440, 523.25, 587.33, 659.26, 784, 880];
+const WORD_FREQS   = [261.63, 329.63, 392, 440, 523.25, 587.33, 659.26];
+
+function tone(freq, vol, decay, type = "sine", offset = 0) {
   if (!audio || !soundOn || audio.ctx.state !== "running") return;
   const ctx = audio.ctx;
-  const now = ctx.currentTime;
-  if (now - lastClick < 0.045) return;
-  lastClick = now;
-  const src = ctx.createBufferSource();
-  src.buffer = audio.clickBufs[(Math.random() * 4) | 0];
-  const f = ctx.createBiquadFilter();
-  f.type = "bandpass"; f.frequency.value = 2400 + Math.random() * 1200; f.Q.value = 1.4;
-  const g = ctx.createGain(); g.gain.value = vol;
-  src.connect(f).connect(g).connect(ctx.destination);
-  src.start(now);
+  const now = ctx.currentTime + offset;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  g.gain.setValueAtTime(vol, now);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+  osc.connect(g).connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + decay + 0.01);
+}
+
+let lastScanBeep = 0;
+function playGlyphBeep() {
+  if (!audio || !soundOn || audio.ctx.state !== "running") return;
+  const now = audio.ctx.currentTime;
+  if (now - lastScanBeep < 0.038) return;
+  lastScanBeep = now;
+  const freq = SCAN_FREQS[(Math.random() * SCAN_FREQS.length) | 0] * (0.92 + Math.random() * 0.16);
+  tone(freq, 0.025, 0.022, "square");
+}
+
+function playLockTone(progress) {
+  const idx = Math.round(progress * (DECODE_FREQS.length - 1));
+  const freq = DECODE_FREQS[Math.min(idx, DECODE_FREQS.length - 1)];
+  tone(freq, 0.14, 0.09, "sine");
+  tone(freq * 2, 0.045, 0.07, "sine");
+}
+
+function playDecodeComplete() {
+  [523.25, 659.26, 783.99].forEach((f, i) => tone(f, 0.07 - i * 0.015, 0.45, "sine", i * 0.018));
+}
+
+function playWordTone(index) {
+  const freq = WORD_FREQS[index % WORD_FREQS.length];
+  tone(freq, 0.10, 0.14, "sine");
+  tone(freq * 1.502, 0.028, 0.10, "sine");
+}
+
+function playClick(vol = 0.22) {
+  tone(880 + Math.random() * 440, vol * 0.55, 0.055, "sine");
+  tone(1760 + Math.random() * 440, vol * 0.18, 0.035, "sine");
 }
