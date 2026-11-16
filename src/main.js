@@ -7,7 +7,8 @@ mountUI();
 import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { createScene } from "./scene.js";
+// import { createScene } from "./scene.js";   // Three.js scene (kept for lab page)
+import { createPCScene } from "./playcanvas/PCScene.js";
 import { LANDMARK_KEYS, SECTIONS } from "./city.js";
 gsap.registerPlugin(ScrollTrigger);
 
@@ -29,7 +30,7 @@ const setSeam = gsap.quickSetter(seam, "scaleX");
 /* ------------------------------------------------------------------ */
 let stage;
 try {
-  stage = createScene($("#stage"), { reduced });
+  stage = createPCScene($("#stage"), { reduced });
 } catch (err) {
   console.warn("WebGL unavailable.", err);
   stage = {
