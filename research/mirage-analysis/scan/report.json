@@ -1,0 +1,458 @@
+{
+  "url": "https://mirage-miii.vercel.app/",
+  "loadMs": 16145,
+  "dom": {
+    "title": "strdst7 — kdmirah lab",
+    "bodyClasses": "",
+    "tagCount": {
+      "HTML": 1,
+      "HEAD": 1,
+      "SCRIPT": 10,
+      "META": 3,
+      "LINK": 6,
+      "STYLE": 13,
+      "TITLE": 1,
+      "BODY": 1,
+      "CANVAS": 1,
+      "DIV": 63,
+      "svg": 11,
+      "style": 1,
+      "g": 20,
+      "polygon": 4,
+      "path": 24,
+      "SPAN": 62,
+      "BR": 1,
+      "VIDEO": 2,
+      "circle": 1,
+      "defs": 1,
+      "mask": 1,
+      "rect": 6,
+      "polyline": 4,
+      "line": 22,
+      "A": 2
+    },
+    "totalElements": 262,
+    "colors": [
+      [
+        "rgb(0, 0, 0)",
+        188
+      ],
+      [
+        "rgb(255, 255, 255)",
+        111
+      ],
+      [
+        "rgb(0, 0, 238)",
+        34
+      ],
+      [
+        "rgb(196, 199, 199)",
+        8
+      ],
+      [
+        "rgb(29, 41, 44)",
+        1
+      ]
+    ],
+    "fonts": [
+      [
+        "Helvetica, arial, sans-serif",
+        79
+      ],
+      [
+        "\"JetBrains Mono\", monospace",
+        47
+      ],
+      [
+        "\"General Sans\", sans-serif",
+        43
+      ]
+    ],
+    "fontSizes": [
+      [
+        "16px",
+        98
+      ],
+      [
+        "96px",
+        20
+      ],
+      [
+        "0px",
+        19
+      ],
+      [
+        "42px",
+        17
+      ],
+      [
+        "14px",
+        9
+      ],
+      [
+        "12px",
+        3
+      ],
+      [
+        "48px",
+        3
+      ]
+    ],
+    "rootVars": {},
+    "gl": {
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "pcInfo": {
+      "engineVersion": "2.23.3",
+      "revision": "b7655d8",
+      "graphicsDevice": "webgl2",
+      "resolution": [
+        1440,
+        900
+      ],
+      "fillMode": "FILL_WINDOW",
+      "resolutionMode": "AUTO",
+      "scenes": [
+        "Untitled"
+      ],
+      "registeredScripts": [],
+      "assetCount": 353,
+      "assetTypes": {
+        "script": 107,
+        "json": 2,
+        "material": 61,
+        "animstategraph": 1,
+        "animation": 1,
+        "texture": 36,
+        "container": 11,
+        "render": 98,
+        "template": 11,
+        "audio": 17,
+        "font": 6,
+        "wasm": 1,
+        "cubemap": 1
+      },
+      "entityCount": 142,
+      "lights": [
+        "Light: directional intensity=1",
+        "Spot Light: spot intensity=1",
+        "lightsatellitechip: spot intensity=0.7",
+        "Spot Light: point intensity=0.5",
+        "newLight: spot intensity=4",
+        "newLight: spot intensity=2",
+        "Light-chip1: spot intensity=1",
+        "Light-chip2: spot intensity=0.6835937500000047",
+        "Light-chip3: spot intensity=0.2847656249999969",
+        "Light-POD: point intensity=0.8",
+        "Car studio Light1: point intensity=1",
+        "Car studio Light2: point intensity=1"
+      ],
+      "cameras": [
+        "Camera: fov=45 clear=#1e1e1e",
+        "UICamera : fov=45 clear=#000000"
+      ]
+    },
+    "globals": [
+      "TrueGlass",
+      "DatalightDiamond",
+      "DustLight",
+      "InfraGrid",
+      "MapHud",
+      "RingPulse",
+      "HaloSatellite",
+      "TextSatellite",
+      "Aurora",
+      "Nebula",
+      "Nebula2",
+      "ChipDots",
+      "CardSystem",
+      "AXIS",
+      "CardZeroFollow",
+      "CZ_AXIS",
+      "UIWallpaper",
+      "CardDesign",
+      "DataScan",
+      "MatrixGrid",
+      "TextCenterFade",
+      "CardHover",
+      "VideoCar",
+      "computeGaussian",
+      "calculateBlurValues",
+      "Bloom",
+      "OptimizeRetina",
+      "EmissiveFresnel",
+      "ChipTransform",
+      "HaloVignette",
+      "SolidBackground",
+      "ChipDissolve",
+      "Glow",
+      "EnergyField",
+      "SteeringWheel",
+      "ShaderFade",
+      "GradientPlane",
+      "Spacecloud",
+      "ChromaticTransition",
+      "CloudShadows",
+      "IntelligenceLayer",
+      "MapBlend3D",
+      "ScrollRotate",
+      "InfraGridMap",
+      "MapClouds",
+      "PointerRipple",
+      "EndingCredits",
+      "ImgCarFlare",
+      "PodFade",
+      "ImgPlane",
+      "TextBlur",
+      "CubesTransition",
+      "Plexus",
+      "RevealLightTrail",
+      "EventBus",
+      "TextScramble",
+      "TypeWriter",
+      "__overlayLogoMetrics",
+      "__sceneWarmup",
+      "__warmupDone"
+    ],
+    "perf": {
+      "ttfb": 60,
+      "domContentLoaded": 479,
+      "load": 1175
+    },
+    "memoryMB": 48
+  },
+  "requests": 120,
+  "totalMB": 52.5,
+  "byType": {
+    "document": {
+      "count": 1,
+      "kb": 1
+    },
+    "script": {
+      "count": 10,
+      "kb": 3669
+    },
+    "stylesheet": {
+      "count": 11,
+      "kb": 31
+    },
+    "xhr": {
+      "count": 75,
+      "kb": 37597
+    },
+    "font": {
+      "count": 20,
+      "kb": 375
+    },
+    "fetch": {
+      "count": 1,
+      "kb": 597
+    },
+    "media": {
+      "count": 2,
+      "kb": 11465
+    }
+  },
+  "assetsByExt": {
+    "none": {
+      "count": 3,
+      "kb": 3
+    },
+    "js": {
+      "count": 11,
+      "kb": 3729
+    },
+    "css": {
+      "count": 10,
+      "kb": 29
+    },
+    "json": {
+      "count": 4,
+      "kb": 1099
+    },
+    "woff2": {
+      "count": 20,
+      "kb": 379
+    },
+    "glb": {
+      "count": 12,
+      "kb": 22975
+    },
+    "basis": {
+      "count": 17,
+      "kb": 3699
+    },
+    "png": {
+      "count": 14,
+      "kb": 4237
+    },
+    "webp": {
+      "count": 11,
+      "kb": 2962
+    },
+    "wasm": {
+      "count": 1,
+      "kb": 597
+    },
+    "ogg": {
+      "count": 15,
+      "kb": 2564
+    },
+    "mp4": {
+      "count": 2,
+      "kb": 11465
+    }
+  },
+  "jsCoverage": [
+    {
+      "url": "/_remake/runtime.js",
+      "kb": 6,
+      "usedPct": 61
+    },
+    {
+      "url": "/playcanvas-stable.min.js",
+      "kb": 2494,
+      "usedPct": 47
+    },
+    {
+      "url": "/__settings__.js",
+      "kb": 2,
+      "usedPct": 100
+    },
+    {
+      "url": "/__modules__.js",
+      "kb": 2,
+      "usedPct": 45
+    },
+    {
+      "url": "/__start__.js",
+      "kb": 12,
+      "usedPct": 75
+    },
+    {
+      "url": "/__loading__.js",
+      "kb": 70,
+      "usedPct": 94
+    },
+    {
+      "url": "/kdmirah-brand.js",
+      "kb": 2,
+      "usedPct": 92
+    },
+    {
+      "url": "/_ext/static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092.js",
+      "kb": 31,
+      "usedPct": 59
+    },
+    {
+      "url": "/_ext/cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js",
+      "kb": 71,
+      "usedPct": 34
+    },
+    {
+      "url": "/__game-scripts.js",
+      "kb": 977,
+      "usedPct": 83
+    }
+  ],
+  "cssCoverage": [
+    {
+      "url": "/kdmirah-brand.css",
+      "kb": 1,
+      "usedPct": 85
+    },
+    {
+      "url": "/",
+      "kb": 0,
+      "usedPct": 0
+    },
+    {
+      "url": "/styles.css",
+      "kb": 1,
+      "usedPct": 74
+    },
+    {
+      "url": "/",
+      "kb": 0,
+      "usedPct": 100
+    },
+    {
+      "url": "/_ext/fonts.googleapis.com/css2__667fca24.css",
+      "kb": 2,
+      "usedPct": 0
+    },
+    {
+      "url": "/",
+      "kb": 0,
+      "usedPct": 0
+    },
+    {
+      "url": "/_ext/api.fontshare.com/v2/css__ca4fb458.css",
+      "kb": 4,
+      "usedPct": 0
+    },
+    {
+      "url": "/_ext/fonts.googleapis.com/css2__a2a59586.css",
+      "kb": 7,
+      "usedPct": 0
+    },
+    {
+      "url": "/_ext/fonts.googleapis.com/css2__826bf396.css",
+      "kb": 7,
+      "usedPct": 0
+    },
+    {
+      "url": "/_ext/fonts.googleapis.com/css2__826bf396.css",
+      "kb": 7,
+      "usedPct": 0
+    },
+    {
+      "url": "/_ext/api.fontshare.com/v2/css__d6764829.css",
+      "kb": 2,
+      "usedPct": 0
+    },
+    {
+      "url": "/_ext/fonts.googleapis.com/css2__826bf396.css",
+      "kb": 7,
+      "usedPct": 0
+    },
+    {
+      "url": "/_ext/api.fontshare.com/v2/css__d6764829.css",
+      "kb": 2,
+      "usedPct": 0
+    },
+    {
+      "url": "/_ext/fonts.googleapis.com/css2__826bf396.css",
+      "kb": 7,
+      "usedPct": 0
+    },
+    {
+      "url": "/_ext/fonts.googleapis.com/css2__7173a11b.css",
+      "kb": 5,
+      "usedPct": 0
+    },
+    {
+      "url": "/_ext/api.fontshare.com/v2/css__d6764829.css",
+      "kb": 2,
+      "usedPct": 0
+    },
+    {
+      "url": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap",
+      "kb": 2,
+      "usedPct": 0
+    }
+  ],
+  "consoleMsgs": [
+    "[error] Failed to load resource: the server responded with a status of 404 ()",
+    "[log] [CameraController] Ready. Timeline keyframes: 14",
+    "[log] [LightManager] Ready. Managed lights: 6",
+    "[log] [dataScan] ready on \"StarlinkV2-1\": 42 mesh instance(s), 6 material(s), proxy+eraser built.",
+    "[warning] [AudioManager] No slot named \"satellite\"",
+    "[log] [rackDissolve] ready on \"ComputeTrayJOINED\": 13 mesh instance(s), 7 material(s).",
+    "[log] [setLayerRecursive] \"cardsgroup\" → layer \"UILayer\" applied to 5 render + 0 model components",
+    "[warning] [AudioManager] No slot named \"satellite\"",
+    "[log] [SceneManager] warm-up done in 11032 ms (incl. 2500 ms settle)"
+  ],
+  "errors": []
+}

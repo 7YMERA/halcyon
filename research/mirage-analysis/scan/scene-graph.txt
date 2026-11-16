@@ -1,0 +1,142 @@
+Untitled
+  Root
+    Camera [camera,script] scripts:{FilmGrainEffect,bokeh,bokehFocusRange,bloom,chromaticTransition,satelliteFeed}
+      TextSatellite:text satellite [render]
+      WorldText:TitleRack [render]
+      WorldText:TitleChip [render]
+    Light [light]
+    TransitionSatellite [script] scripts:{cubesTransition}
+    TransitionMap [script] scripts:{cubesTransition}
+    TransitionQuantum [script] scripts:{cubesTransition}
+    sceneSatellite [script] scripts:{sceneSatellite}
+      VideoPlane [render,script] scripts:{videoEarth}
+        VideoBottomFade [render]
+      Spot Light [light]
+      gradient earth [render,script] scripts:{gradientPlane}
+      StarlinkV2-1 [anim,script] scripts:{satelliteMover,mouseParallax,satelliteLabel,haloSatellite,dataScan}
+        plexus [script] scripts:{plexus,shaderFade}
+        body_003 [render,script] scripts:{haloSatellite}
+        Starlink_body001 [render]
+        Solar_panel_016 [render]
+        AICHIP-anchor [render,script] scripts:{glow}
+        AICHIP-anchor [render]
+      text satellite [script] scripts:{textSatellite}
+      target for text
+      lightsatellitechip [light]
+    sceneDiamondMap [script] scripts:{sceneDiamondMap}
+      black [render]
+      centerdissolve [render,script] scripts:{centerDissolve}
+      diamondPulse [render,script] scripts:{ringPulse,objectFade}
+      space cloud [render,script] scripts:{spacecloud,shaderFade}
+      space cloud2 [render,script] scripts:{spacecloud,shaderFade}
+      space cloud3 [render,script] scripts:{spacecloud,shaderFade}
+      dots [render,script] scripts:{dotGrid,shaderFade}
+      text [script] scripts:{sceneText}
+      HUD [script] scripts:{mapHud}
+      anchor [script] scripts:{scrollRotate}
+        diamondbkg2 [render,script] scripts:{gradientPlane}
+        MAP [render,script] scripts:{mapblend,infraGridMap,mapClouds}
+        DiamondV4 [script] scripts:{mouseParallax,diamondMover,diamondLabel}
+        cloudplane [render]
+    sceneDatacenter [script] scripts:{sceneDatacenter}
+      datalights [script] scripts:{dataLights}
+      datalights [script] scripts:{dataLights}
+      datalights [script] scripts:{dataLights}
+      datalights [script] scripts:{dataLights}
+      black [render]
+      processor [render,script] scripts:{chipAppear,chipTransform}
+      ComputeTrayJOINED [script] scripts:{scrollAppear,rotateObject,rackDissolve,objectFade}
+        Default
+      floor [render,script] scripts:{infinityFloor,revealLightTrail}
+        InfinityFloorFade [render]
+        RevealLightTrailOverlay [render]
+      column
+        GDX-3PODS-F2 [render,script] scripts:{objectFade}
+        GDX-3PODS-F2 [render,script] scripts:{objectFade}
+        GDX-3PODS-F2 [render,script] scripts:{objectFade}
+      column
+        GDX-3PODS-F2 [render,script] scripts:{objectFade}
+        GDX-3PODS-F2 [render]
+        GDX-3PODS-F2 [render,script] scripts:{objectFade}
+      GDX-JOIN2 - FIXtop2 [render,script] scripts:{objectFade}
+      Spot Light [light]
+      newLight [light]
+      newLight [light]
+      TitleRack [script] scripts:{worldText}
+      Racktxt [script] scripts:{hudText}
+      Light-chip1 [light]
+      Light-chip2 [light]
+      Light-chip3 [light]
+      Light-POD [light]
+      TitleChip [script] scripts:{worldText}
+      Chiptxt [script] scripts:{hudText}
+      matrix [script] scripts:{matrix}
+      text [script] scripts:{textdatacenter}
+      dustlight [script] scripts:{dustLight}
+      dustlight [script] scripts:{dustLight}
+      triangle3D [render,script] scripts:{glow,shaderFade}
+      shadowPOD [render,script] scripts:{imgcarflare}
+    sceneChip [script] scripts:{sceneChip,UIXscrollmove}
+      Chipcard [render,script] scripts:{nebula2}
+      Cursor light [script] scripts:{lightShot}
+      matrix [script] scripts:{matrix}
+      matrix [script] scripts:{matrix}
+      chipdots [script] scripts:{chipDots}
+    sceneUI [script] scripts:{sceneUI}
+      card0 [render,script] scripts:{cardZeroFollow,CardDesign}
+        CardText [render]
+      UIwallpaper [render,script] scripts:{UIwallpaper}
+      matrixscreengrid [render,script] scripts:{matrixGrid}
+      text [script] scripts:{intelligenceLayer}
+      cardsgroup [render,script] scripts:{UIXscrollmove,setLayerRecursive,cardSystem,cardHover}
+        card1 [render,script] scripts:{CardDesign}
+        card2 [render,script] scripts:{CardDesign}
+        card3 [render,script] scripts:{CardDesign}
+        card4 [render,script] scripts:{CardDesign}
+    sceneCar [script] scripts:{sceneCar}
+      CurvedScreen [render,script] scripts:{videoCar}
+      leftlights
+        datalights [script] scripts:{dataLights,shaderFade}
+        datalights [script] scripts:{dataLights,shaderFade}
+        datalights [script] scripts:{dataLights,shaderFade}
+        datalights [script] scripts:{dataLights,shaderFade}
+      rightlights
+        datalights [script] scripts:{dataLights,shaderFade}
+        datalights [script] scripts:{dataLights,shaderFade}
+        datalights [script] scripts:{dataLights,shaderFade}
+        datalights [script] scripts:{dataLights,shaderFade}
+      Tesla-ready2
+        Rear_Bump_Light [render]
+        Tire_RL [render]
+        BODY [render]
+        Interior [render]
+        Seats [render]
+        Dash [render]
+        glasstopEXTRACT [render]
+        GLASS ONLY BACK [render]
+        Stering Wheel.001 [render,script] scripts:{steeringWheel}
+        Trunk_Rear_Light.002 [render,script] scripts:{emissiveFresnel}
+        Trunk_Rear_Light.001 [render,script] scripts:{emissiveFresnel}
+      MonitorScreen [render,script] scripts:{monitorScreenFit}
+      MonitorBezel [render]
+      car bkg [render,script] scripts:{solidBackground}
+      floor [render,script] scripts:{glow,gradientPlane}
+      floor [render,script]
+      text [script] scripts:{textCenterFade}
+      AutonomousDeployment
+        Text [render,script] scripts:{UIXscrollmove,objectFade}
+        Text.002 [render,script] scripts:{UIXscrollmove,objectFade}
+      pointerripple [render,script] scripts:{pointerRipple,shaderFade}
+      Car studio Light1 [light]
+      Car studio Light2 [light]
+      imgcarflare-LEFT [render,script] scripts:{imgcarflare}
+      imgcarflare-RIGHT [render,script] scripts:{imgcarflare}
+      imgcarflare-middle [render,script] scripts:{imgcarflare}
+      ShadowCar [render,script] scripts:{imgcarflare}
+    sceneEnding [script] scripts:{sceneEnding}
+      Plane [render]
+      endingcredits [script] scripts:{endingCredits}
+    Managers [script,sound] scripts:{sceneManager,scrollManager,transitionManager,audioManager,cursorManager,postFXManager,cameraController,lightManager,overlayManager,optimizeRetina}
+    UICamera  [camera,script] scripts:{screenRenderTarget}
+      IntelligenceLayer:1 [render]
+      IntelligenceLayer:2 [render]
