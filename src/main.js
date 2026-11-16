@@ -488,7 +488,7 @@ $(".hud__mark").addEventListener("click", (e) => {
 /* Curtain: loads in silence, then parts along the seam                */
 /* ------------------------------------------------------------------ */
 const seam = $("#seam");
-const setSeam = gsap.quickSetter(seam, "scaleY");
+const setSeam = gsap.quickSetter(seam, "scaleX");
 let real = 0; // share of the model data actually received
 let fontsOk = false;
 const pace = { v: 0 };
@@ -558,9 +558,9 @@ enter.addEventListener("click", () => {
   }
   const tl = gsap.timeline({ onComplete: () => gsap.set(curtain, { autoAlpha: 0 }) });
   tl.to(".curtain__ui", { autoAlpha: 0, duration: 0.3 });
-  tl.to(seam, { scaleX: 7, duration: 0.55, ease: "power3.in" }, 0); // the light widens, then the halves part
-  tl.to(".half--l", { xPercent: -101, duration: 1.6, ease: "expo.inOut" }, 0.5);
-  tl.to(".half--r", { xPercent: 101, duration: 1.6, ease: "expo.inOut" }, 0.5);
+  tl.to(seam, { scaleY: 7, duration: 0.55, ease: "power3.in" }, 0); // the light thickens, then the halves part
+  tl.to(".half--t", { yPercent: -101, duration: 1.6, ease: "expo.inOut" }, 0.5);
+  tl.to(".half--b", { yPercent: 101, duration: 1.6, ease: "expo.inOut" }, 0.5);
   tl.to(seam, { autoAlpha: 0, duration: 1.1 }, 0.6);
   tl.add(start, 0.7);
   tl.to(stage.state, { intro: 1, duration: 3.4, ease: "expo.out" }, 0.5); // the lens pulls in
