@@ -136,11 +136,18 @@ function toOklch(r, g, b) {
   return [L, Math.hypot(a, b2), Math.atan2(b2, a)];
 }
 
+// One shared 1x1 canvas and a cache: this runs for every colour stop on every frame.
+let parseCtx = null;
+const parsed = new Map();
 function parseColor(str) {
-  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  ctx.fillStyle = "#fff"; ctx.fillStyle = str; ctx.fillRect(0, 0, 1, 1);
-  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-  return toOklch(r, g, b);
+  let v = parsed.get(str);
+  if (v) return v;
+  parseCtx ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  parseCtx.fillStyle = "#fff"; parseCtx.fillStyle = str; parseCtx.fillRect(0, 0, 1, 1);
+  const [r, g, b] = parseCtx.getImageData(0, 0, 1, 1).data;
+  v = toOklch(r, g, b);
+  parsed.set(str, v);
+  return v;
 }
 
 export default function Aurora({

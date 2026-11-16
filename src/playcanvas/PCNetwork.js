@@ -1,6 +1,6 @@
 import * as pc from 'playcanvas';
-import { CITIES, MALAYSIAN_CITIES, latLonToVec3 } from '../earth.js';
-import { CYAN, GOLD, ICE } from '../theme.js';
+import { CITIES, MALAYSIAN_CITIES, latLonToXYZ } from '../geo.js';
+import { CYAN, GOLD, ICE } from '../palette.js';
 
 /*
  * City-pair arcs, orbital rings and satellite dots — adapted from network.js.
@@ -89,7 +89,6 @@ const satFrag = /* glsl */ `
   }
 `;
 
-function colorToArr(c) { return [c.r, c.g, c.b]; }
 
 export function createNetwork(app, { R, reduced }) {
   const device = app.graphicsDevice;
@@ -112,9 +111,8 @@ export function createNetwork(app, { R, reduced }) {
     const ia = idx[from], ib = idx[to];
     const ca = CITIES[ia], cb = CITIES[ib];
 
-    // latLonToVec3 returns a THREE.Vector3 — adapt it
-    const aT = latLonToVec3(ca[1], ca[2]);
-    const bT = latLonToVec3(cb[1], cb[2]);
+    const aT = latLonToXYZ(ca[1], ca[2]);
+    const bT = latLonToXYZ(cb[1], cb[2]);
     a.set(aT.x, aT.y, aT.z);
     b.set(bT.x, bT.y, bT.z);
 
@@ -174,8 +172,8 @@ export function createNetwork(app, { R, reduced }) {
   arcMat.blendType = pc.BLEND_ADDITIVE;
   arcMat.setParameter('uTime',  0.0);
   arcMat.setParameter('uVis',   1.0);
-  arcMat.setParameter('uCyan',  colorToArr(CYAN));
-  arcMat.setParameter('uGold',  colorToArr(GOLD));
+  arcMat.setParameter('uCyan',  CYAN);
+  arcMat.setParameter('uGold',  GOLD);
   arcMat.update();
 
   const arcNode = new pc.Entity('arc-node');
@@ -201,13 +199,13 @@ export function createNetwork(app, { R, reduced }) {
   satMat.depthWrite = false;
   satMat.blendType = pc.BLEND_ADDITIVE;
   satMat.setParameter('uDpr',  dpr);
-  satMat.setParameter('uIce',  colorToArr(ICE));
+  satMat.setParameter('uIce',  ICE);
   satMat.setParameter('uVis',  1.0);
   satMat.update();
 
   // ring lines mat
   const ringLineMat = new pc.StandardMaterial();
-  ringLineMat.emissive = new pc.Color(CYAN.r, CYAN.g, CYAN.b);
+  ringLineMat.emissive = new pc.Color(CYAN[0], CYAN[1], CYAN[2]);
   ringLineMat.emissiveIntensity = 1;
   ringLineMat.useLighting = false;
   ringLineMat.blendType = pc.BLEND_ADDITIVE;
@@ -248,7 +246,7 @@ export function createNetwork(app, { R, reduced }) {
     satMI.cull = false;
     worldLayer.addMeshInstances([satMI]);
 
-    satMeshes.push({ ...cfg, mesh: satMeshObj, node: ringNode, satNode });
+    satMeshes.push({ ...cfg, mesh: satMeshObj, node: ringNode, satNode, buf: satPts });
   });
 
   /* ---- Return ------------------------------------------------------ */
@@ -264,8 +262,7 @@ export function createNetwork(app, { R, reduced }) {
       if (vis <= 0.01) return;
 
       satMeshes.forEach((r) => {
-        const arr = r.mesh.getPositions ? new Float32Array(r.sats * 3) : null;
-        if (!arr) return;
+        const arr = r.buf;
         for (let i = 0; i < r.sats; i++) {
           const th = (i / r.sats) * Math.PI * 2 + (reduced ? 0 : time * r.speed);
           arr[i * 3]     = Math.cos(th) * r.radius;

@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { BG, GOLD as AMBER, ICE } from "./theme.js";
+import { fetchJSON } from "./geo.js";
+export { fetchJSON };
 
 /*
  * Kuala Lumpur, from the 7YMERA skyline repo:
@@ -49,32 +51,7 @@ const b64 = (str, Type) => {
   return new Type(u.buffer);
 };
 
-export async function fetchJSON(url, onBytes) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: ${res.status}`);
-  if (!res.body) {
-    const j = await res.json();
-    onBytes(Infinity);
-    return j;
-  }
-  const reader = res.body.getReader();
-  const chunks = [];
-  let n = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    n += value.length;
-    onBytes(n);
-  }
-  const all = new Uint8Array(n);
-  let o = 0;
-  for (const c of chunks) {
-    all.set(c, o);
-    o += c.length;
-  }
-  return JSON.parse(new TextDecoder().decode(all));
-}
+
 
 /** Drop the buildings standing on the given circles (port of the skyline repo's clearPlots). */
 function clearPlots(pos, ix, circ) {

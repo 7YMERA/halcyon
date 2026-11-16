@@ -7,9 +7,7 @@ mountUI();
 import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-// import { createScene } from "./scene.js";   // Three.js scene (kept for lab page)
 import { createPCScene } from "./playcanvas/PCScene.js";
-import { LANDMARK_KEYS, SECTIONS } from "./city.js";
 gsap.registerPlugin(ScrollTrigger);
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -26,7 +24,7 @@ const probe  = $("#probe");
 const setSeam = gsap.quickSetter(seam, "scaleX");
 
 /* ------------------------------------------------------------------ */
-/* Three.js scene                                                       */
+/* PlayCanvas scene                                                     */
 /* ------------------------------------------------------------------ */
 let stage;
 try {
@@ -34,13 +32,13 @@ try {
 } catch (err) {
   console.warn("WebGL unavailable.", err);
   stage = {
-    state: { progress: 0, velocity: 0, intro: 1, fade: 0, altitude: 2387, lat: 3.139, lon: 101.687, anat: 0, landmark: 0, swap: 1, band: 0, mouse: { set() {} } },
-    update() {}, resize() {}, loadAssets: async () => {}, buildingAvailable: () => false,
+    state: { progress: 0, velocity: 0, intro: 1, altitude: 2387, lat: 3.139, lon: 101.687, hover: null, mouse: { set() {} } },
+    update() {}, resize() {}, loadAssets: async () => {}, destroy() {},
   };
 }
 
 if (new URLSearchParams(location.search).has("debug"))
-  Object.assign(window, { __stage: stage, __gsap: gsap, __sections: SECTIONS });
+  Object.assign(window, { __stage: stage, __gsap: gsap });
 
 /* ------------------------------------------------------------------ */
 /* Text effects                                                         */
@@ -175,15 +173,12 @@ function setupMagnet(el, { strength = 2.5, padding = 90 } = {}) {
 /* Scroll geometry                                                      */
 /* ------------------------------------------------------------------ */
 let centers = [0, 0.25, 0.5, 0.75, 1];
-let maxScroll = 1, descentMax = 1, anatStart = 1, anatLen = 1;
+let maxScroll = 1, descentMax = 1;
 
 function measure() {
   maxScroll  = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   descentMax = Math.max(1, $(".chapter--end").offsetTop);
-  anatStart  = descentMax + 0.5 * window.innerHeight;
-  anatLen    = Math.max(1, maxScroll - anatStart);
-  const flight = $$(".chapter").filter((s) => !s.classList.contains("chapter--anatomy"));
-  centers = flight.map((sec, i, all) => {
+  centers = $$(".chapter").map((sec, i, all) => {
     if (i === 0) return 0;
     if (i === all.length - 1) return 1;
     const mid = sec.offsetTop + sec.offsetHeight / 2 - window.innerHeight / 2;
@@ -229,7 +224,6 @@ gsap.ticker.add((time, deltaMs) => {
   else smoothY = scrollNow;
 
   const raw  = Math.min(1, Math.max(0, smoothY / descentMax));
-  const anat = Math.min(1, Math.max(0, (smoothY - anatStart) / anatLen));
   const progress = reduced
     ? centers.reduce((best, c) => (Math.abs(c - raw) < Math.abs(best - raw) ? c : best), centers[0])
     : raw;
@@ -238,63 +232,14 @@ gsap.ticker.add((time, deltaMs) => {
   prevY = smoothY;
 
   stage.state.progress = progress;
-  stage.state.anat     = anat;
   stage.state.velocity = velocity;
 
   hudBar.style.transform = `scaleX(${Math.min(1, smoothY / maxScroll).toFixed(4)})`;
   showAltitude(stage.state.altitude);
   showCoords(stage.state.lat, stage.state.lon);
-  updateAnatomyUI(anat);
   updateSound(progress, velocity);
   stage.update(time, dt);
 });
-
-/* ------------------------------------------------------------------ */
-/* Anatomy UI — React owns the DOM; bridge calls drive state           */
-/* ------------------------------------------------------------------ */
-let shownLandmark = -1, shownBand = -1, inAnat = false;
-
-function pick(i) {
-  if (!stage.buildingAvailable(i) || i === stage.state.landmark) return;
-  bridge.actions.setActiveLandmark?.(i);
-  gsap.timeline({ overwrite: true })
-    .to(stage.state, { swap: 0, duration: reduced ? 0.01 : 0.45, ease: "power2.in" })
-    .add(() => (stage.state.landmark = i))
-    .to(stage.state, { swap: 1, duration: reduced ? 0.01 : 1.6, ease: "power2.out" });
-}
-bridge.actions.pickLandmark = pick;
-
-function buildPicks() {
-  bridge.actions.setPicks?.(
-    LANDMARK_KEYS.map((k, i) => ({ key: k, title: SECTIONS[k].title, available: stage.buildingAvailable(i) }))
-  );
-  if (![0, 1, 2, 3].some((i) => stage.buildingAvailable(i))) {
-    $(".chapter--anatomy").style.display = "none";
-    measure();
-  }
-}
-
-function updateAnatomyUI(a) {
-  const on = a > 0.04;
-  if (on !== inAnat) {
-    inAnat = on;
-    document.body.classList.toggle("in-anatomy", on);
-  }
-  if (!on) return;
-  const L   = stage.state.landmark;
-  const sec = SECTIONS[LANDMARK_KEYS[L]];
-  if (L !== shownLandmark) {
-    shownLandmark = L;
-    shownBand = -1;
-    bridge.actions.setAnatomySections?.(sec.names);
-  }
-  const b = stage.state.band;
-  if (b !== shownBand) {
-    shownBand = b;
-    bridge.actions.setActiveBand?.(b);
-    bridge.actions.setAnatomyLive?.(`${sec.title}: ${sec.names[b]}`);
-  }
-}
 
 /* ------------------------------------------------------------------ */
 /* Resize                                                               */
@@ -352,7 +297,6 @@ if (!reduced) {
     ScrollTrigger.create({
       trigger: el, start: "top 82%",
       onEnter: () => {
-        let idx = 0;
         gsap.to(inner, { yPercent: 0, duration: 1.1, ease: waveEase,
           stagger: { each: 0.07 }, overwrite: true });
       },
@@ -382,7 +326,6 @@ $$(".chapter").forEach((sec) => {
 
 const toTop = (dur) => lenis ? lenis.scrollTo(0, { duration: dur }) : window.scrollTo({ top: 0 });
 bridge.actions.scrollToTop = () => toTop(2.8);
-bridge.actions.scrollToTop; // already set
 $("#again").addEventListener("click", () => toTop(3.6));
 
 /* ------------------------------------------------------------------ */
@@ -409,7 +352,7 @@ let real = 0;
 stage
   .loadAssets(`${import.meta.env.BASE_URL}models/`, (p) => (real = p))
   .catch((err) => console.warn("Assets failed:", err))
-  .finally(() => { real = 1; buildPicks(); });
+  .finally(() => { real = 1; });
 
 function tickLoader() {
   const shown = Math.min(real, pace.v);
@@ -459,7 +402,6 @@ let audio = null, soundOn = false;
 
 const SCAN_FREQS   = [110,130.81,146.83,164.81,196,220,261.63,311.13,349.23,392,440,523.25,622.25,698.46,880];
 const DECODE_FREQS = [220,261.63,311.13,349.23,392,440,523.25,587.33,659.26,784,880];
-const WORD_FREQS   = [261.63,329.63,392,440,523.25,587.33,659.26];
 
 function buildAudio() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -533,12 +475,4 @@ function playLockTone(progress) {
 }
 function playDecodeComplete() {
   [523.25, 659.26, 783.99].forEach((f, i) => tone(f, 0.07 - i * 0.015, 0.45, "sine", i * 0.018));
-}
-function playWordTone(index) {
-  const freq = WORD_FREQS[index % WORD_FREQS.length];
-  tone(freq, 0.10, 0.14, "sine"); tone(freq * 1.502, 0.028, 0.10, "sine");
-}
-function playClick(vol = 0.22) {
-  tone(880 + Math.random() * 440, vol * 0.55, 0.055, "sine");
-  tone(1760 + Math.random() * 440, vol * 0.18, 0.035, "sine");
 }

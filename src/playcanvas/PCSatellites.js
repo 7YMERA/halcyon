@@ -1,10 +1,9 @@
 import * as pc from 'playcanvas';
-import { CITIES, latLonToVec3 } from '../earth.js';
-import { CYAN, GOLD } from '../theme.js';
+import { CYAN, GOLD } from '../palette.js';
 
 /*
  * Three NASA satellite GLB models + pulsing beams to cities.
- * Adapted from satellites.js.
+ * Adapted from satellites.js. On phones (`lite`) the heavy GPM model is skipped and AIM is the hero.
  */
 
 const FILES = {
@@ -52,29 +51,39 @@ const beamFrag = /* glsl */ `
   }
 `;
 
-function colorToArr(c) { return [c.r, c.g, c.b]; }
+/** World-space bounds of every mesh under `entity` (null when it has none). */
+function boundsOf(entity) {
+  const box = new pc.BoundingBox();
+  let any = false;
+  for (const r of entity.findComponents('render')) {
+    for (const mi of r.meshInstances) {
+      if (any) box.add(mi.aabb);
+      else { box.copy(mi.aabb); any = true; }
+    }
+  }
+  return any ? box : null;
+}
 
-export function createSatellites(app, { R, reduced, viewPoint, groundPoint }) {
+function smoothstep(x, e0, e1) {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+
+export function createSatellites(app, { reduced, lite = false, viewPoint, groundPoint }) {
   const device = app.graphicsDevice;
   const worldLayer = app.scene.layers.getLayerById(pc.LAYERID_WORLD);
+  const portrait = window.innerWidth < window.innerHeight;
 
   const sats = [];
-  let beamsMesh = null;
-  let beamsMI   = null;
-  let beamMat   = null;
-  let beamsNode = null;
+  let beamsMesh = null, beamsMI = null, beamMat = null, positions = null;
 
-  // sun light that moves with the satellite group
+  // The sun. A directional light shines along its own -Y, so aim that axis at the planet.
   const sun = new pc.Entity('sat-sun');
-  sun.addComponent('light', {
-    type: 'directional',
-    color: new pc.Color(1, 1, 1),
-    intensity: 1.05,
-  });
+  sun.addComponent('light', { type: 'directional', color: new pc.Color(1, 0.97, 0.9), intensity: 1.15 });
   app.root.addChild(sun);
+  app.scene.ambientLight = new pc.Color(0.22, 0.26, 0.38);
 
   async function load(base, onBytes) {
-    // Configure Draco decoder
     const dracoBase = base.replace(/models\/$/, '');
     pc.WasmModule.setConfig('DracoDecoderModule', {
       glueUrl:       `${dracoBase}draco/draco_wasm_wrapper.js`,
@@ -82,187 +91,147 @@ export function createSatellites(app, { R, reduced, viewPoint, groundPoint }) {
       jsFallbackUrl: `${dracoBase}draco/draco_decoder.js`,
     });
 
-    const lite = !FILES.gpm;
     const keys = lite ? ['trmm', 'aim'] : ['gpm', 'trmm', 'aim'];
-    const got  = {};
+    const heroKey = lite ? 'aim' : 'gpm';
+    const got = {};
+    const sum = () => Object.values(got).reduce((a, b) => a + b, 0);
 
     const loaded = await Promise.allSettled(keys.map((key) => new Promise((resolve, reject) => {
-      const cfg   = FILES[key];
+      const cfg = FILES[key];
       const asset = new pc.Asset(key, 'container', { url: `${base}${cfg.url}` });
       app.assets.add(asset);
-
-      asset.on('progress', (bytes) => {
-        got[key] = Math.min(bytes || 0, cfg.bytes);
-        onBytes(Object.values(got).reduce((a, b) => a + b, 0));
-      });
-
+      asset.on('progress', (bytes) => { got[key] = Math.min(bytes || 0, cfg.bytes); onBytes(sum()); });
       asset.on('load', () => resolve([key, asset]));
-      asset.on('error', reject);
-
+      asset.on('error', (err) => reject(new Error(`${key}: ${err}`)));
       app.assets.load(asset);
     })));
 
     for (const r of loaded) {
-      if (r.status === 'rejected') {
-        console.warn('Satellite failed to load.', r.reason);
-        continue;
-      }
+      if (r.status === 'rejected') { console.warn('Satellite failed to load.', r.reason); continue; }
       const [key, asset] = r.value;
-      const cfg  = FILES[key];
-      const isHero = key === 'gpm';
+      const cfg = FILES[key];
+      const model = asset.resource?.instantiateRenderEntity();
+      if (!model) continue;
 
-      if (!asset.resource) continue;
+      // Measure at scale 1, then scale so the longest side is cfg.size and recentre on the box,
+      // so the holder (which moves and spins) turns about the satellite's middle.
+      app.root.addChild(model);
+      model.syncHierarchy();
+      const box = boundsOf(model);
+      app.root.removeChild(model);
+      if (!box) continue;
+      const he = box.halfExtents;
+      // The GLB root may carry its own unit-conversion scale, so scale relative to what it has.
+      const k = cfg.size / (2 * Math.max(he.x, he.y, he.z, 1e-6));
+      const cur = model.getLocalScale();
+      model.setLocalScale(cur.x * k, cur.y * k, cur.z * k);
+      model.setLocalPosition(-box.center.x * k, -box.center.y * k, -box.center.z * k);
 
-      const e = asset.resource.instantiateRenderEntity();
-      if (!e) continue;
+      const holder = new pc.Entity(`sat-${key}`);
+      holder.addChild(model);
+      app.root.addChild(holder);
 
-      // Normalize size
-      const box = new pc.BoundingBox();
-      e.getLocalBounds?.(box) ?? e.children.forEach((c) => {
-        if (c.render) {
-          c.render.meshInstances.forEach((mi) => box.add(mi.aabb));
-        }
-      });
-      const sizeVec = box.halfExtents;
-      const maxDim  = Math.max(sizeVec.x * 2, sizeVec.y * 2, sizeVec.z * 2) || 1;
-      const s = cfg.size / maxDim;
-      e.setLocalScale(s, s, s);
-
-      app.root.addChild(e);
-
-      const satData = {
-        key, entity: e, hero: isHero,
-        gold: cfg.gold, city: cfg.city,
-        spin: 0.08 + Math.random() * 0.06,
-        ground: null,
-      };
-
-      if (isHero) {
-        satData.heroOffset = [8, 2, 66];
-      } else {
+      const hero = key === heroKey;
+      const sat = { key, holder, hero, gold: cfg.gold, spin: 0.08 + Math.random() * 0.06, fixed: null, ground: groundPoint(cfg.city) };
+      if (!hero) {
         const side = key === 'trmm' ? 1 : -1;
-        const p    = key === 'trmm' ? 0.2 : 0.34;
-        satData.fixedP    = p;
-        satData.fixedPos  = viewPoint(p, 18 * side, 3, 150);
+        sat.fixed = viewPoint(key === 'trmm' ? 0.2 : 0.34, 18 * side, 3, 150);
       }
-
-      // Resolve the city target as a THREE.Vector3 → pc.Vec3
-      const gp = groundPoint(cfg.city);
-      satData.ground = new pc.Vec3(gp.x, gp.y, gp.z);
-
-      sats.push(satData);
+      sats.push(sat);
       got[key] = cfg.bytes;
-      onBytes(Object.values(got).reduce((a, b) => a + b, 0));
+      onBytes(sum());
     }
 
-    // Build beam geometry for all loaded satellites
-    if (sats.length) {
-      const n = sats.length;
-      const posArr  = new Float32Array(n * SEG * 2 * 3);
-      const tArr    = new Float32Array(n * SEG * 2);
-      const seedArr = new Float32Array(n * SEG * 2);
-      const goldArr = new Float32Array(n * SEG * 2);
-
-      sats.forEach((s, i) => {
-        for (let j = 0; j < SEG; j++) {
-          const o  = (i * SEG + j) * 2;
-          tArr[o]       = j / SEG;
-          tArr[o + 1]   = (j + 1) / SEG;
-          seedArr[o] = seedArr[o + 1] = i * 0.31;
-          goldArr[o] = goldArr[o + 1] = s.gold ? 1 : 0;
-        }
-      });
-
-      beamsMesh = new pc.Mesh(device);
-      beamsMesh.setPositions(posArr, 3);
-      beamsMesh.setVertexStream(pc.SEMANTIC_TEXCOORD0, tArr,    1);
-      beamsMesh.setVertexStream(pc.SEMANTIC_TEXCOORD1, seedArr, 1);
-      beamsMesh.setVertexStream(pc.SEMANTIC_TEXCOORD2, goldArr, 1);
-      beamsMesh.update(pc.PRIMITIVE_LINES);
-
-      beamMat = new pc.ShaderMaterial({
-        uniqueName: 'halcyon-beam',
-        attributes: {
-          aPosition: pc.SEMANTIC_POSITION,
-          aT:        pc.SEMANTIC_TEXCOORD0,
-          aSeed:     pc.SEMANTIC_TEXCOORD1,
-          aGold:     pc.SEMANTIC_TEXCOORD2,
-        },
-        vertexGLSL: beamVert,
-        fragmentGLSL: beamFrag,
-      });
-      beamMat.cull = pc.CULLFACE_NONE;
-      beamMat.depthWrite = false;
-      beamMat.blendType = pc.BLEND_ADDITIVE;
-      beamMat.setParameter('uTime',  0.0);
-      beamMat.setParameter('uVis',   1.0);
-      beamMat.setParameter('uCyan',  colorToArr(CYAN));
-      beamMat.setParameter('uGold',  colorToArr(GOLD));
-      beamMat.update();
-
-      beamsNode = new pc.Entity('beams-node');
-      beamsMI   = new pc.MeshInstance(beamsMesh, beamMat, beamsNode);
-      beamsMI.cull = false;
-      worldLayer.addMeshInstances([beamsMI]);
-    }
-
-    onBytes(satBytes(false));
+    if (sats.length) buildBeams();
+    onBytes(satBytes(lite));
   }
 
-  const _tmp = new pc.Vec3();
-
-  function update(time, dt, p, sunDir) {
-    sun.setPosition(sunDir.x * 1000, sunDir.y * 1000, sunDir.z * 1000);
-    if (beamMat) beamMat.setParameter('uTime', time);
-
-    const vis = 1 - smoothstep(p, 0.3, 0.55);
-    if (beamsMI) beamsMI.visible = vis > 0.01;
-    if (beamMat) beamMat.setParameter('uVis', vis);
-
-    sats.forEach((s) => {
-      if (s.hero) {
-        const pt = viewPoint(Math.min(p, HERO_RELEASE), 0, 2, 66); // simplified hero offset
-        s.entity.setPosition(pt.x, pt.y, pt.z);
-      } else {
-        const fp = s.fixedPos;
-        if (fp) s.entity.setPosition(fp.x, fp.y, fp.z);
-      }
-      if (!reduced) {
-        const rot = s.entity.getLocalRotation().clone();
-        const dQ  = new pc.Quat().setFromAxisAngle(new pc.Vec3(0, 1, 0), s.spin * dt * 180 / Math.PI);
-        rot.mul(dQ);
-        s.entity.setLocalRotation(rot);
+  function buildBeams() {
+    const n = sats.length;
+    const vcount = n * SEG * 2;
+    positions = new Float32Array(vcount * 3);
+    const t = new Float32Array(vcount), seed = new Float32Array(vcount), gold = new Float32Array(vcount);
+    sats.forEach((s, i) => {
+      for (let j = 0; j < SEG; j++) {
+        const o = (i * SEG + j) * 2;
+        t[o] = j / SEG; t[o + 1] = (j + 1) / SEG;
+        seed[o] = seed[o + 1] = i * 0.31;
+        gold[o] = gold[o + 1] = s.gold ? 1 : 0;
       }
     });
 
-    if (beamsMesh && sats.length) {
-      const positions = new Float32Array(sats.length * SEG * 2 * 3);
-      sats.forEach((s, i) => {
-        const sp = s.entity.getPosition();
-        const gp = s.ground;
-        for (let j = 0; j < SEG; j++) {
-          const t0 = j / SEG;
-          const t1 = (j + 1) / SEG;
-          const o  = (i * SEG + j) * 6;
-          _tmp.lerp(sp, gp, t0);
-          positions[o]     = _tmp.x;
-          positions[o + 1] = _tmp.y;
-          positions[o + 2] = _tmp.z;
-          _tmp.lerp(sp, gp, t1);
-          positions[o + 3] = _tmp.x;
-          positions[o + 4] = _tmp.y;
-          positions[o + 5] = _tmp.z;
-        }
-      });
-      beamsMesh.setPositions(positions, 3);
-      beamsMesh.update(pc.PRIMITIVE_LINES);
+    beamsMesh = new pc.Mesh(device);
+    beamsMesh.setPositions(positions, 3);
+    beamsMesh.setVertexStream(pc.SEMANTIC_TEXCOORD0, t, 1);
+    beamsMesh.setVertexStream(pc.SEMANTIC_TEXCOORD1, seed, 1);
+    beamsMesh.setVertexStream(pc.SEMANTIC_TEXCOORD2, gold, 1);
+    beamsMesh.update(pc.PRIMITIVE_LINES);
+
+    beamMat = new pc.ShaderMaterial({
+      uniqueName: 'halcyon-beam',
+      attributes: { aPosition: pc.SEMANTIC_POSITION, aT: pc.SEMANTIC_TEXCOORD0, aSeed: pc.SEMANTIC_TEXCOORD1, aGold: pc.SEMANTIC_TEXCOORD2 },
+      vertexGLSL: beamVert,
+      fragmentGLSL: beamFrag,
+    });
+    beamMat.cull = pc.CULLFACE_NONE;
+    beamMat.depthWrite = false;
+    beamMat.blendType = pc.BLEND_ADDITIVE;
+    beamMat.setParameter('uTime', 0);
+    beamMat.setParameter('uVis', 1);
+    beamMat.setParameter('uCyan', CYAN);
+    beamMat.setParameter('uGold', GOLD);
+    beamMat.update();
+
+    const node = new pc.GraphNode('beams');
+    beamsMI = new pc.MeshInstance(beamsMesh, beamMat, node);
+    beamsMI.cull = false;
+    worldLayer.addMeshInstances([beamsMI]);
+  }
+
+  const _a = new pc.Vec3(), _b = new pc.Vec3();
+  const _spin = new pc.Quat();
+  const Y = new pc.Vec3(0, 1, 0);
+
+  function update(time, dt, p, sunDir) {
+    sun.setPosition(sunDir.x * 1000, sunDir.y * 1000, sunDir.z * 1000);
+    sun.lookAt(pc.Vec3.ZERO);
+    sun.rotateLocal(90, 0, 0);
+
+    if (!beamMat) return; // nothing loaded yet
+    const vis = 1 - smoothstep(p, 0.3, 0.55);
+    const show = vis > 0.01;
+    for (const s of sats) s.holder.enabled = show;
+    if (beamsMI) beamsMI.visible = show;
+    if (!show) return;
+    beamMat.setParameter('uTime', time);
+    beamMat.setParameter('uVis', vis);
+
+    for (const s of sats) {
+      if (s.hero) {
+        viewPoint(Math.min(p, HERO_RELEASE), portrait ? 0 : 8, 2, 66, _a);
+        s.holder.setPosition(_a);
+      } else {
+        s.holder.setPosition(s.fixed);
+      }
+      if (!reduced) {
+        _spin.setFromAxisAngle(Y, s.spin * dt * 57.29578);
+        s.holder.setLocalRotation(s.holder.getLocalRotation().mul(_spin));
+      }
     }
+
+    sats.forEach((s, i) => {
+      const sp = s.holder.getPosition();
+      for (let j = 0; j < SEG; j++) {
+        const o = (i * SEG + j) * 6;
+        _b.lerp(sp, s.ground, j / SEG);
+        positions[o] = _b.x; positions[o + 1] = _b.y; positions[o + 2] = _b.z;
+        _b.lerp(sp, s.ground, (j + 1) / SEG);
+        positions[o + 3] = _b.x; positions[o + 4] = _b.y; positions[o + 5] = _b.z;
+      }
+    });
+    beamsMesh.setPositions(positions, 3);
+    beamsMesh.update(pc.PRIMITIVE_LINES);
   }
 
   return { load, update };
-}
-
-function smoothstep(x, edge0, edge1) {
-  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
 }

@@ -1,13 +1,12 @@
 import Curtain  from "./Curtain.jsx";
 import Hud      from "./Hud.jsx";
 import Probe    from "./Probe.jsx";
-import Anatomy  from "./Anatomy.jsx";
 import Cursor   from "./Cursor.jsx";
 
 /*
- * React root — fixed UI overlays on top of the Three.js canvas (#stage).
+ * React root — fixed UI overlays on top of the PlayCanvas canvas (#stage).
  * The canvas is in index.html; React does not own it.
- * Stacking: canvas (z:0) → grid/frame (z:1/9) → curtain (z:50) → probe (z:20) → hud (z:10) → anatomy (z:11) → cursor (z:199)
+ * Stacking: canvas (z:0) → grid/frame (z:1/9) → curtain (z:50) → probe (z:20) → hud (z:10) → cursor (z:199)
  */
 export default function App() {
   return (
@@ -18,7 +17,6 @@ export default function App() {
       <Curtain />
       <Probe />
       <Hud />
-      <Anatomy />
     </>
   );
 }

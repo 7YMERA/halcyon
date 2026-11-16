@@ -1,6 +1,6 @@
 import * as pc from 'playcanvas';
-import { noiseGLSL } from '../earth.js';
-import { GOLD as themeGold, CYAN as themeCyan, ICE as themeIce } from '../theme.js';
+import { noiseGLSL, DETAIL } from '../geo.js';
+import { GOLD, CYAN, ICE } from '../palette.js';
 
 /*
  * Planet, cloud layer and atmosphere halo — adapted from the Three.js earth.js shaders.
@@ -11,7 +11,6 @@ import { GOLD as themeGold, CYAN as themeCyan, ICE as themeIce } from '../theme.
  *   • gl_FragColor / texture2D still work (PlayCanvas macros: #define gl_FragColor pcFragColor0 / #define texture2D texture)
  */
 
-const DETAIL = { lon0: 94, lon1: 120, lat0: -6, lat1: 10 };
 
 /* ---- Shared vertex shader ---------------------------------------- */
 const sharedVert = /* glsl */ `
@@ -102,7 +101,9 @@ const planetFrag = /* glsl */ `
     vec2 cell = floor(deg * 9.);
     float hh = h12(cell);
     float near = 1. - smoothstep(700., 2200., dist);
-    float spark = step(1. - (.015 + .10 * pop), hh) * (.5 + hh) * near * land;
+    vec2 cf = fract(deg * 9.) - .5;
+    float dotm = exp(-dot(cf, cf) * 26.); // round soft lights, not square cells
+    float spark = step(1. - (.015 + .10 * pop), hh) * (.5 + hh) * near * land * dotm;
     float glow = pop * .12 * land * (1. - near * .6);
     float cityL = textureGrad(uLights, muv, gx, gy).r * 3.;
     float lit = (spark + glow + cityL * (.4 + .6 * land)) * (1. - smoothstep(-.04, .08, ndl));
@@ -210,13 +211,25 @@ const haloFrag = /* glsl */ `
 
 /* ------------------------------------------------------------------ */
 
-function colorToArray(c) {
-  return [c.r, c.g, c.b];
+/** A mipmapped, anisotropic pc.Texture from a mask canvas (the planet shader supplies its own gradients). */
+function maskTexture(device, canvas, repeatU) {
+  const t = new pc.Texture(device, {
+    width: canvas.width,
+    height: canvas.height,
+    format: pc.PIXELFORMAT_RGBA8,
+    mipmaps: true,
+    minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR,
+    magFilter: pc.FILTER_LINEAR,
+    anisotropy: 8,
+    addressU: repeatU ? pc.ADDRESS_REPEAT : pc.ADDRESS_CLAMP_TO_EDGE,
+    addressV: pc.ADDRESS_CLAMP_TO_EDGE,
+  });
+  t.setSource(canvas);
+  return t;
 }
 
-export function createEarth(app, { R, sunDir, reduced, masks }) {
+export function createEarth(app, { R, sunDir, canvases }) {
   const device = app.graphicsDevice;
-  const worldLayer = app.scene.layers.getLayerById(pc.LAYERID_WORLD);
 
   /* ---- Helper: create sphere entity with custom ShaderMaterial ---- */
   function makeSphere(radius, mat, drawOrder = 0) {
@@ -233,9 +246,7 @@ export function createEarth(app, { R, sunDir, reduced, masks }) {
   }
 
   /* ---- Convert Three.js Color to pc texture-compatible array ------- */
-  const goldArr = colorToArray(themeGold);
-  const cyanArr = colorToArray(themeCyan);
-  const iceArr  = colorToArray(themeIce);
+  const goldArr = GOLD, cyanArr = CYAN, iceArr = ICE;
   const sunArr  = [sunDir.x, sunDir.y, sunDir.z];
 
   /* ---- Planet ------------------------------------------------------ */
@@ -249,11 +260,14 @@ export function createEarth(app, { R, sunDir, reduced, masks }) {
   planetMat.depthWrite = true;
   planetMat.blendType = pc.BLEND_NONE;
 
-  if (masks) {
-    planetMat.setParameter('uMask',   masks.world);
-    planetMat.setParameter('uDetail', masks.detail);
-    planetMat.setParameter('uLights', masks.lights);
-  }
+  const textures = [
+    maskTexture(device, canvases.world,  true),
+    maskTexture(device, canvases.detail, false),
+    maskTexture(device, canvases.lights, true),
+  ];
+  planetMat.setParameter('uMask',   textures[0]);
+  planetMat.setParameter('uDetail', textures[1]);
+  planetMat.setParameter('uLights', textures[2]);
   planetMat.setParameter('uSun',    sunArr);
   planetMat.setParameter('uGold',   goldArr);
   planetMat.setParameter('uCyan',   cyanArr);
@@ -308,12 +322,17 @@ export function createEarth(app, { R, sunDir, reduced, masks }) {
   group.addChild(clouds);
   group.addChild(halo);
 
+  const cp = new Float32Array(3), su = new Float32Array(3);
+
   return {
     group,
+    destroy() {
+      textures.forEach((t) => t.destroy());
+    },
     update(time, camPos) {
-      const r = Math.sqrt(camPos.x*camPos.x + camPos.y*camPos.y + camPos.z*camPos.z);
-      const cp = [camPos.x, camPos.y, camPos.z];
-      const su = [sunDir.x, sunDir.y, sunDir.z];
+      const r = camPos.length();
+      cp[0] = camPos.x; cp[1] = camPos.y; cp[2] = camPos.z;
+      su[0] = sunDir.x; su[1] = sunDir.y; su[2] = sunDir.z;
 
       planetMat.setParameter('uCamPos', cp);
       planetMat.setParameter('uSun',    su);
