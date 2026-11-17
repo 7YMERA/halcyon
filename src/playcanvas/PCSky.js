@@ -1,6 +1,6 @@
 import * as pc from 'playcanvas';
-import { noiseGLSL } from '../earth.js';
-import { BG, GOLD, ICE, CRIMSON, COBALT } from '../theme.js';
+import { noiseGLSL } from '../geo.js';
+import { BG, GOLD, ICE, CRIMSON, COBALT } from '../palette.js';
 
 /*
  * Sky: a large starfield (Points) + a nebula sphere (back-side rendered).
@@ -71,7 +71,6 @@ const nebulaFrag = /* glsl */ `
   }
 `;
 
-function colorToArr(c) { return [c.r, c.g, c.b]; }
 
 export function createSky(app, { reduced, small }) {
   const device = app.graphicsDevice;
@@ -88,9 +87,9 @@ export function createSky(app, { reduced, small }) {
   nebMat.cull = pc.CULLFACE_FRONT; // render inside (THREE.BackSide)
   nebMat.depthWrite = false;
   nebMat.blendType = pc.BLEND_NONE;
-  nebMat.setParameter('uBg',      colorToArr(BG));
-  nebMat.setParameter('uCobalt',  colorToArr(COBALT));
-  nebMat.setParameter('uCrimson', colorToArr(CRIMSON));
+  nebMat.setParameter('uBg',      BG);
+  nebMat.setParameter('uCobalt',  COBALT);
+  nebMat.setParameter('uCrimson', CRIMSON);
   nebMat.update();
 
   const nebulaE = new pc.Entity('nebula');
@@ -150,8 +149,8 @@ export function createSky(app, { reduced, small }) {
   starMat.setParameter('uTime',   0.0);
   starMat.setParameter('uDpr',    dpr);
   starMat.setParameter('uMotion', reduced ? 0.0 : 1.0);
-  starMat.setParameter('uIce',    colorToArr(ICE));
-  starMat.setParameter('uGold',   colorToArr(GOLD));
+  starMat.setParameter('uIce',    ICE);
+  starMat.setParameter('uGold',   GOLD);
   starMat.update();
 
   const dummyNode = new pc.Entity('star-node');

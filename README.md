@@ -6,7 +6,7 @@ Live: https://halcyon-xmr.vercel.app/ (the particle lab is at `/lab.html`)
 
 Picking this project up? Read [HANDOFF.md](HANDOFF.md) first: the owner's preferences, current state, open issues and the traps to avoid.
 
-Real-time WebGL with Three.js, GSAP and Lenis. It respects `prefers-reduced-motion` and falls back to a plain page if WebGL is unavailable. It is a showcase, so there is almost no text on purpose.
+Real-time WebGL with PlayCanvas (main page) and Three.js (the lab), React, GSAP and Lenis. It respects `prefers-reduced-motion` and falls back to a plain page if WebGL is unavailable. It is a showcase, so there is almost no text on purpose.
 
 ```bash
 npm install
@@ -51,25 +51,21 @@ These shaped the ideas. Unless stated otherwise, **no code was copied from any o
 
 ## The journey
 
-1. **Curtain.** The models stream in while a seam fills outward from the middle (no numbers). Press "Begin descent" and the curtain splits along the seam. Sound starts with that click and can be muted from the corner.
-2. **Orbit.** A NASA satellite ringed by "+" markers in front of the day-lit planet. Malaysia is traced in gold; the world's cities are joined by pulsing arcs. Point at a city to inspect it.
-3. **Descent.** Two more satellites fly past. The sun sets over Malaysia, the cities light up, and the camera dives through the cloud while a swirl of particles pulls itself into the skyline.
-4. **Kuala Lumpur.** The four landmarks and the district, lit window by window from the portfolio's own photograph.
-5. **Anatomy.** Keep scrolling. The city sinks into the dark and the camera orbits one landmark while its eight sections come free one at a time, bottom to top, then climbs through them. Four buttons switch between the Petronas Towers, Menara KL, Merdeka 118 and The Exchange 106.
+1. **Curtain.** The assets stream in while a seam fills outward from the middle (no numbers). Press "Begin descent" and the curtain splits along the seam. Sound starts with that click and can be muted from the corner.
+2. **Orbit.** A NASA satellite in front of the planet's limb. Malaysia is traced in gold; the world's cities are joined by pulsing arcs. Point at a city to inspect it.
+3. **Descent.** Two more satellites fly past. The sun sets over Malaysia, the cities light up, and the camera dives through the cloud.
+4. **Kuala Lumpur.** The gaze settles on a gold signal rippling over the city.
+
+The KL skyline and the exploded-view "anatomy" from earlier versions are not on the main page right now; the skyline models still power the lab.
 
 ## How it works
 
-- `src/earth.js`: country outlines rasterised into masks; planet, cloud and atmosphere shaders; procedural night lights plus real city positions.
-- `src/network.js`: great-circle arcs with pulses, orbital rings, satellites as points.
-- `src/satellites.js`: the three NASA models (Draco-compressed GLB), the hero constellation, fly-bys and signal beams.
-- `src/city.js`: streams and decodes the skyline; cuts each landmark into eight sections; one shader for towers and district (including the exploded view).
-- `src/assembly.js`: the particles that pull together into the skyline.
-- `src/space.js`: a nebula baked once into a texture, and a star field.
-- `src/post.js`: a pass before the bloom that stops stray bright or invalid pixels from turning into flicker.
-- `src/scene.js`: the descent path, camera, sun, cloud pass, post-processing, the city probe and the anatomy camera.
-- `src/main.js`: curtain, scroll mapping, text, HUD, anatomy UI, sound. `src/lab.js`: the particle lab.
+- `src/geo.js`, `src/palette.js`: engine-neutral data (cities, noise GLSL, country masks, colours).
+- `src/playcanvas/PCScene.js`: the descent path, camera, city hover, asset loading. `PCEarth.js` planet, clouds, atmosphere; `PCSky.js` stars and nebula; `PCNetwork.js` arcs and rings; `PCSatellites.js` the NASA models and beams; `PCBeacon.js` the KL signal.
+- `src/ui/`: React overlay (curtain, HUD, probe, cursor, aurora). `src/main.js`: scroll, text, sound.
+- `src/lab.js` with `city.js`, `earth.js`, `post.js`: the Three.js particle lab.
 
-URL switches: `?debug` exposes `window.__stage` (and `window.__lab`) for parking the camera or jumping forms. `?lite` forces the lighter path used on phones. `?noadapt` turns off the automatic resolution drop.
+URL switch: `?debug` exposes `window.__stage` (and `window.__lab` on the lab page).
 
 ## How it was made
 
@@ -82,4 +78,4 @@ Built in conversation with Claude. Work was split by model: the building and edi
 - `public/models/countries-50m.json`: [Natural Earth](https://www.naturalearthdata.com/) country outlines (public domain), as packaged by `world-atlas`.
 - `public/draco/`: the Draco decoder from the Three.js examples (Apache-2.0).
 - Fonts: [Inter Tight](https://github.com/rsms/inter) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/), via Fontsource (SIL OFL).
-- Libraries: [Three.js](https://threejs.org/), [GSAP](https://gsap.com/), [Lenis](https://lenis.darkroom.engineering/), [Vite](https://vite.dev/), [topojson-client](https://github.com/topojson/topojson-client).
+- Libraries: [PlayCanvas](https://playcanvas.com/), [React](https://react.dev/), Aurora adapted from [react-bits](https://github.com/DavidHDev/react-bits) (MIT), [Three.js](https://threejs.org/) (lab), [GSAP](https://gsap.com/), [Lenis](https://lenis.darkroom.engineering/), [Vite](https://vite.dev/), [topojson-client](https://github.com/topojson/topojson-client).
