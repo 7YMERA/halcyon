@@ -124,19 +124,7 @@ function linkProgram(gl) {
   return { program: p, u };
 }
 
-function toOklch(r, g, b) {
-  const lin = (c) => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  const [rl, gl2, bl] = [r / 255, g / 255, b / 255].map(lin);
-  const l = Math.cbrt(0.4122 * rl + 0.5363 * gl2 + 0.0514 * bl);
-  const m = Math.cbrt(0.2119 * rl + 0.6807 * gl2 + 0.1074 * bl);
-  const s = Math.cbrt(0.0883 * rl + 0.2817 * gl2 + 0.6300 * bl);
-  const L = 0.2105 * l + 0.7936 * m - 0.0041 * s;
-  const a = 1.9780 * l - 2.4286 * m + 0.4506 * s;
-  const b2 = 0.0259 * l + 0.7828 * m - 0.8087 * s;
-  return [L, Math.hypot(a, b2), Math.atan2(b2, a)];
-}
-
-// One shared 1x1 canvas and a cache: this runs for every colour stop on every frame.
+// One shared 1x1 canvas and a cache: returns normalized sRGB [r, g, b] for the GLSL ramp.
 let parseCtx = null;
 const parsed = new Map();
 function parseColor(str) {
@@ -145,7 +133,7 @@ function parseColor(str) {
   parseCtx ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   parseCtx.fillStyle = "#fff"; parseCtx.fillStyle = str; parseCtx.fillRect(0, 0, 1, 1);
   const [r, g, b] = parseCtx.getImageData(0, 0, 1, 1).data;
-  v = toOklch(r, g, b);
+  v = [r / 255, g / 255, b / 255];
   parsed.set(str, v);
   return v;
 }

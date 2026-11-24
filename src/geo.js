@@ -91,6 +91,74 @@ export const CITIES = [
 ];
 export const MALAYSIAN_CITIES = 10; // the first ten entries
 
+/* Approximate visitor location purely from their local IANA time zone (zero network requests). */
+const TZ_TABLE = {
+  "Asia/Kuala_Lumpur": [3.139, 101.687, "Kuala Lumpur"],
+  "Asia/Singapore": [1.352, 103.82, "Singapore"],
+  "Asia/Jakarta": [-6.2, 106.85, "Jakarta"],
+  "Asia/Bangkok": [13.75, 100.5, "Bangkok"],
+  "Asia/Ho_Chi_Minh": [10.8, 106.7, "Ho Chi Minh City"],
+  "Asia/Manila": [14.6, 121.0, "Manila"],
+  "Asia/Hong_Kong": [22.3, 114.2, "Hong Kong"],
+  "Asia/Shanghai": [31.2, 121.5, "Shanghai"],
+  "Asia/Taipei": [25.0, 121.5, "Taipei"],
+  "Asia/Seoul": [37.6, 127.0, "Seoul"],
+  "Asia/Tokyo": [35.7, 139.7, "Tokyo"],
+  "Asia/Kolkata": [28.6, 77.2, "Delhi"],
+  "Asia/Calcutta": [28.6, 77.2, "Delhi"],
+  "Asia/Dhaka": [23.8, 90.4, "Dhaka"],
+  "Asia/Karachi": [24.9, 67.0, "Karachi"],
+  "Asia/Dubai": [25.2, 55.3, "Dubai"],
+  "Asia/Riyadh": [24.7, 46.7, "Riyadh"],
+  "Europe/Istanbul": [41.0, 29.0, "Istanbul"],
+  "Europe/Moscow": [55.75, 37.6, "Moscow"],
+  "Europe/London": [51.5, -0.13, "London"],
+  "Europe/Dublin": [53.3, -6.3, "Dublin"],
+  "Europe/Paris": [48.9, 2.35, "Paris"],
+  "Europe/Berlin": [52.5, 13.4, "Berlin"],
+  "Europe/Madrid": [40.4, -3.7, "Madrid"],
+  "Europe/Rome": [41.9, 12.5, "Rome"],
+  "Europe/Amsterdam": [52.4, 4.9, "Amsterdam"],
+  "Europe/Stockholm": [59.3, 18.1, "Stockholm"],
+  "Africa/Cairo": [30.0, 31.2, "Cairo"],
+  "Africa/Lagos": [6.5, 3.4, "Lagos"],
+  "Africa/Nairobi": [-1.3, 36.8, "Nairobi"],
+  "Africa/Johannesburg": [-26.2, 28.0, "Johannesburg"],
+  "America/New_York": [40.7, -74.0, "New York"],
+  "America/Toronto": [43.7, -79.4, "Toronto"],
+  "America/Chicago": [41.9, -87.6, "Chicago"],
+  "America/Denver": [39.7, -105.0, "Denver"],
+  "America/Los_Angeles": [34.05, -118.2, "Los Angeles"],
+  "America/Vancouver": [49.3, -123.1, "Vancouver"],
+  "America/Mexico_City": [19.4, -99.1, "Mexico City"],
+  "America/Sao_Paulo": [-23.5, -46.6, "São Paulo"],
+  "Australia/Sydney": [-33.9, 151.2, "Sydney"],
+  "Australia/Melbourne": [-37.8, 145.0, "Melbourne"],
+  "Australia/Perth": [-31.95, 115.9, "Perth"],
+  "Pacific/Auckland": [-36.85, 174.8, "Auckland"],
+};
+
+export function greatCircleKm(lat1, lon1, lat2, lon2) {
+  const a = latLonToXYZ(lat1, lon1, 1);
+  const b = latLonToXYZ(lat2, lon2, 1);
+  const dot = Math.max(-1, Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z));
+  return Math.round(Math.acos(dot) * 6371);
+}
+
+export function whereAmI() {
+  let tz = "";
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { /* ignore */ }
+  if (TZ_TABLE[tz]) {
+    const [lat, lon, name] = TZ_TABLE[tz];
+    return { lat, lon, name, km: greatCircleKm(lat, lon, KL.lat, KL.lon), local: name === "Kuala Lumpur" };
+  }
+  const off = -new Date().getTimezoneOffset() / 60;
+  const lat = 24;
+  const lon = Math.max(-170, Math.min(170, off * 15));
+  const name = `UTC${off >= 0 ? "+" : ""}${off}`;
+  return { lat, lon, name, km: greatCircleKm(lat, lon, KL.lat, KL.lon), local: false };
+}
+
 function paint(ctx, feat, color, proj) {
   ctx.fillStyle = color;
   ctx.strokeStyle = color; // stroke in the same colour so neighbouring countries leave no sea-coloured seams
