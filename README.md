@@ -1,6 +1,10 @@
-# Halcyon
+# halcyon
 
-7YMERA's lab: one unbroken flight past everything I can do. A kingfisher falls out of orbit, through a storm, under the Petronas skybridge, beside a train, into the sea and past a reactor, and comes up at dawn. Each stop is a skill you can play with, not a project page.
+7YMERA's lab: one unbroken flight past everything I can do. A kingfisher falls out of orbit, through a storm, under the Petronas skybridge, beside a train, round a nuclear power station, into the sea and past its reactor, and comes up at dawn. Each stop is a skill you can play with, not a project page.
+
+![halcyon](public/media/thumb.jpg)
+
+[Watch the trailer](public/media/trailer.mp4) (62 seconds, sound on)
 
 ![196 models in one draw call](docs/models.jpg)
 
@@ -13,12 +17,15 @@
 | ![Orbit](docs/orbit.jpg) | ![Sound: the gongs](docs/gongs.jpg) |
 | ![Through the cloud](docs/cloud.jpg) | ![Out of the water, half in and half out](docs/breach.jpg) |
 | ![NASA's rain satellite reads the storm](docs/satellite.jpg) | ![Beside the train](docs/train.jpg) |
+| ![Between the cooling towers](docs/station.jpg) | ![By the core she is light again](docs/shield.jpg) |
 | ![One wingtip in the water](docs/wingtip.jpg) | ![The ending](docs/ending.jpg) |
 
 ```bash
 npm install
 npm run dev
 ```
+
+**The name** is always lowercase: halcyon. (The bird's Latin name, *Halcyon smyrnensis*, keeps its capital: that is the rule for species.)
 
 **Changing the name:** edit `NAME` in `src/brand.js`. The page, the tab title and the opening all follow. (The old pages, this README and the repository keep their own copies.)
 
@@ -40,6 +47,12 @@ Picking this project up? Read [HANDOFF.md](HANDOFF.md) first.
 
 **One unbroken shot.** There are no cuts after that. Time slows round a raindrop, then she tucks her wings and punches through a floor of cloud into Kuala Lumpur. At the edge of the city the camera lets her go, swings round the viaduct and waits by the train until she flies back into view. Twelve models rise from the sea one at a time, then all 196 join in. She carves a full circle with one wing in the water before the gongs. Stop scrolling and the flight carries on slowly by itself; touch anything and it is yours again.
 
+**The power station.** She flies over the two reactor domes, between the cooling towers and once round the nearer one. How much steam they give off follows how far you pulled the rods out.
+
+**Beside the core** she turns back into the starlight she was made of in orbit, so there is nothing in her to harm. Sparks from the core glance off a shield you only see where it is struck. Her feathers come back as she breaks the surface.
+
+**The pointer** is a kingfisher's bill: it opens over anything you can press and snaps shut on the click.
+
 **At the end** she lands, looks at your pointer, and calls when you touch her. Fly again runs time backwards to orbit.
 
 **Holding still.** Press anywhere on the storm, or hold Space, and the rain stops in the air. A small hint rides beside the pointer until it has been used once, then the picture is left alone.
@@ -52,6 +65,7 @@ Plain JavaScript and [Three.js](https://threejs.org/), in `src/flight/`. Everyth
 - `bird.js` *Halcyon smyrnensis*, the white-throated kingfisher, built feather by feather; the vertex shader is the skeleton
 - `map.js` the ground of Kuala Lumpur: the map from 7ymera.github.io, with its streets, river, parks, trees, traffic and three rail lines
 - `space.js`, `city.js`, `weather.js`, `stops.js`, `skills.js` the places. `skills.js` holds the flock and the gongs
+- `plant.js` the power station, all from code. `shield.js` the sparks and the shield. `air.js` the air off her wings when she glides. `cursor.js` the bill
 - `ride.js` how scroll becomes flight: which stretches get more scroll, the idle cruise, and the two seconds through the cloud that play by themselves
 - `lens.js` water on the camera: the slow raindrop, and the split picture at the waterline
 - `post.js` bloom, zoom blur, grain, one tone curve
@@ -59,6 +73,10 @@ Plain JavaScript and [Three.js](https://threejs.org/), in `src/flight/`. Everyth
 - `main.js`, `style.css` the opening, the words and the controls
 
 Baked files, and what bakes them: `public/city/kl.bin` (`tools/bake-city.mjs`), `public/lab/train.glb` (`tools/blender/train.py`, then `gltfpack -cc -kn -km`), `public/lab/street.bin` (`tools/bake-street.mjs`, reads the KakiLima repository's models), `public/city/kl.bin` and `map.json` (`tools/bake-city.mjs`, reads the portfolio's city and master plan), `public/city/map.webp` (the portfolio's `plan-3.png`, losslessly), `public/lab/flock.bin` (`tools/bake-flock.mjs`, reads all three repositories: 15.1 million triangles down to 357 thousand, 1.3 MB), `public/audio/score-*.mp3` (`tools/score.py`).
+
+`story.html` (`src/story/`) is the history page: every earlier version, rebuilt from git and photographed.
+
+**The trailer** is filmed from the site itself, a frame at a time, so a slow computer makes the same film as a fast one. `tools/trailer/` holds the cut list (`shots.mjs`), the camera (`film.mjs`), the music (`score.py`, no samples), the effects (`effects.mjs`, the site's own sound engine) and the thumbnail (`thumb.mjs`). `mix.py` balances the sound. `cut.mjs` puts them together and adds the name.
 
 It lowers its own resolution when frames run slow, uses lighter scenes on phones, snaps between stops for `prefers-reduced-motion`, and becomes a plain page of links without WebGL.
 

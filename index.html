@@ -6,6 +6,7 @@
   <title>%NAME% | 7YMERA's lab</title>
   <meta name="description" content="7YMERA's lab. Follow a kingfisher from orbit to the sea, past everything I can do: shaders, 3D modelling, interaction, motion, performance and sound." />
   <meta name="theme-color" content="#000000" />
+  %SHARE%
   <script type="module" src="/src/flight/main.js"></script>
 </head>
 <body class="is-intro">
@@ -34,7 +35,7 @@
     </section>
     <section class="cap" data-act="reactor" data-in="0.638" data-out="0.69">
       <h2 data-decode>Interaction</h2>
-      <p>Pull the rods out. The core wakes up.</p>
+      <p>Pull the rods out. The core wakes up. She turns back into light, so there's nothing to harm.</p>
       <label class="dial"><span>Control rods</span><input id="rods" type="range" min="0" max="1" step="0.01" value="1" /><span class="dial__ends" aria-hidden="true"><b>In</b><b>Out</b></span></label>
       <p class="used">JavaScript, used in <a href="https://7ymera.github.io/lab/#reactor" target="_blank" rel="noopener">the reactor lab</a></p>
     </section>
@@ -82,13 +83,14 @@
     <button data-go="street"><b>Motion</b><span>A street that rebuilds itself</span></button>
     <button data-go="models"><b>Performance</b><span>196 models at once</span></button>
     <button data-go="sound"><b>Sound</b><span>Eight gongs and a band</span></button>
+    <a href="./story.html"><b>History</b><span>Every version that came before</span></a>
   </nav>
 
   <section id="end" aria-hidden="true">
     <h2>Thanks for flying.</h2>
     <p>She's a white-throated kingfisher. Her Latin name is Halcyon smyrnensis.</p>
     <p class="end__made">Built by Alif, in [ 7YMERA's lab ]. By day, I'm a business analyst at axrail.ai.</p>
-    <div class="end__links"><a href="https://7ymera.github.io">7ymera.github.io</a><a href="https://mindthetrain-my.vercel.app">Mind the Train</a><a href="https://kakilima-my.vercel.app">KakiLima</a></div>
+    <div class="end__links"><a href="./story.html">How %NAME% got here</a><a href="https://7ymera.github.io">7ymera.github.io</a><a href="https://mindthetrain-my.vercel.app">Mind the Train</a><a href="https://kakilima-my.vercel.app">KakiLima</a></div>
     <div class="end__go"><button id="replay">Fly again</button><button id="call">Say hello</button></div>
     <p class="end__credit">Made with GLSL, Three.js, Blender, Python, Web Audio and Claude Code. Map data © OpenStreetMap contributors. Earth images and satellite model: NASA.</p>
   </section>

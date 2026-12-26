@@ -96,7 +96,7 @@ export function createBird() {
 
   const u = {
     ...G, uFlap: { value: 0 }, uHand: { value: 0 }, uFold: { value: 0 }, uFlex: { value: 0 }, uSpread: { value: 0.6 }, uTwist: { value: 0 }, uHead: { value: new THREE.Vector3() }, uBeak: { value: 0 }, uBlink: { value: 0 },
-    uReal: { value: 0 }, uHeat: { value: 0 }, uKeyDir: { value: new THREE.Vector3(0.3, 0.8, 0.5) }, uKey: { value: new THREE.Color(1, 1, 1) }, uFill: { value: new THREE.Color(0.1, 0.12, 0.15) }, uGround: { value: new THREE.Color(0.05, 0.04, 0.03) },
+    uReal: { value: 0 }, uCool: { value: 0 }, uHeat: { value: 0 }, uKeyDir: { value: new THREE.Vector3(0.3, 0.8, 0.5) }, uKey: { value: new THREE.Color(1, 1, 1) }, uFill: { value: new THREE.Color(0.1, 0.12, 0.15) }, uGround: { value: new THREE.Color(0.05, 0.04, 0.03) },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: u, side: THREE.DoubleSide,
@@ -133,7 +133,7 @@ export function createBird() {
       }`,
     fragmentShader: /* glsl */ `
       ${NOISE}
-      uniform float uReal,uHeat,uFlash,uTime,uUnder,uClipSea,uBlink; uniform vec3 uKeyDir,uKey,uFill,uGround;
+      uniform float uCool,uReal,uHeat,uFlash,uTime,uUnder,uClipSea,uBlink; uniform vec3 uKeyDir,uKey,uFill,uGround;
       varying vec3 vC,vN,vP,vO; varying vec2 vUv; varying float vPart;
       void main(){
         if(uClipSea>.5&&vP.y<-16.) discard;
@@ -157,9 +157,10 @@ export function createBird() {
         float tw=h21(floor(vUv*vec2(3.,9.)+vO.xz*7.));
         vec3 ghost=vec3(.004,.010,.018)+vec3(.42,.80,1.)*(f*.55+feather*(edge*.34+shaft*.5)*(.3+.7*wrap)+pow(tw,24.)*2.2*(.6+.4*sin(uTime*2.+tw*90.)))+c*.10*wrap;
         ghost+=(vPart>2.5?vec3(1.,.22,.08)*.6*(f+.35):vec3(0.));
+        ghost=mix(ghost,ghost*1.5+vec3(.05,.13,.19)+vec3(1.,.72,.36)*(f*.9+feather*(edge*.55+shaft*.5)),uCool);
         float w=vO.z*.12+.5+(vn3(vO*2.6)-.5)*.34, line=uReal*1.7-.35;
         float real=smoothstep(line+.02,line-.02,w), ember=exp(-sq((w-line)*16.))*step(.001,uReal)*step(uReal,.999);
-        vec3 o=mix(ghost,lit,real)+ember*vec3(5.,1.5,.25);
+        vec3 o=mix(ghost,lit,real)+ember*mix(vec3(5.,1.5,.25),vec3(1.2,3.2,4.2),uCool);
         // re-entry heat gathers on whatever faces forward
         float nose=pow(clamp(-vN.z*.0+1.-smoothstep(-4.3,.8,vO.z),0.,1.),1.5);
         o+=uHeat*(nose*vec3(2.6,.62,.10)+f*vec3(1.6,.5,.12));

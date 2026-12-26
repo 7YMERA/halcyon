@@ -6,7 +6,7 @@ Read this first; it assumes none of the earlier conversation. README is the publ
 
 `index.html` is now "7YMERA's lab", a Three.js flight in `src/flight/`. README.md explains the files. Sections 2 to 4 below describe the older PlayCanvas page, now `classic.html`, except where the owner's taste is concerned: that still holds.
 
-- **Name.** Stays Halcyon. The owner looked at alternatives in December 2026 and kept it. On the new page it lives only in `src/brand.js`.
+- **Name.** Stays halcyon, always lowercase on the page, as the owner asked (the species name keeps its capital). The owner looked at alternatives in December 2026 and kept it. On the new page it lives only in `src/brand.js`.
 - **Owner's wishes for this version.** A lab of their skills, drawn from their three other sites; Mirage's kind of opening and end card; high-definition trains; sound; "very very me".
 - **Skills, not projects.** The owner asked for this: every stop is a skill, and a project appears only as a small "used in" link. Don't bring back project cards.
 - **Sound.** Mix levels are the `MIX` table in `sound.js`. Change the tune in `tools/score.py`, then run it. The mp3s carry one spare second at each end so the loop has no gap: keep `PRE` and `LOOP` in step with the script.
@@ -22,7 +22,12 @@ Read this first; it assumes none of the earlier conversation. README is the publ
 - **The curtain.** After the peeks: a second of black, then the lids open sideways (`.is-curtain`).
 - **The opening.** Climb (loading), gate (`#go`), blurred peeks, then the curtain and she is there. One click only; the owner turned down a second button, words over the peeks and a literal camera shutter. "Shutter" means a quick cut to black (`inp.black`) between scenes. The list is `peeks` in `main.js`; keep cuts under three a second, for people sensitive to flashing. Sound starts at `#go`, and a click skips the peeks.
 - **The ending and the rewind.** The kingfisher's head, bill and blink are `uHead`, `uBeak` and `uBlink` in `bird.js`, driven by `head()` in `stage.js`. The owner wanted the ending to be about her: no black screen. Fly again scrolls back over 8 seconds with `input.rewind` on, which turns the clocks round; reduced motion jumps instead.
-- **Checking pictures without a graphics card.** Open `/?shot&q=1` and call `__shot(p, frames, {hold, rods, year})` in the console: it draws single frames at scroll position `p` (0 to 1).
+- **She never turns round beside the train.** The owner saw her face backwards there. `track(keys, true)` keeps her path from swinging past its keys, her heading is pinned to the track from .46 to .556, and `qs` limits how fast she can turn. She glides there with still wings and vortices (`air.js`). After moving a key, check heading and turn per frame, forwards and backwards.
+- **Out of the water** she rises on her back and rolls level between .7095 and .7245. That half roll replaced a 180-degree snap.
+- **By the core** she is starlight (`lightK`), because the owner asked how a bird survives there. Keep the shield invisible except where a spark hits: a whole bubble looked cheap.
+- **The bill cursor** sets its position straight from the pointer event. Never smooth it.
+- **The trailer** has no words except a small halcyon and the end card, as the owner asked. They wanted music from ElevenLabs; its free generator was busy, so `score.py` stands in. A new track should keep 120 BPM and hits at 12, 14.5, 18, 34, 38, 54 and 58 seconds.
+- **Checking pictures without a graphics card.** Open `/?shot&q=1` and call `__shot(p, frames, {hold, rods, year})` in the console: it draws single frames at scroll position `p` (0 to 1). For words on the page as well, take a screenshot of the same page.
 - **Traps.** `pow()` with a negative base is undefined in GLSL: use `sq()`. The sea and raindrops read a mirror picture that is flipped left to right. Moving a stop means moving the bird, camera and look keys in `stage.js` together.
 - **Not tested:** a real graphics card, a real phone, how the sound mix feels by ear.
 

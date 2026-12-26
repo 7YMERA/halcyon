@@ -6,6 +6,7 @@ import { NAME } from "../brand.js";
 import { createStage, ACTS } from "./stage.js";
 import { createSound } from "./sound.js";
 import { clamp01, lerp } from "./glsl.js";
+import { createCursor } from "./cursor.js";
 import { LENGTH, toP, toScroll, cruise, GUIDE } from "./ride.js";
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], body = document.body;
@@ -43,6 +44,7 @@ async function run() {
   // ---- words
   const GL = "abcdefghijklmnopqrstuvwxyz0123456789/+"; const decode = (c) => { if (reduced) return; c.h.setAttribute("aria-label", c.text); const o = { k: 0 }; let n = 0; gsap.killTweensOf(c.h); gsap.to(o, { k: 1, duration: 0.9, ease: "power2.out", onUpdate() { const e = o.k * (c.text.length + 5); c.h.textContent = [...c.text].map((ch, i) => (ch === " " || i < e - 5 ? ch : i < e ? GL[(Math.random() * GL.length) | 0] : "\u00a0")).join(""); if (++n % 3 === 0) sound.decode(o.k); }, onComplete() { c.h.textContent = c.text; sound.settle(); } }); };
 
+  const bill = createCursor({ reduced, hot: () => body.classList.contains("is-hot") || body.classList.contains("is-hot-bird") || !!inp.hover });
   // ---- hold: press anywhere on the storm. The hint rides beside the pointer (or sits low on a phone) until it has been used once
   const holdB = $("#hold"), word = $("#hold-word"), tip = { x: 0, y: 0, k: 0 }; let press = 0, heldAt = 0, sx = 0, sy = 0;
   const hold = (v) => { if (inp.hold === v || (v && !stage.state.holdable)) return; inp.hold = v; sound.hold(v); body.classList.toggle("is-holding", v); if (v) heldAt = performance.now(); else if (performance.now() - heldAt > 700) body.classList.add("knows-hold"); if (v || !body.classList.contains("knows-hold")) word.textContent = v ? "Let go" : "Hold to still the storm"; };
@@ -52,7 +54,7 @@ async function run() {
   ["pointerup", "pointercancel"].forEach((k) => addEventListener(k, () => { clearTimeout(press); hold(false); })); addEventListener("touchmove", (e) => { if (inp.hold && e.cancelable) e.preventDefault(); }, { passive: false }); // a finger that is holding does not scroll
   addEventListener("contextmenu", (e) => { if (inp.hold) e.preventDefault(); }); addEventListener("blur", () => { clearTimeout(press); hold(false); });
   const hint = (dt) => { const mouse = moved && document.activeElement !== holdB; holdB.classList.toggle("is-free", !!mouse); holdB.classList.toggle("is-away", !!over || !M.hidden); if (!mouse) { tip.k = 0; holdB.style.transform = ""; return; }
-    const w = holdB.offsetWidth, x = (px * 0.5 + 0.5) * innerWidth, y = (0.5 - py * 0.5) * innerHeight, tx = x + 26 + w > innerWidth - 12 ? x - 26 - w : x + 26, ty = Math.min(innerHeight - 60, y + 16), k = tip.k ? 1 - Math.exp(-dt * 14) : 1; tip.k = 1; tip.x += (tx - tip.x) * k; tip.y += (ty - tip.y) * k; holdB.style.transform = `translate(${tip.x.toFixed(1)}px, ${tip.y.toFixed(1)}px)`; };
+    const w = holdB.offsetWidth, x = (px * 0.5 + 0.5) * innerWidth, y = (0.5 - py * 0.5) * innerHeight, tx = x + 58 + w > innerWidth - 12 ? x - 22 - w : x + 58, ty = Math.min(innerHeight - 60, y + 16), k = tip.k ? 1 - Math.exp(-dt * 14) : 1; tip.k = 1; tip.x += (tx - tip.x) * k; tip.y += (ty - tip.y) * k; holdB.style.transform = `translate(${tip.x.toFixed(1)}px, ${tip.y.toFixed(1)}px)`; };
   addEventListener("keydown", (e) => { if (e.key === "Escape") menu(false); if (e.code === "Space" && started && stage.state.holdable && !e.target.closest("a,input,nav") && (e.target === holdB || !e.target.closest("button"))) { e.preventDefault(); hold(true); } }); addEventListener("keyup", (e) => { if (e.code === "Space") hold(false); });
 
   // ---- pointer, panes, sliders, menu
@@ -81,7 +83,7 @@ async function run() {
   function tick(now) {
     const dt = (now - last) / 1000; last = now; lenis?.raf(now); drift(Math.min(dt, 0.1), now); target = toP((idle && wrote >= 0 && Math.abs(scrollY - fine) < 2 ? fine : scrollY) / Math.max(1, max())); if (reduced) { const a = [0.03, 0.225, 0.306, 0.352, 0.4, 0.482, 0.545, 0.62, 0.668, 0.71, 0.79, 0.87, 0.926, 0.965, 1]; target = a.reduce((x, y) => (Math.abs(y - target) < Math.abs(x - target) ? y : x)); } { const was = p; p = reel ? reel.p : target; if (lenis && free && !gliding && !rewinding && was < GUIDE.from && p >= GUIDE.from && p < GUIDE.to - 0.004) { gliding = true; lenis.scrollTo(px_(GUIDE.to), { duration: GUIDE.secs, lock: true, force: true, easing: (t) => t * (1.35 - 0.35 * t), onComplete: () => { gliding = false; touched = performance.now() - 700; } }); } }
     if (reel) inp.warp = reel.warp; if (free) { const h = p > 0.83 && p < 0.96 ? stage.pick(moved ? px : 0, moved ? py : 0.15) : null; if (h?.model !== undefined && h.model !== inp.hover?.model && started && moved) sound.click.hover(); inp.hover = moved || h?.model !== undefined ? h : null; body.classList.toggle("is-hot", h?.gong !== undefined && moved && M.hidden); body.classList.toggle("is-hot-bird", moved && p > 0.984 && !!stage.pick(px, py)?.bird); }
-    const s = stage.frame(p, dt); if (s.holdable) hint(dt); if (heard) sound.follow(s, now / 1000);
+    const s = stage.frame(p, dt); bill.update(dt); if (s.holdable) hint(dt); if (heard) sound.follow(s, now / 1000);
     if (started) for (const c of caps) { const on = !rewinding && p >= c.a && p <= c.b; if (on !== c.on) { c.on = on; c.el.classList.toggle("on", on); c.el.inert = !on; if (on) { decode(c); if (act !== c.id) sound.arrive(c.id); act = c.id; } if (!on) { if (c.id === "reactor") inp.rods = null; if (c.id === "street") inp.year = null; } } }
     if (inp.year == null) $("#year").value = clamp01((p - 0.745) / 0.055); if (inp.rods == null) $("#rods").value = clamp01((p - 0.62) / 0.032);
     const hm = !M.hidden || !started || rewinding ? null : inp.hover?.model !== undefined ? inp.hover : stage.hero(); if ((hm?.name || "") !== tagN) { tagN = hm?.name || ""; if (hm) tag.textContent = tagN; tag.classList.toggle("on", !!hm); } if (hm) tag.style.transform = `translate(${((hm.x + 1) / 2) * innerWidth}px, ${((1 - hm.y) / 2) * innerHeight}px) translate(-50%, 64px)`;
