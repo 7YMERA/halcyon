@@ -28,7 +28,7 @@ async function run() {
 
   // ---- ?shot: one frame at a time, for checking pictures without a graphics card
   if (new URLSearchParams(location.search).has("shot")) { await stage.load(() => {}); $("#intro").remove(); body.className = "is-flying"; gsap.set(mark.children, { opacity: 1 }); gsap.set(".mark", { "--fly": 0 });
-    window.__stage = stage; window.__shot = (q, n = 3, set = {}) => { $("#year").value = set.year ?? clamp01((q - 0.745) / 0.055); $("#rods").value = set.rods ?? clamp01((q - 0.62) / 0.032); Object.assign(inp, { xray: false, hover: null, fly: 1, blur: 0, warp: 0, hold: false, gate: 0, iris: 1, rods: null, year: null }, set); const t = performance.now(); for (let i = 0; i < n; i++) stage.frame(q, 0.05); caps.forEach((c) => c.el.classList.toggle("on", q >= c.a && q <= c.b)); $("#end").classList.toggle("on", q > 0.984); body.classList.toggle("can-hold", stage.state.holdable); body.classList.toggle("can-xray", q < 0.984); body.classList.toggle("is-light", stage.state.dawn > 0.5 && !stage.state.under); return Math.round((performance.now() - t) / n); }; return; }
+    window.__stage = stage; window.__shot = (q, n = 3, set = {}) => { $("#year").value = set.year ?? clamp01((q - 0.745) / 0.055); $("#rods").value = set.rods ?? clamp01((q - 0.62) / 0.032); Object.assign(inp, { xray: false, hover: null, fly: 1, blur: 0, warp: 0, hold: false, gate: 0, black: 0, rods: null, year: null }, set); const t = performance.now(); for (let i = 0; i < n; i++) stage.frame(q, 0.05); caps.forEach((c) => c.el.classList.toggle("on", q >= c.a && q <= c.b)); $("#end").classList.toggle("on", q > 0.984); body.classList.toggle("can-hold", stage.state.holdable); body.classList.toggle("can-xray", q < 0.984); body.classList.toggle("is-light", stage.state.dawn > 0.5 && !stage.state.under); return Math.round((performance.now() - t) / n); }; return; }
 
   const end_ = () => $("#end");
   // ---- words
@@ -85,33 +85,43 @@ async function run() {
 
   // ---- the opening
   async function opening() {
-    const tl = gsap.timeline(); tl.fromTo(mark.children, { opacity: 0, filter: "blur(12px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.9, stagger: 0.06, ease: "power2.out" }, 0.2);
-    const loaded = stage.load((k) => gsap.to("#intro", { "--load": k, duration: 0.5 })).catch((e) => { console.error(e); body.className = "is-plain"; return Promise.reject(e); });
-    loaded.then(() => sound.load()); await Promise.all([loaded, tl.then()]); requestAnimationFrame((t) => { last = t; tick(t); });
-    // once behind the lids, so every shader is ready and nothing stutters later
-    const next = () => new Promise(requestAnimationFrame), wait = (t) => new Promise((r) => setTimeout(r, t));
-    for (const q of [0.22, 0.262, 0.3, 0.352, 0.5, 0.668, 0.706, 0.785, 0.868, 0.925, 1, 0]) { reel = { p: q, warp: 0.02 }; await next(); await next(); }
-    // the first page: NASA's rain satellite, reading the storm she is about to fly into
-    reel = { p: 0, warp: 0 }; inp.gate = 1; inp.fly = 0; const go = $("#go"), enter = $("#enter"), line = $("#reel-word"); body.classList.add("is-gate"); await next();
-    const seat = () => { const H = innerHeight, y = $(".intro__gate").getBoundingClientRect().top - (small ? 34 : 52); return (y - 38) / (H / 2 - 38); }, seated = () => body.classList.contains("is-gate") && gsap.set(".mark", { "--fly": seat() }); addEventListener("resize", seated);
-    gsap.to(".mark", { "--fly": seat(), duration: reduced ? 0 : 1.5, ease: "expo.inOut" }); gsap.to("#intro", { "--slit": 1, duration: reduced ? 0 : 1.7, ease: "expo.inOut" }); gsap.fromTo(".intro__gate > *", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.9, stagger: 0.1, delay: reduced ? 0 : 1, ease: "power3.out" }); go.disabled = false;
-    await new Promise((r) => go.addEventListener("click", r, { once: true })); go.disabled = true;
+    const next = () => new Promise(requestAnimationFrame), wait = (t) => new Promise((r) => setTimeout(r, t)), letters = [...mark.children], dial = $("#climb"), place = $("#climb-place");
+    // loading is the climb: real heights, from the street up to the orbit she starts in, on an odometer
+    const HEIGHTS = [[0, 0, "Street level"], [0.16, 452, "Petronas Twin Towers"], [0.32, 1620, "Storm clouds"], [0.54, 11000, "Passenger jets"], [0.76, 100000, "Edge of space"], [1, 408000, "Orbit"]];
+    dial.innerHTML = [5, 4, 3, 2, 1, 0].map((n) => `<span class="reel${n === 2 ? " reel--gap" : ""}"><span>${"01234567890".replace(/./g, "<i>$&</i>")}</span></span>`).join(""); const reels = [...dial.children];
+    const climb = { to: 0, k: 0, at: "" }; let done; const climbed = new Promise((r) => (done = r));
+    const show = () => {
+      const k = climb.k; let j = 1; while (j < HEIGHTS.length - 1 && k > HEIGHTS[j][0]) j++; const a = HEIGHTS[j - 1], b = HEIGHTS[j], m = lerp(a[1], b[1], ((k - a[0]) / (b[0] - a[0])) ** 1.6), name = k >= 1 ? b[2] : a[2];
+      reels.forEach((r, i) => { const unit = 10 ** (5 - i), lower = (m % unit) / unit, v = (Math.floor(m / unit) % 10) + (i === 5 ? m % 1 : Math.max(0, (lower - 0.9) * 10)); r.firstChild.style.transform = `translateY(${(-v / 11) * 100}%)`; r.classList.toggle("is-lit", m >= unit || i === 5); });
+      letters.forEach((l, i) => { const q = clamp01(k * (letters.length + 2) - i), e = clamp01(q / 3); l.style.fontVariationSettings = `"wdth" ${(50 + 80 * e * (2 - e)).toFixed(1)}, "wght" ${(260 + 260 * e).toFixed(0)}`; });
+      if (name !== climb.at) { climb.at = name; place.textContent = name; if (!reduced) gsap.fromTo(place, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }); }
+    };
+    const rise = (_, ms) => { climb.k = Math.min(climb.to, climb.k + (Math.min(ms, 100) / 1000 / 2.8) * (reduced ? 3 : 1)); show(); if (climb.k >= 1) { gsap.ticker.remove(rise); done(); } };
+    gsap.set(".mark", { "--fly": 0.84, "--big": small ? 1 : 1.8 }); show(); gsap.fromTo(letters, { opacity: 0 }, { opacity: 1, duration: 0.7, stagger: 0.05, ease: "power2.out" }); gsap.ticker.add(rise);
+    try { await stage.load((k) => (climb.to = Math.max(climb.to, k * 0.7))); } catch (e) { console.error(e); gsap.ticker.remove(rise); letters.forEach((l) => (l.style.fontVariationSettings = "")); body.className = "is-plain"; throw e; }
+    sound.load(); requestAnimationFrame((t) => { last = t; tick(t); });
+    // every scene once behind the lids, so every shader is ready and nothing stutters later
+    const warm = [0.22, 0.262, 0.3, 0.352, 0.5, 0.668, 0.706, 0.785, 0.868, 0.925, 1, 0]; for (const [i, q] of warm.entries()) { reel = { p: q, warp: 0.02 }; await next(); await next(); climb.to = 0.7 + (0.3 * (i + 1)) / warm.length; }
+    await climbed; letters.forEach((l) => (l.style.fontVariationSettings = "")); await wait(reduced ? 0 : 450);
 
-    // Enter: the sound starts, and a shutter fires through the flight, one frame at a time
-    heard = true; sound.start(); body.classList.replace("is-gate", "is-reel"); gsap.killTweensOf(".mark"); gsap.to(".mark", { "--fly": 0, duration: reduced ? 0 : 0.9, ease: "expo.inOut" });
-    let skip = false; const cutShort = (e) => { if (!e.target.closest?.(".bar")) skip = true; }; setTimeout(() => addEventListener("pointerdown", cutShort), 400);
-    const blades = (v, d) => (reduced ? ((inp.iris = 1), Promise.resolve()) : gsap.to(inp, { iris: v, duration: d, ease: v ? "power2.out" : "power2.in" }).then());
-    const frame = async (i, q, text, stay, drift = 0.004) => { if (skip) return; sound.shutter(i); await blades(0, 0.1); reel = { p: q, warp: 0 }; inp.gate = 0; inp.fly = 1; line.textContent = text; line.classList.toggle("is-low", q > 0.98); body.classList.toggle("is-light", q > 0.7); await next(); await next(); gsap.to(reel, { p: q + drift, duration: stay / 1000 + 0.4, ease: "none" }); if (q > 0.98) { stage.call(); sound.call(); } await blades(1, 0.2); for (let t = 0; t < stay && !skip; t += 50) await wait(50); };
-    await wait(250);
-    await frame(0, 0.99, "A kingfisher,", 1500); await frame(1, 0.35, "a storm,", 1400);
-    const all = "and everything I can do."; for (const [i, q] of [0.306, 0.494, 0.664, 0.786, 0.868, 0.924].entries()) await frame(i + 2, q, all, 680);
-    sound.shutter(9); await blades(0, 0.12); removeEventListener("pointerdown", cutShort); gsap.killTweensOf(reel); reel = null; line.textContent = ""; inp.warp = 0; inp.gate = 0; inp.fly = 0; p = target = 0; body.classList.replace("is-reel", "is-ready"); await next(); await next(); enter.disabled = false;
-    gsap.fromTo(".intro__drop > *", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.8, delay: 0.3, ease: "power3.out" }); await blades(1, 0.9); enter.focus({ preventScroll: true });
-    enter.addEventListener("click", () => {
-      if (started) return; started = true; sound.enter(); body.classList.remove("is-intro", "is-ready"); body.classList.add("is-flying");
-      gsap.to(".intro__card", { opacity: 0, duration: 0.4 }); if (!reduced) gsap.fromTo(inp, { warp: 0 }, { warp: 0.55, duration: 0.45, ease: "power3.in", onComplete: () => gsap.to(inp, { warp: 0, duration: 1.3, ease: "expo.out" }) });
-      gsap.to(inp, { fly: 1, duration: reduced ? 0 : 2.6, delay: reduced ? 0 : 0.35, ease: "power3.out", onComplete() { $("#intro").remove(); free = true; body.style.overflow = ""; lenis?.start(); } });
-    });
+    // the first page: NASA's rain satellite, reading the storm she is about to fly into
+    reel = { p: 0, warp: 0 }; inp.gate = 1; inp.fly = 0; const go = $("#go"), secs = (t) => (reduced ? 0 : t); body.classList.add("is-gate"); await next();
+    const seat = () => { const H = innerHeight, y = $(".intro__gate").getBoundingClientRect().top - (small ? 34 : 52); return (y - 38) / (H / 2 - 38); }, seated = () => body.classList.contains("is-gate") && gsap.set(".mark", { "--fly": seat() }); addEventListener("resize", seated);
+    gsap.to(".intro__load", { opacity: 0, duration: secs(0.35) }); gsap.to(".mark", { "--fly": seat(), "--big": 1, duration: secs(1.5), ease: "expo.inOut" }); gsap.to("#intro", { "--slit": 1, duration: secs(1.7), ease: "expo.inOut" }); gsap.fromTo(".intro__gate > *", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: secs(0.9), stagger: secs(0.1), delay: secs(1), ease: "power3.out" }); go.disabled = false;
+    await new Promise((r) => go.addEventListener("click", r, { once: true })); go.disabled = true; removeEventListener("resize", seated);
+
+    // Enter: the sound starts, and quick peeks of the flight blink past, out of focus. Every cut to black has its own click.
+    heard = true; sound.start(); gsap.killTweensOf(".mark"); gsap.killTweensOf("#intro"); gsap.to(".mark", { "--fly": 0, duration: secs(0.7), ease: "expo.inOut" }); gsap.to(".intro__gate", { opacity: 0, duration: secs(0.2) });
+    let skip = false; const cutShort = (e) => { if (!e.target.closest?.(".bar")) skip = true; }; const arm = setTimeout(() => addEventListener("pointerdown", cutShort), 300);
+    const black = (v, d) => gsap.to(inp, { black: v, duration: secs(d), ease: v ? "power2.in" : "power2.out", overwrite: "auto" }).then();
+    const peeks = reduced ? [] : [[0.352, 330], [0.5, 300], [0.668, 270], [0.7085, 250], [0.785, 230], [0.868, 220], [0.925, 220], [0.99, 420]];
+    for (const [i, [q, stay]] of peeks.entries()) {
+      if (skip) break; sound.shutter(i); await black(1, 0.07); if (!i) { body.classList.replace("is-gate", "is-reel"); inp.gate = 0; inp.fly = 1; inp.blur = 1; }
+      gsap.killTweensOf(reel); reel = { p: q, warp: 0.25 }; gsap.set("#intro", { "--slit": 0.4 + 0.07 * i }); await next(); await next(); gsap.to(reel, { p: q + 0.002, warp: 0.05, duration: 0.5, ease: "power2.out" }); if (q > 0.98) { stage.call(); sound.call(); } await black(0, 0.12); for (let t = 0; t < stay && !skip; t += 30) await wait(30);
+    }
+    // the last blink opens on her: no second click
+    sound.shutter(peeks.length); await black(1, 0.09); clearTimeout(arm); removeEventListener("pointerdown", cutShort); gsap.killTweensOf(reel); reel = null; inp.warp = 0; inp.gate = 0; inp.fly = 1; inp.blur = reduced ? 0 : 1; p = target = 0; body.classList.remove("is-intro", "is-gate", "is-reel"); body.classList.add("is-flying"); gsap.set("#intro", { "--slit": 1 }); await next(); await next();
+    started = true; sound.enter(); gsap.to(inp, { blur: 0, duration: secs(1), ease: "power2.out" }); await black(0, 0.5); $("#intro").remove(); free = true; body.style.overflow = ""; lenis?.start();
   }
   opening().catch(() => {});
 }

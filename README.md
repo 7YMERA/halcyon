@@ -36,7 +36,7 @@ Picking this project up? Read [HANDOFF.md](HANDOFF.md) first.
 | Performance | 196 models from the three other sites, in one mesh | Point at one to read its name |
 | Sound | Eight caklempong gongs on a raft, and the five layers of the score | Click the gongs or press 1 to 8. Switch each layer on and off |
 
-**The opening.** NASA's GPM satellite scans the storm ahead with its rain radar. Press Enter and the sound starts: a six-bladed camera shutter fires through the flight, one frame at a time. Then comes Begin descent.
+**The opening.** Loading is a climb. An odometer counts real heights, from street level past the Petronas Twin Towers, the clouds and the edge of space to orbit, while the name grows letter by letter. NASA's GPM satellite waits at the top. Press Enter and blurred peeks of the flight blink past, each with its own click, and the last one opens on the kingfisher.
 
 **One unbroken shot.** There are no cuts after that. She dives from orbit, pierces a real volume of cloud where time slows and a raindrop rolls over the lens, flies beside the train, breaks back out of the sea with the camera half under water, and circles the gongs with one wingtip in the water.
 

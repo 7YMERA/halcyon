@@ -52,7 +52,7 @@ export function createStage(canvas, { base, small, reduced, quality }) {
   scene.add(space.group, sky, deep, city.group, sea.mesh, rain.mesh, deck.mesh, spray.mesh, splash.mesh, splash.bubbles, rail.group, reactor.group, street.group, flock.group, gongs.group, nest.group, bird.group);
   const env = [studio(renderer, false), studio(renderer, true)]; G.uMirror.value = post.mirror.texture; splash.u.uAt.value.copy(birdAt(PLUNGE));
   const S0 = { p: 0, time: 0, speed: 0, still: 0, storm: 1, under: 0, dawn: 0, altitude: 408000, power: 0, train: 0, hover: null, act: 0, fall: 0 };
-  const input = { hold: false, mx: 0, my: 0, rods: null, year: null, hover: null, fly: 1, gate: 0, iris: 1, blur: 0, warp: 0, black: 0 };
+  const input = { hold: false, mx: 0, my: 0, rods: null, year: null, hover: null, fly: 1, gate: 0, blur: 0, warp: 0, black: 0 };
   let W = 1, H = 1, dpr = 1, W0 = 1, H0 = 1, still = 0, fall = 0, run = 0, lastP = 0, mx = 0, my = 0, flashAt = 3, flash = 0, tipAt = 0, wake = 0, slow = 0, bankS = 0, sx = 0, sy = 0; const flyIn = v(0, 0, 0); const pos = v(0, 0, 0), t1 = v(0, 0, 0), t2 = v(0, 0, 0), c = v(0, 0, 0), l = v(0, 0, 0), c2 = v(0, 0, 0), l2 = v(0, 0, 0), fwd = v(0, 0, -1), hd = v(0, 0, -1), rt = v(1, 0, 0), UP = v(0, 1, 0), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
   const maxDpr = quality || Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75); dpr = maxDpr;
 
@@ -119,7 +119,7 @@ export function createStage(canvas, { base, small, reduced, quality }) {
     if (dt && cut(BREACH)) { sea.ripple(splash.u.uAt.value.x, splash.u.uAt.value.z, 1.6); S0.hit = time; } if (dt) prevP = p;
     if (p > 0.82 && p < 0.96 && ring < 0.2 && time - wake > 0.9 && dt) { wake = time; sea.ripple(pos.x, pos.z, 0.5); }
     // lens
-    const u = post.u, warp = band(0.07, 0.15, 0.2, 0.222, p) * 0.2 + band(0.285, 0.32, 0.36, 0.4, p) * smooth(40, 500, S0.speed) * 0.06; u.uWarp.value = reduced ? 0 : (warp * (1 - eased) + input.warp); u.uWhite.value = band(0.186, 0.199, 0.201, 0.213, p); u.uIris.value = input.iris; u.uWhiteC.value.setRGB(0.05 + flash * 0.1, 0.09 + flash * 0.14, 0.13 + flash * 0.16); u.uSoft.value = input.blur; u.uExp.value = lerp(1.12, 1, smooth(0.2, 0.3, p)) * (under ? 1.5 : 1) * lerp(1.18, 1, smooth(0.6, 0.62, p)); u.uBlack.value = input.black;
+    const u = post.u, warp = band(0.07, 0.15, 0.2, 0.222, p) * 0.2 + band(0.285, 0.32, 0.36, 0.4, p) * smooth(40, 500, S0.speed) * 0.06; u.uWarp.value = reduced ? 0 : (warp * (1 - eased) + input.warp); u.uWhite.value = band(0.186, 0.199, 0.201, 0.213, p); u.uWhiteC.value.setRGB(0.05 + flash * 0.1, 0.09 + flash * 0.14, 0.13 + flash * 0.16); u.uSoft.value = input.blur; u.uExp.value = lerp(1.12, 1, smooth(0.2, 0.3, p)) * (under ? 1.5 : 1) * lerp(1.18, 1, smooth(0.6, 0.62, p)); u.uBlack.value = input.black;
     t1.copy(pos).project(camera); u.uC.value.set(clamp01(t1.x * 0.5 + 0.5), clamp01(t1.y * 0.5 + 0.5));
   }
 
