@@ -26,7 +26,7 @@ function track(keys) {
 }
 const PLUNGE = 0.603, S = STREET, B = (x, y, z) => at(176 + x, SEA_Y - 92 + y, 96 + z);
 const birdAt = track([
-  [0.195, v(-3000, 2300, -2600)], [0.235, v(-2350, 1750, -2080)], [0.27, v(-1700, 1250, -1500)], [0.295, v(-1000, 760, -900)], [0.312, v(-560, 430, -300)], [0.324, v(-400, 330, -90)], [0.337, v(-230, 210, -190)], [0.35, v(-95, 140, -110)], [0.364, v(-3, 118, -9)], [0.379, v(95, 125, 92)], [0.402, v(420, 160, 340)], [0.428, at(-420, 110, 60)],
+  [0.195, v(-3000, 2300, -2600)], [0.235, v(-2350, 1750, -2080)], [0.27, v(-1700, 1250, -1500)], [0.295, v(-1000, 760, -900)], [0.312, v(-560, 430, -300)], [0.324, v(-400, 330, -90)], [0.337, v(-230, 210, -190)], [0.35, v(-95, 140, -110)], [0.364, v(-3, 118, -9)], [0.379, v(95, 125, 92)], [0.402, v(420, 218, 340)], [0.428, at(-420, 110, 60)],
   [0.45, at(-120, 40, 34)], [0.468, at(-30, 11, 17)], [0.49, at(9, 5.6, 7.6)], [0.525, at(31, 4.6, 6.6)], [0.555, at(48, 7, 9)], [0.578, at(104, 30, 44)], [0.59, at(136, 24, 60)], [PLUNGE, at(150, SEA_Y, 70)],
   [0.618, at(158, -58, 80)], [0.64, B(-16, 22, 16)], [0.668, B(15, 15, 13)], [0.688, B(28, 34, 34)], [0.703, at(212, SEA_Y, 150)], [0.722, at(256, -7, 232)], [0.748, at(288, 4, 268)], [0.775, at(338, 4, 300)], [0.805, at(338, 0, 336)],
   [0.832, at(206, -12, 354)], [0.868, at(98, -15, 352)], [0.9, at(2, -15, 351)], [0.915, at(-40, -14.5, 346)], [0.925, at(-60, -16, 340)], [0.942, at(-90, -16, 345)], [0.956, at(-150, -19, 354)], [0.968, NEST.clone().add(v(0, 2.3, 0)).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI / 4).setPosition(1650, 12, 1500))],
@@ -44,7 +44,7 @@ const relW = (p) => Math.max(1 - smooth(0.435, 0.462, p), band(0.6, 0.61, 0.62, 
 export function createStage(canvas, { base, small, reduced, quality }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", alpha: false }); renderer.setClearColor(0x000000, 1); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, 0.4, 14000), mcam = new THREE.PerspectiveCamera(), post = createPost(renderer, { small });
-  const bird = createBird(), space = createSpace(base, { small }), city = createCity(), sky = createSky(), rain = createRain(small ? 2600 : 7000), clouds = createClouds((t) => birdAt(0.196 + t * 0.082), small ? 70 : 150), sea = createSea({ small }), splash = createSplash(small ? 1200 : 3600), deep = createDeep();
+  const bird = createBird(), space = createSpace(base, { small }), city = createCity({ small }), sky = createSky(), rain = createRain(small ? 2600 : 7000), clouds = createClouds((t) => birdAt(0.196 + t * 0.082), small ? 70 : 150), sea = createSea({ small }), splash = createSplash(small ? 1200 : 3600), deep = createDeep();
   const rail = createRail({ small }), reactor = createReactor(), street = createStreet(), flock = createFlock({ small }), gongs = createGongs(), nest = createNest();
   const sunL = new THREE.DirectionalLight(0xffffff, 1); scene.add(sunL, sunL.target);
   scene.add(space.group, sky, deep, city.group, sea.mesh, rain.mesh, clouds.mesh, splash.mesh, splash.bubbles, rail.group, reactor.group, street.group, flock.group, gongs.group, nest.group, bird.group);
@@ -54,7 +54,7 @@ export function createStage(canvas, { base, small, reduced, quality }) {
   let W = 1, H = 1, dpr = 1, W0 = 1, H0 = 1, still = 0, fall = 0, run = 0, lastP = 0, mx = 0, my = 0, flashAt = 3, flash = 0, lastBreak = 0, wake = 0, slow = 0, bankS = 0, sx = 0, sy = 0; const flyIn = v(0, 0, 0); const pos = v(0, 0, 0), t1 = v(0, 0, 0), t2 = v(0, 0, 0), c = v(0, 0, 0), l = v(0, 0, 0), c2 = v(0, 0, 0), l2 = v(0, 0, 0), fwd = v(0, 0, -1), hd = v(0, 0, -1), rt = v(1, 0, 0), UP = v(0, 1, 0), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
   const maxDpr = quality || Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75); dpr = maxDpr;
 
-  function resize(w = W0, h = H0) { W0 = w; H0 = h; W = Math.round(w * dpr); H = Math.round(h * dpr); renderer.setSize(W, H, false); post.size(W, H); space.su.uDpr.value = dpr; city.bu.uDpr.value = dpr; }
+  function resize(w = W0, h = H0) { W0 = w; H0 = h; W = Math.round(w * dpr); H = Math.round(h * dpr); renderer.setSize(W, H, false); post.size(W, H); space.su.uDpr.value = dpr; city.dpr(dpr); }
   const relFrame = (o, src) => o.copy(pos).addScaledVector(rt, src.x).addScaledVector(UP, src.y).addScaledVector(hd, -src.z);
 
   /** Put the whole world in the state it has at p. */

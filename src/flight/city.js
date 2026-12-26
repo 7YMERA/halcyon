@@ -1,10 +1,9 @@
 import * as THREE from "three";
 import { G, NOISE, SKY, SEA } from "./glsl.js";
+import { HAZE } from "./haze.js";
+import { loadMap } from "./map.js";
 
 /* Kuala Lumpur as an island in the sea: towers at true height (metres), arranged as in the portfolio's skyline, windows drawn in the shader. */
-export const HAZE = /* glsl */ `
-vec3 haze(vec3 c,vec3 p){ vec3 d=p-cameraPosition; float L=length(d); d/=L; float k=mix(.00040,.00016,uDawn)*(1.+.6*uStorm*(1.-uDawn)); float f=1.-exp(-L*k*exp(-max(p.y,0.)*.0011)); return mix(c,skyBase(normalize(vec3(d.x,max(d.y,.02),d.z))),clamp(f,0.,1.)); }`;
-
 export async function loadCity(base) {
   const res = await fetch(`${base}city/kl.bin`); if (!res.ok) throw new Error(`city ${res.status}`);
   const buf = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(), dv = new DataView(buf);
@@ -16,7 +15,7 @@ export async function loadCity(base) {
   return g;
 }
 
-export function createCity() {
+export function createCity({ small } = {}) {
   const group = new THREE.Group();
   const mat = new THREE.ShaderMaterial({ uniforms: { ...G }, side: THREE.DoubleSide,
     vertexShader: `attribute float aId; varying vec3 vP; varying float vId; void main(){ vec3 p=position*.05; vP=p; vId=aId; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
@@ -32,7 +31,6 @@ export function createCity() {
         vec3 warm=vec3(1.,.60,.26),cool=vec3(.62,.86,1.);
         if(id<.5){
           float w=win(vec2(u/3.4,y/3.8),seed*40.,.16+seed*.42,r); em=mix(warm,cool,step(.8,seed)*.8)*w*wall*1.9;
-          if(y<7.){ float pool=pow(fbm(vP.xz*.018),2.2); float road=smoothstep(.46,.5,vn(vP.xz*.011))*smoothstep(.56,.5,vn(vP.xz*.011)); em+=vec3(1.,.50,.17)*(pool*.42+road*.9)*(1.-wall); refl=.35; alb=vec3(.07,.10,.09); }
           em+=vec3(1.,.48,.16)*exp(-max(y,0.)*.055)*.34*wall;
         } else if(id<2.5){ // Petronas: steel ribs, floodlit from every setback
           float rib=.5+.5*sin(y*6.283/4.05),fw=1.-smoothstep(.4,1.4,fwidth(y/4.05)*3.); alb=vec3(.46,.50,.53);
@@ -42,6 +40,7 @@ export function createCity() {
           em=mix(vec3(.10,.78,.86),vec3(1.,.74,.36),pod)*(pod*(.5+.9*step(.4,fract(y/6.)))+(.5+.3*exp(-y*.012))*(1.-pod)); }
         else if(id<6.5){ alb=vec3(.20,.25,.29); refl=.45; float w=win(vec2(u/3.,y/4.3),11.,.5,r); float tip=smoothstep(480.,520.,y); // Merdeka 118: folded glass
           em=cool*w*.95*wall+vec3(.7,.92,1.)*tip*(.9+.4*sin(y*.3))+vec3(.5,.8,1.)*.13*pow(abs(N.x),3.); }
+        else if(id>8.5){ alb=mix(vec3(.34,.27,.21),vec3(.52,.42,.33),seed); em=vec3(1.,.62,.28)*(.55*exp(-max(y,0.)*.06)+.10)*wall; } // old town: floodlit brick and plaster
         else { alb=vec3(.18,.24,.28); refl=.42; float w=win(vec2(u/3.1,y/4.4),23.,.46,r); float cr=smoothstep(385.,400.,y); // The Exchange 106: a lantern crown
           em=warm*w*1.1*wall+vec3(1.,.82,.52)*cr*1.5; }
         em*=night*night;
@@ -51,12 +50,6 @@ export function createCity() {
         c+=skyBase(normalize(R))*(refl*(.18+f))*mix(1.,.8,uDawn); c+=alb*uFlash*vec3(.8,1.,1.15)*(.35+.9*max(dot(N,uFlashDir),0.));
         c=haze(c,vP); if(!(c.r+c.g+c.b<60.)) c=vec3(.03); gl_FragColor=vec4(c,1.);
       }` });
-  // the quay the city stands on
-  const sh = new THREE.Shape(), rx = 1010, rz = 1100; for (let i = 0; i <= 120; i++) { const a = (i / 120) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = Math.pow(Math.pow(Math.abs(c), 7) + Math.pow(Math.abs(s), 7), -1 / 7); i ? sh.lineTo(192 + rx * c * k, -(80 + rz * s * k)) : sh.moveTo(192 + rx * c * k, -(80 + rz * s * k)); }
-  const quay = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 40, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -54.5, 0), new THREE.ShaderMaterial({ uniforms: { ...G },
-    vertexShader: `varying vec3 vP,vN; void main(){ vP=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
-    fragmentShader: `${NOISE}${SKY}${HAZE} uniform float uClipSea; varying vec3 vP,vN; void main(){ if(uClipSea>.5&&vP.y<${SEA.toFixed(1)}) discard; float n=fbm(vP.xz*.02); vec3 c=mix(vec3(.010,.014,.015)+vec3(1.,.5,.17)*pow(n,3.)*.35,vec3(.07,.095,.075)*(.6+n),uDawn); gl_FragColor=vec4(haze(c+uFlash*.05,vP),1.); }` }));
-  group.add(quay);
   // red beacons on the highest points
   const tips = [[29, 446, -39], [-35, 446, 21], [-451, 428, 30], [-411, 646, -308], [134, 452, -437]], bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.Float32BufferAttribute(tips.flat(), 3));
   const bu = { ...G, uDpr: { value: 1 } };
@@ -64,5 +57,5 @@ export function createCity() {
     vertexShader: `uniform float uTime,uDpr; varying float b; void main(){ b=pow(.5+.5*sin(uTime*2.2+position.x),4.); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); gl_PointSize=clamp(5000./gl_Position.w,6.,46.)*uDpr; }`,
     fragmentShader: `uniform float uDawn; varying float b; void main(){ float r=length(gl_PointCoord*2.-1.); gl_FragColor=vec4(vec3(1.,.13,.06)*exp(-r*r*8.)*(.25+b*2.2)*(1.-uDawn*.8)*smoothstep(1.,.7,r),1.); }` }));
   group.add(beacons);
-  return { group, bu, async load(base) { const m = new THREE.Mesh(await loadCity(base), mat); m.frustumCulled = false; group.add(m); } };
+  const out = { group, bu, dpr(v) { bu.uDpr.value = v; if (out.mu) out.mu.uDpr.value = v; }, async load(base) { const [g, map] = await Promise.all([loadCity(base), loadMap(base, small)]), m = new THREE.Mesh(g, mat); m.frustumCulled = false; group.add(m, map.group); out.mu = map.u; out.dpr(bu.uDpr.value); } }; return out;
 }

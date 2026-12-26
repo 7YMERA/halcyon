@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { G, NOISE, SKY, SEA } from "./glsl.js";
-import { HAZE } from "./city.js";
+import { HAZE } from "./haze.js";
 import { frame, SEA_Y } from "./stops.js";
 
 /* ---------- The flock: every model from the three sites, in one draw call ----------

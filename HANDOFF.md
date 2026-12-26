@@ -10,6 +10,7 @@ Read this first; it assumes none of the earlier conversation. README is the publ
 - **Owner's wishes for this version.** A lab of their skills, drawn from their three other sites; Mirage's kind of opening and end card; high-definition trains; sound; "very very me".
 - **Skills, not projects.** The owner asked for this: every stop is a skill, and a project appears only as a small "used in" link. Don't bring back project cards.
 - **Sound.** Mix levels are the `MIX` table in `sound.js`. Change the tune in `tools/score.py`, then run it. The mp3s carry one spare second at each end so the loop has no gap: keep `PRE` and `LOOP` in step with the script.
+- **The map.** Kuala Lumpur's ground is the portfolio's master plan (`plan-3`), at the portfolio's scale and origin. Streets are planned around the buildings, not surveyed, so don't call them the real streets of KL. If the bird's path near the city changes, check it against `kl.bin` for clearance.
 - **Checking pictures without a graphics card.** Open `/?shot&q=1` and call `__shot(p, frames, {hold, rods, year})` in the console: it draws single frames at scroll position `p` (0 to 1).
 - **Traps.** `pow()` with a negative base is undefined in GLSL: use `sq()`. Wireframe for the X-ray is switched on per material just before its pass; additive glows are hidden there. The sea and raindrops read a mirror picture that is flipped left to right. Moving a stop means moving the bird, camera and look keys in `stage.js` together.
 - **Not tested:** a real graphics card, a real phone, how the sound mix feels by ear.

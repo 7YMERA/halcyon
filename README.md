@@ -4,6 +4,8 @@ Alif's lab: one unbroken flight past everything I can do. A kingfisher falls out
 
 ![196 models in one draw call](docs/models.jpg)
 
+![Kuala Lumpur, on the map from 7ymera.github.io](docs/city.jpg)
+
 | | |
 | --- | --- |
 | ![Shaders, with the storm held still](docs/kl.jpg) | ![The X-ray lens on the train](docs/xray.jpg) |
@@ -24,7 +26,7 @@ Picking this project up? Read [HANDOFF.md](HANDOFF.md) first.
 | Skill | What it shows | What you can do |
 | --- | --- | --- |
 | Alif's lab | Earth, NASA's rain satellite, a kingfisher drawn in starlight | Scroll to dive |
-| Shaders | Kuala Lumpur in the rain: water, light and windows in GLSL | Hold to still the storm. The music drops to half speed with it |
+| Shaders | Kuala Lumpur in the rain: streets, water, light and windows in GLSL | Hold to still the storm. The music drops to half speed with it |
 | 3D modelling | A train modelled in Blender by a Python script | Hold, to slow it down |
 | Interaction | A reactor made only of code, with the blue Cherenkov glow | Pull the control rods |
 | Motion | One street block, baked from the KakiLima models | Drag the year from 2026 to 2036 |
@@ -39,12 +41,13 @@ Plain JavaScript and [Three.js](https://threejs.org/), in `src/flight/`. Everyth
 
 - `stage.js` the director: flight path, camera, light, what is visible when
 - `bird.js` *Halcyon smyrnensis*, the white-throated kingfisher, built feather by feather; the vertex shader is the skeleton
+- `map.js` the ground of Kuala Lumpur: the map from 7ymera.github.io, with its streets, river, parks, trees, traffic and three rail lines
 - `space.js`, `city.js`, `weather.js`, `stops.js`, `skills.js` the places. `skills.js` holds the flock and the gongs
 - `post.js` bloom, zoom blur, grain, one tone curve and the X-ray lens
 - `sound.js` the sound engine, see below
 - `main.js`, `style.css` the opening, the words and the controls
 
-Baked files, and what bakes them: `public/city/kl.bin` (`tools/bake-city.mjs`), `public/lab/train.glb` (`tools/blender/train.py`, then `gltfpack -cc -kn -km`), `public/lab/street.bin` (`tools/bake-street.mjs`, reads the KakiLima repository's models), `public/lab/flock.bin` (`tools/bake-flock.mjs`, reads all three repositories: 15.1 million triangles down to 357 thousand, 1.3 MB), `public/audio/score-*.mp3` (`tools/score.py`).
+Baked files, and what bakes them: `public/city/kl.bin` (`tools/bake-city.mjs`), `public/lab/train.glb` (`tools/blender/train.py`, then `gltfpack -cc -kn -km`), `public/lab/street.bin` (`tools/bake-street.mjs`, reads the KakiLima repository's models), `public/city/kl.bin` and `map.json` (`tools/bake-city.mjs`, reads the portfolio's city and master plan), `public/city/map.webp` (the portfolio's `plan-3.png`, losslessly), `public/lab/flock.bin` (`tools/bake-flock.mjs`, reads all three repositories: 15.1 million triangles down to 357 thousand, 1.3 MB), `public/audio/score-*.mp3` (`tools/score.py`).
 
 It lowers its own resolution when frames run slow, uses lighter scenes on phones, snaps between stops for `prefers-reduced-motion`, and becomes a plain page of links without WebGL.
 

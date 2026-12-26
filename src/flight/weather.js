@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { G, NOISE, SKY, WATER, SEA, seeded } from "./glsl.js";
-import { HAZE } from "./city.js";
+import { HAZE } from "./haze.js";
 
 const DISC = `float disc(vec2 q){ return 1.-smoothstep(.8,1.,length(q)); }`;
 const quads = (n, attrs) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, a, s] of attrs) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(a), s)); g.instanceCount = n; return g; };
