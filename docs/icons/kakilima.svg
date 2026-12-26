@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="k-bg" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="#0e1218"/>
+      <stop offset="65%" stop-color="#19202a"/>
+      <stop offset="100%" stop-color="#0d1117"/>
+    </linearGradient>
+    <radialGradient id="k-glow" cx="52%" cy="44%" r="54%">
+      <stop offset="0%" stop-color="#f5b518" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#2f7bf0" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="k-clip"><rect width="512" height="512"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#k-clip)">
+    <rect width="512" height="512" fill="url(#k-bg)"/>
+    <rect width="512" height="512" fill="url(#k-glow)"/>
+
+    <!-- Floating shadow -->
+    <polygon points="256.0,155.9 562.0,331.4 256.0,506.8 -50.0,331.4" fill="#05070a" opacity="0.65"/>
+
+    <!-- Isometric slab sides -->
+    <polygon points="-44.0,270.0 256.0,442.0 256.0,482.1 -44.0,310.1" fill="#4c5563"/>
+    <polygon points="556.0,270.0 256.0,442.0 256.0,482.1 556.0,310.1" fill="#2b323b"/>
+    <polygon points="-44.0,286.5 256.0,458.5 256.0,482.1 -44.0,310.1" fill="#303843"/>
+    <polygon points="556.0,286.5 256.0,458.5 256.0,482.1 556.0,310.1" fill="#1a2027"/>
+
+    <!-- Street stripes -->
+    <polygon points="256.0,98.0 355.0,154.8 55.0,326.8 -44.0,270.0" fill="#2c333c"/>
+    <polygon points="355.0,154.8 427.0,196.0 127.0,368.0 55.0,326.8" fill="#2b76f0"/>
+    <polygon points="427.0,196.0 454.0,211.5 154.0,383.5 127.0,368.0" fill="#f5b518"/>
+    <polygon points="350.5,151.9 356.5,155.4 56.5,327.4 50.5,323.9" fill="#f7f8f8" opacity="0.92"/>
+    <polygon points="274.0,139.0 283.0,144.2 247.0,164.8 238.0,159.7" fill="#f7f8f8" opacity="0.94"/><polygon points="199.0,182.0 208.0,187.2 172.0,207.8 163.0,202.7" fill="#f7f8f8" opacity="0.94"/><polygon points="124.0,225.0 133.0,230.2 97.0,250.8 88.0,245.7" fill="#f7f8f8" opacity="0.94"/><polygon points="55.0,264.6 64.0,269.8 28.0,290.4 19.0,285.2" fill="#f7f8f8" opacity="0.94"/>
+
+    <!-- Kaki lima sidewalk + emerald verge -->
+    <polygon points="154.0,373.5 256.0,432.0 256.0,442.0 154.0,383.5" fill="#c8c1b4"/>
+    <polygon points="556.0,260.0 256.0,432.0 256.0,442.0 556.0,270.0" fill="#14865d"/>
+    <polygon points="454.0,201.5 514.0,235.9 214.0,407.9 154.0,373.5" fill="#ede6d9"/>
+    <polygon points="514.0,235.9 556.0,260.0 256.0,432.0 214.0,407.9" fill="#1fa877"/>
+    <polygon points="454.0,201.3 458.5,203.8 158.5,375.8 154.0,373.3" fill="#ffffff" opacity="0.65"/>
+
+    <!-- Isometric bus -->
+    <polygon points="283.0,216.3 337.0,247.3 202.0,324.7 148.0,293.7" fill="#0a2554" opacity="0.45"/>
+    <polygon points="151.0,235.9 199.0,263.4 199.0,308.3 151.0,280.8" fill="#e2eaf5"/>
+    <polygon points="334.0,186.0 199.0,263.4 199.0,308.3 334.0,230.9" fill="#b8c6da"/>
+    <polygon points="286.0,158.5 334.0,186.0 199.0,263.4 151.0,235.9" fill="#ffffff"/>
+    <polygon points="151.0,269.0 199.0,296.5 199.0,308.3 151.0,280.8" fill="#1b5fd6"/>
+    <polygon points="334.0,219.1 199.0,296.5 199.0,308.3 334.0,230.9" fill="#1245a3"/>
+    <polygon points="155.2,243.4 194.2,265.8 194.2,287.0 155.2,264.6" fill="#151d28"/>
+    <polygon points="159.6,246.1 171.6,252.9 162.6,269.0 156.6,265.6" fill="#ffffff" opacity="0.22"/>
+    <polygon points="319.3,201.9 214.3,262.1 214.3,281.0 319.3,220.8" fill="#1a2331"/>
+    <polygon points="304.3,242.4 280.3,256.1 280.3,265.6 304.3,251.8" fill="#12161d"/>
+    <polygon points="241.3,278.5 217.3,292.2 217.3,301.7 241.3,287.9" fill="#12161d"/>
+    <polygon points="156.6,273.8 168.6,280.7 168.6,284.8 156.6,278.0" fill="#fff8d1"/>
+    <polygon points="180.6,287.6 192.6,294.5 192.6,298.6 180.6,291.7" fill="#fff8d1"/>
+    <polygon points="205.0,212.8 229.0,226.6 229.0,232.5 205.0,218.7" fill="#d2dce9"/>
+    <polygon points="286.0,193.9 229.0,226.6 229.0,232.5 286.0,199.8" fill="#aebbd0"/>
+    <polygon points="262.0,180.1 286.0,193.9 229.0,226.6 205.0,212.8" fill="#f5f8fc"/>
+
+    <!-- Faceted low-poly tropical tree -->
+    <polygon points="337.0,285.5 439.0,309.6 385.0,354.3 298.0,328.5" fill="#0f3326" opacity="0.34"/>
+    <polygon points="389.5,309.0 391.0,316.7 391.0,267.8 389.5,260.0" fill="#704831"/>
+    <polygon points="391.0,316.7 407.5,317.6 407.5,268.6 391.0,267.8" fill="#4a2e1f"/>
+    <polygon points="316.0,219.5 310.0,265.6 361.0,283.9 355.0,250.6" fill="#0f6c4a"/>
+    <polygon points="310.0,265.6 367.0,292.5 421.0,288.4 361.0,283.9" fill="#0c593c"/>
+    <polygon points="367.0,292.5 439.0,285.5 421.0,288.4" fill="#117550"/>
+    <polygon points="397.0,191.2 370.0,180.1 316.0,219.5 382.0,224.6" fill="#23b880"/>
+    <polygon points="397.0,191.2 448.0,185.7 370.0,180.1" fill="#40e3a5"/>
+    <polygon points="397.0,191.2 481.0,235.8 448.0,185.7" fill="#4ef0b0"/>
+    <polygon points="397.0,191.2 382.0,224.6 439.0,285.5 481.0,235.8" fill="#29ca8e"/>
+    <polygon points="382.0,224.6 316.0,219.5 310.0,265.6" fill="#1aa270"/>
+    <polygon points="382.0,224.6 310.0,265.6 367.0,292.5 439.0,285.5" fill="#168e61"/>
+  </g>
+</svg>

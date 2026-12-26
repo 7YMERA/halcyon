@@ -5,6 +5,7 @@ import { NAME } from "./src/brand.js";
 
 // what a link to the site looks like when somebody shares it
 const SITE = "https://halcyon-xmr.vercel.app", SHARE = `<link rel="icon" href="./media/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="./media/icon-64.png" type="image/png" sizes="64x64" />
   <link rel="apple-touch-icon" href="./media/icon-180.png" />
   <meta property="og:type" content="website" /><meta property="og:site_name" content="${NAME}" /><meta property="og:title" content="${NAME}, by 7YMERA" />
   <meta property="og:description" content="Follow a kingfisher from orbit to the sea." />
