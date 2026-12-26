@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { G, NOISE } from "./glsl.js";
+import { mixU, mixF } from "./transit.js";
 
 /* The lens: bloom, zoom blur with split colour (for warps), clouds of white, water, grain, and one tone curve for everything. */
 export function createPost(renderer, { small }) {
   const type = THREE.HalfFloatType, main = new THREE.WebGLRenderTarget(4, 4, { type, samples: small ? 0 : 4 }), mirror = new THREE.WebGLRenderTarget(4, 4, { type, samples: small ? 0 : 4 }), xray = new THREE.WebGLRenderTarget(4, 4, { type, samples: 4 });
+  const next = new THREE.WebGLRenderTarget(4, 4, { type, samples: small ? 0 : 4 }), over = new THREE.WebGLRenderTarget(4, 4, { type, samples: 4 }), mixed = new THREE.WebGLRenderTarget(4, 4, { type, depthBuffer: false }); mixU.tA.value = main.texture; mixU.tB.value = next.texture; mixU.tO.value = over.texture;
   const LV = small ? 4 : 5, down = [], up = []; for (let i = 0; i < LV; i++) { down.push(new THREE.WebGLRenderTarget(4, 4, { type, depthBuffer: false })); up.push(new THREE.WebGLRenderTarget(4, 4, { type, depthBuffer: false })); }
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad);
   const V = "varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }", mk = (f, u) => new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false });
@@ -21,9 +23,9 @@ export function createPost(renderer, { small }) {
       if(uLens.z>.002){ float q=length((v-uLens.xy)*vec2(uAsp,1.)),e=2./uRes.y; float in_=smoothstep(uLens.z+e,uLens.z-e,q); vec2 gv=(v-uLens.xy)*(1.-.05*sq(q/uLens.z))+uLens.xy; vec4 w=texture2D(tX,gv); float a=clamp(w.a,0.,1.); vec3 h=max(w.rgb,vec3(0.)); h/=max(max(h.r,max(h.g,h.b)),.002); if(!(h.r+h.g+h.b<9.)) h=vec3(1.);
         float rim=smoothstep(uLens.z*.9,uLens.z,q); vec3 xr=vec3(.002,.018,.026)+c*.05+mix(vec3(.30,.80,.95),h*h,.62)*a*.85; xr+=vec3(.05,.22,.26)*rim*rim*.5; c=mix(c,xr,in_); c+=vec3(1.,.95,.85)*smoothstep(e*1.6,0.,abs(q-uLens.z)); }
       c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c)); c+=(h21(gl_FragCoord.xy+fract(uTime*7.)*117.)-.5)*.026; gl_FragColor=vec4(c*(1.-uBlack),1.); }`, u);
-  const pass = (m, rt) => { quad.material = m; renderer.setRenderTarget(rt); renderer.render(sc, cam); };
-  return { main, mirror, xray, u,
-    size(w, h) { main.setSize(w, h); mirror.setSize(w >> 1, h >> 1); xray.setSize(w, h); let a = w >> 1, b = h >> 1; for (let i = 0; i < LV; i++) { down[i].setSize(Math.max(2, a), Math.max(2, b)); up[i].setSize(Math.max(2, a), Math.max(2, b)); a >>= 1; b >>= 1; } G.uRes.value.set(w, h); u.uAsp.value = w / h; },
-    render() { let s = main; dn.uniforms.soft.value = u.uSoft.value; for (let i = 0; i < LV; i++) { dn.uniforms.t.value = s.texture; dn.uniforms.px.value.set(1 / s.width, 1 / s.height); dn.uniforms.first.value = i ? 0 : 1; pass(dn, down[i]); s = down[i]; }
+  const mix = mk(mixF, mixU), pass = (m, rt) => { quad.material = m; renderer.setRenderTarget(rt); renderer.render(sc, cam); };
+  return { main, mirror, xray, next, over, u,
+    size(w, h) { main.setSize(w, h); mirror.setSize(w >> 1, h >> 1); xray.setSize(w, h); [next, over, mixed].forEach((r) => r.setSize(w, h)); mixU.uAsp.value = w / h; let a = w >> 1, b = h >> 1; for (let i = 0; i < LV; i++) { down[i].setSize(Math.max(2, a), Math.max(2, b)); up[i].setSize(Math.max(2, a), Math.max(2, b)); a >>= 1; b >>= 1; } G.uRes.value.set(w, h); u.uAsp.value = w / h; },
+    render(two) { if (two) pass(mix, mixed); let s = two ? mixed : main; u.t.value = s.texture; dn.uniforms.soft.value = u.uSoft.value; for (let i = 0; i < LV; i++) { dn.uniforms.t.value = s.texture; dn.uniforms.px.value.set(1 / s.width, 1 / s.height); dn.uniforms.first.value = i ? 0 : 1; pass(dn, down[i]); s = down[i]; }
       let b = down[LV - 1]; for (let i = LV - 2; i >= 0; i--) { us.uniforms.t.value = b.texture; us.uniforms.b.value = down[i].texture; us.uniforms.px.value.set(1 / b.width, 1 / b.height); pass(us, up[i]); b = up[i]; } pass(out, null); } };
 }

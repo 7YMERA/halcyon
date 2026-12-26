@@ -18,7 +18,7 @@ const MIX = [[0.000, [1.00, 0.25, 0.55, 0.00, 0.00]],  // orbit: weightless
 const PRE = 1, LOOP = (16 * 4 * 60) / BPM, SCALE = [64, 66, 68, 71, 73, 76, 78, 80, 83, 85, 88];
 
 export function createSound(base = "/") {
-  let C, master, music, mlp, duck, pre, lp, ui, wet, on = true, N = {}, an, buf, last = {}, stems = null, street = null, song = 0, songAt = 0, rate = 1, nextBeat = 0, sig = null, asked = false; const mute = {}, files = {};
+  let C, master, music, mlp, duck, pre, lp, ui, wet, on = true, N = {}, an, buf, last = {}, stems = null, street = null, song = 0, songAt = 0, rate = 1, nextBeat = 0, sig = null, asked = false; let rw = 0; const backs = {}, mute = {}, files = {};
   const ramp = (p, v, t = 0.12) => p.setTargetAtTime(v, C.currentTime, t), gain = (v = 1, to) => { const g = C.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, pan = (x, to) => { const p = C.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, x)); p.connect(to); return p; };
   function noise(freq, q, type = "bandpass", x = 0) { const s = C.createBufferSource(), f = C.createBiquadFilter(), g = gain(0), p = pan(x, pre); s.buffer = buf; s.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q; s.connect(f).connect(g).connect(p); s.start(0, Math.random() * 3); return { f: f.frequency, g: g.gain, p: p.pan }; }
   /** Fetch early, decode when the visitor presses the button. */
@@ -71,9 +71,23 @@ export function createSound(base = "/") {
     if (id === "sound") [0, 2, 4, 5, 7].forEach((k, i) => pot(SCALE[k], 0.07, i * 0.178, i / 2 - 1, o));
     if (id === "end") [64, 71, 76, 78, 83].forEach((m, i) => at(m, i * 0.24, 0.07, 5, i / 2 - 1));
   }
+  /** her call: a falling, laughing trill */
+  function call() { if (!C) return; for (let i = 0; i < 13; i++) { const f = 3300 - i * 85 + rnd(-40, 40), t = i * (0.066 + i * 0.0012); sweep(f * 1.12, f * 0.82, 0.05, 0.075 * (1 - i / 20), "triangle", t, ui, 0.3); burst(f, 0.03, 0.03, "bandpass", f * 0.8, 8, t, 0.3, ui); } burst(420, 0.5, 0.12, "bandpass", 240, 0.9, 0.05, 0.3, pre, 0.1); }
+  /** fly again: the piano and the sape turned round and run fast, like tape */
+  let tape = null; function rewind(v) {
+    if (!C) return; const T = C.currentTime; rw = v ? 1 : 0; if (!v) { if (tape) { tape.g.gain.setTargetAtTime(0, T, 0.12); tape.s.forEach((s) => s.stop(T + 0.8)); tape = null; } return; }
+    sweep(60, 900, 2.6, 0.06, "sawtooth"); burst(300, 7.6, 0.2, "bandpass", 3800, 0.8, 0, 0, pre, 5); if (!stems) return; const g = gain(0, ui); g.gain.setTargetAtTime(0.8, T, 0.4);
+    tape = { g, s: [2, 3, 1].map((i) => { const b = stems[i].s.buffer, r = (backs[i] ||= (() => { const n = C.createBuffer(b.numberOfChannels, b.length, b.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) n.getChannelData(c).set(Float32Array.from(b.getChannelData(c)).reverse()); return n; })()), s = C.createBufferSource(); s.buffer = r; s.connect(g); s.playbackRate.setValueAtTime(0.6, T); s.playbackRate.linearRampToValueAtTime(2.6, T + 3.6); s.playbackRate.linearRampToValueAtTime(1, T + 8); s.start(T, 2); return s; }) };
+  }
+  /** the four joins between scenes, each heard once as it opens */
+  function cross(mode, back) { if (!C) return;
+    if (mode === 1) { for (let i = 0; i < 9; i++) sweep(rnd(900, 1500), rnd(2200, 3400), 0.05, 0.05, "sine", i * rnd(0.07, 0.12), ui, rnd(-0.9, 0.9)); sweep(420, 1500, 0.09, 0.2, "sine", 0.1); burst(300, 1.6, 0.16, "bandpass", 2400, 0.8, 0.1, 0, pre, 0.9); [76, 83, 88, 90].forEach((m, i) => bell(m + 12, 0.25 + i * 0.1, 0.035, 2.6, i / 2 - 0.7)); }
+    if (mode === 2) { sweep(330, 262, 1.5, 0.05, "sawtooth", 0, ui, back ? 0.5 : -0.5); sweep(415, 330, 1.5, 0.04, "sawtooth", 0, ui, back ? 0.5 : -0.5); dip(0.6, 0.6, 0.6); }
+    if (mode === 3) { [0, 0.13, 0.3].forEach((t, i) => burst(300 + i * 90, 0.5, 0.42 - i * 0.1, "bandpass", 1500, 0.7, t, (i - 1) * 0.6, pre, 0.18)); for (let i = 0; i < 12; i++) burst(rnd(2600, 5200), 0.05, 0.035, "bandpass", 2000, 4, 0.08 + i * 0.045, i / 6 - 1, ui); }
+    if (mode === 4) { pot(52, 0.42); pot(64, 0.2, 0.02); dip(0.5, 0.8); } }
   const flat = (p) => { let r = MIX[0]; for (const m of MIX) if (p >= m[0]) r = m; return r[1]; };
 
-  return { start, set, load, bell, click, ray, hold, arrive, get on() { return on; }, get ready() { return !!stems; }, muted: mute,
+  return { start, set, load, call, rewind, bell, click, ray, hold, arrive, get on() { return on; }, get ready() { return !!stems; }, muted: mute,
     layer(l, v) { mute[l] = !v; }, gong(m, x = 0, v = 0.34) { pot(m, v, 0, x); dip(0.72, 0.35); },
     sleep(v) { if (C) v ? C.suspend() : on && C.resume(); },
     enter() { sweep(38, 76, 1.5, 0.32); [76, 83, 88, 90].forEach((m, i) => bell(m, i * 0.075, 0.09, 2.6, i / 1.5 - 1)); burst(260, 1.9, 0.42, "bandpass", 5200, 0.6, 0, 0, pre, 0.5); burst(1800, 1.6, 0.4, "lowpass", 90, 0.6, 0.45); },
@@ -82,12 +96,13 @@ export function createSound(base = "/") {
     follow(s, time) {
       if (!C) return; const orbit = s.p < 0.19, st = 1 - s.still, sp = cl(s.speed / 420), storm = orbit ? 0 : s.storm * (s.under ? 0 : 1), end = cl((0.995 - s.p) / 0.02), low = cl(1 - s.altitude / 500), T = C.currentTime, dt = Math.min(0.1, Math.max(0, time - (last.time ?? time))); last.time = time;
       // music: the layers, the half-speed drop while the storm is held, and the water over your ears
-      if (stems) { const L = flat(s.p); stems.forEach((x, i) => ramp(x.g, mute[x.l] ? 0 : L[i] * (i === 4 ? st : 1), 0.42)); speed(s.hold ? 0.5 : 1, s.hold ? 0.22 : 0.16); ramp(mlp.frequency, s.under ? 900 : s.still > 0.1 ? 19000 - 17400 * s.still ** 0.5 : 9000 + 10000 * cl(s.dawn + (orbit ? 1 : 0) + 0.4), 0.1); song += (T - songAt) * rate; songAt = T; }
+      if (stems) { const L = flat(s.p); stems.forEach((x, i) => ramp(x.g, mute[x.l] || rw ? 0 : L[i] * (i === 4 ? st : 1), 0.42)); speed(s.hold ? 0.5 : 1, s.hold ? 0.22 : 0.16); ramp(mlp.frequency, s.under ? 900 : s.still > 0.1 ? 19000 - 17400 * s.still ** 0.5 : 9000 + 10000 * cl(s.dawn + (orbit ? 1 : 0) + 0.4), 0.1); song += (T - songAt) * rate; songAt = T; }
       ramp(N.wind.g, (orbit ? cl((s.p - 0.11) / 0.07) * 0.42 : (0.035 + sp * 0.3) * st) * (s.under ? 0 : 1)); ramp(N.wind.f, 260 + sp * 1300 + 120 * Math.sin(time * 0.9)); ramp(N.gust.g, sp * sp * 0.16 * st * (s.under ? 0 : 1)); ramp(N.gust.f, 700 + sp * 2600, 0.08); ramp(N.gust.p, Math.sin(time * 0.7) * 0.7);
       ramp(N.rainL.g, storm * st * (0.02 + low * 0.036)); ramp(N.rainR.g, storm * st * (0.02 + low * 0.036)); ramp(N.patter.g, storm * st * low * 0.016 * (1 + Math.sin(time * 3.1) * 0.4)); ramp(N.rumble.g, storm * st * 0.17 + (s.under ? 0.1 : 0)); ramp(N.sea.g, s.dawn * (s.under ? 0 : 0.02) * (0.7 + 0.3 * Math.sin(time * 0.5)) * end, 0.5);
       ramp(N.train.g, s.train * 0.2 * (0.25 + 0.75 * st)); ramp(N.sing.g, s.train * 0.10 * st * (0.6 + 0.4 * Math.sin(time * 2.3))); ramp(N.sing.f, 1350 * (1 - 0.5 * s.still)); const d = s.other - 25; ramp(N.whoosh.g, s.train * 0.42 * Math.exp(-((d / 45) ** 2)) * st, 0.05); ramp(N.whoosh.f, 1100 - 500 * Math.sign(-d), 0.1); ramp(N.whoosh.p, Math.max(-0.9, Math.min(0.9, d / 60)), 0.05);
       const fl = s.p > 0.835 && s.p < 0.905 ? cl((s.p - 0.835) / 0.02) * cl((0.905 - s.p) / 0.01) : 0; ramp(N.flock.g, fl * (0.018 + sp * 0.1), 0.1); ramp(N.flock.f, 900 + 700 * Math.sin(time * 1.7) + sp * 2200, 0.1); ramp(N.flock.p, Math.sin(time * 1.1) * 0.8);
       if (street) { const k = s.under ? 0 : cl((s.p - 0.708) / 0.03) * cl((0.842 - s.p) / 0.03), y = cl(s.year / 1.05); ramp(street[0], k * (1 - y) * 1.7, 0.2); ramp(street[1], k * y * 2.2, 0.2); }
+      const tr = s.tr, tk = tr ? tr.mode : 0; if (tk !== last.tr) { if (tk) cross(tk, tr.t > 0.5); last.tr = tk; } if (tk === 2) { const k = Math.sin(tr.t * 3.1416); ramp(N.train.g, 0.42 * k, 0.05); ramp(N.whoosh.g, 0.34 * k, 0.05); ramp(N.whoosh.f, 700 + 900 * sp, 0.08); ramp(N.whoosh.p, tr.t * 1.6 - 0.8, 0.05); }
       // rails: the wheels cross the joints on the beat
       const B = 60 / BPM; while (stems && nextBeat * B < song + 0.12) { const t = nextBeat * B - song; if (t >= 0 && s.train > 0.3 && st > 0.6) [0, 0.085].forEach((q, i) => { burst(190, 0.08, 0.3 * s.train, "lowpass", 70, 0.8, t + q, i ? 0.3 : -0.3); burst(2900, 0.02, 0.035 * s.train, "bandpass", 2000, 3, t + q, i ? 0.3 : -0.3); }); nextBeat++; }
       ramp(N.water.g, s.under ? 0.26 : 0, 0.08); ramp(lp.frequency, s.under ? 650 : 17000 - 14500 * s.still, 0.08); N.hum.forEach((g, i) => ramp(g, s.under ? s.power * [0.12, 0.07, 0.035, 0.02][i] : 0, 0.15)); if (s.under && Math.random() < dt * 5) { const f = rnd(300, 900); sweep(f, f * 1.9, rnd(0.05, 0.11), 0.045, "sine", 0, pre, rnd(-0.8, 0.8)); }

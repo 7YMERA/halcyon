@@ -11,6 +11,8 @@ Alif's lab: one unbroken flight past everything I can do. A kingfisher falls out
 | ![Shaders, with the storm held still](docs/kl.jpg) | ![The X-ray lens on the train](docs/xray.jpg) |
 | ![Interaction: the reactor](docs/reactor.jpg) | ![Motion: the street in 2036](docs/street.jpg) |
 | ![Orbit](docs/orbit.jpg) | ![Sound: the gongs](docs/gongs.jpg) |
+| ![Into the storm, through a raindrop](docs/join-drop.jpg) | ![The next scene, in the train's windows](docs/join-train.jpg) |
+| ![Her wing brushes the lens](docs/join-wing.jpg) | ![The ending](docs/ending.jpg) |
 
 ```bash
 npm install
@@ -33,7 +35,11 @@ Picking this project up? Read [HANDOFF.md](HANDOFF.md) first.
 | Performance | 196 models from the three other sites, in one mesh | Point at one to read its name |
 | Sound | Eight caklempong gongs on a raft, and the five layers of the score | Click the gongs or press 1 to 8. Switch each layer on and off |
 
-**X-ray** works everywhere: a lens that shows the wireframe behind the picture, with a live count of triangles and draw calls. Press the button, or X.
+**Between the stops**, two scenes are drawn at once and one thing carries you across: a raindrop with Kuala Lumpur upside down in it, a train with the next scene in its windows, the kingfisher's wing, and the ripple from a struck gong.
+
+**At the end** she lands, looks at your pointer, and calls when you touch her. Fly again runs time backwards to orbit.
+
+**X-ray** works at every stop: a lens that shows the wireframe behind the picture, with a live count of triangles and draw calls. Press the button, or X.
 
 ## How the flight is made
 
@@ -43,6 +49,7 @@ Plain JavaScript and [Three.js](https://threejs.org/), in `src/flight/`. Everyth
 - `bird.js` *Halcyon smyrnensis*, the white-throated kingfisher, built feather by feather; the vertex shader is the skeleton
 - `map.js` the ground of Kuala Lumpur: the map from 7ymera.github.io, with its streets, river, parks, trees, traffic and three rail lines
 - `space.js`, `city.js`, `weather.js`, `stops.js`, `skills.js` the places. `skills.js` holds the flock and the gongs
+- `transit.js` the four joins between scenes
 - `post.js` bloom, zoom blur, grain, one tone curve and the X-ray lens
 - `sound.js` the sound engine, see below
 - `main.js`, `style.css` the opening, the words and the controls

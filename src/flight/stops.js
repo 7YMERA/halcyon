@@ -21,7 +21,7 @@ export function studio(renderer, dawn) {
 }
 
 /* ---------- The railway ---------- */
-export function createRail({ small }) {
+export function createRail({ small, onTrain }) {
   const group = frame(), u = { slide: 0, other: 160 }, trains = [new THREE.Group(), new THREE.Group()], spans = []; group.add(...trains);
   const conc = new THREE.MeshStandardMaterial({ color: 0x5d5a55, roughness: 0.9 });
   const far = new THREE.Mesh(new THREE.BoxGeometry(5200, 1.6, 7.4), conc); far.position.set(0, -1.62, 0); group.add(far);
@@ -33,7 +33,7 @@ export function createRail({ small }) {
   async function load(base) {
     const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}lab/train.glb`), get = (n) => g.scene.getObjectByName(n);
     g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; if (m.name === "glass") { m.transparent = true; m.depthWrite = false; m.opacity = 0.34; o.renderOrder = 2; } if (/paint|pearl|visor|glass/.test(m.name)) m.envMapIntensity = 1.7; } });
-    const lead = get("lead"), mid = get("mid"), span = get("span"); lead.position.set(0, 0, 0); mid.position.set(0, 0, 0); span.position.set(0, 0, 0);
+    const lead = get("lead"), mid = get("mid"), span = get("span"); lead.position.set(0, 0, 0); mid.position.set(0, 0, 0); onTrain?.(lead, mid); span.position.set(0, 0, 0);
     const put = (g, o, x, flip) => { const h = new THREE.Group(); h.add(o.clone()); h.position.x = x; if (flip) h.rotation.y = Math.PI; g.add(h); };
     trains.forEach((t, k) => { put(t, lead, 0); put(t, mid, -21.4); if (!small || k === 0) put(t, mid, -42.8); put(t, lead, -42.8 - (small && k ? -21.4 : 0) - 0.4, true); t.add(beam()); });
     trains[0].position.z = 2.15; trains[1].rotation.y = Math.PI; trains[1].position.z = -2.15;
