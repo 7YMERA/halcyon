@@ -1,8 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { G, NOISE, SKY, SEA, seeded, smooth, lerp, clamp01 } from "./glsl.js";
-import { HAZE } from "./city.js";
+import { G, NOISE, SKY, SEA, seeded, smooth, clamp01 } from "./glsl.js";
 
 /* Where the stops are: one frame beside the island. +x runs along the railway, +z out to sea, away from the city. */
 export const T0 = new THREE.Vector3(1650, 12, 1500);
@@ -77,11 +76,11 @@ export function createReactor() {
 export const STREET = new THREE.Vector3(330, SEA_Y + 9, 262);
 export function createStreet() {
   const group = frame(), block = new THREE.Group(); block.position.copy(STREET); block.rotation.y = -0.42; group.add(block);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.02 }), uK = { value: 0 };
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.02 }), uK = { value: 0 }, times = [];
   async function load(base) {
     const r = await fetch(`${base}lab/street.bin`); if (!r.ok) throw new Error(`street ${r.status}`); const buf = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
     const hl = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))); let o = 4 + hl; const al = (n) => n + ((4 - (n % 4)) % 4), n = h.n, take = (A, k, bytes) => { const a = new A(buf, o, k); o += al(bytes); return a; };
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(Float32Array.from(take(Int16Array, n * 3, n * 6), (v) => v / 500), 3)); g.setAttribute("normal", new THREE.BufferAttribute(take(Int8Array, n * 3, n * 3), 3, true)); const c = take(Uint8Array, n * 4, n * 4), id = take(Uint8Array, n, n);
+    times.push(...h.items.map((i) => Math.abs(i.t)).filter(Boolean).sort((a, b) => a - b)); const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(Float32Array.from(take(Int16Array, n * 3, n * 6), (v) => v / 500), 3)); g.setAttribute("normal", new THREE.BufferAttribute(take(Int8Array, n * 3, n * 3), 3, true)); const c = take(Uint8Array, n * 4, n * 4), id = take(Uint8Array, n, n);
     const col = new Float32Array(n * 3), item = new Float32Array(n * 4), from = new Float32Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) col[i * 3 + k] = (c[i * 4 + k] / 255) ** 2; const it = h.items[id[i]]; item.set([...it.p, it.t], i * 4); from.set([...it.from, c[i * 4 + 3] / 255], i * 4); }
     g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.setAttribute("aItem", new THREE.BufferAttribute(item, 4)); g.setAttribute("aFrom", new THREE.BufferAttribute(from, 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf, o, h.m), 1));
     mat.onBeforeCompile = (s) => { s.uniforms.uK = uK; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aItem,aFrom; uniform float uK; varying float vGlow; float el(float t){ t=clamp(t,0.,1.); return 1.-exp(-7.*t)*cos(t*13.); }")
@@ -89,24 +88,7 @@ export function createStreet() {
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vGlow;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=diffuseColor.rgb*vGlow*1.4;"); };
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; block.add(m);
   }
-  return { group, block, uK, load, update(k, time) { uK.value = k; block.position.y = STREET.y + Math.sin(time * 0.6) * 0.5; } };
-}
-
-/* ---------- Work: real project screens, standing on the sea ---------- */
-export const WORK = [
-  { id: "mindthetrain", name: "Mind the Train", url: "https://mindthetrain-my.vercel.app" }, { id: "kakilima", name: "KakiLima", url: "https://kakilima-my.vercel.app" }, { id: "7ymera", name: "7ymera.github.io", url: "https://7ymera.github.io" },
-  { id: "smk", name: "School data dashboard", url: "https://7ymera.github.io/notes/smk-dashboard.html" }, { id: "taskmatch", name: "TaskMatch", url: "https://taskmatch-umber.vercel.app" }, { id: "mylokalevent", name: "MyLokalEvent", url: "https://mylokalevent.vercel.app" },
-].map((w, i) => ({ ...w, x: 150 - i * 44, z: 330 + (i % 2 ? 15 : -15), ry: i % 2 ? 0.5 : 0.2 }));
-export function createWork() {
-  const group = frame(), panes = [], loader = new THREE.TextureLoader(), W = 24, H = 15;
-  for (const w of WORK) {
-    const u = { ...G, uMap: { value: null }, uHas: { value: 0 }, uRise: { value: 0 }, uHover: { value: 0 } };
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H, 24, 1), new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, vertexShader: "varying vec2 v; varying vec3 vP,vN; void main(){ v=uv; vec3 p=position; p.z+=p.x*p.x*.012; vN=normalize(mat3(modelMatrix)*vec3(-p.x*.024,0.,1.)); vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }",
-      fragmentShader: `${NOISE}${SKY}${HAZE} uniform sampler2D uMap; uniform float uHas,uRise,uHover,uClipSea; varying vec2 v; varying vec3 vP,vN; void main(){ if(uClipSea>.5&&vP.y<${SEA.toFixed(1)}) discard; vec3 V=normalize(cameraPosition-vP),N=normalize(vN); bool back=dot(N,V)<0.; if(back) N=-N; vec2 e=min(v,1.-v)*vec2(${W}.,${H}.); float ed=min(e.x,e.y); vec2 uv=back?vec2(1.-v.x,v.y):v; vec3 im=texture2D(uMap,uv).rgb*uHas; float scan=smoothstep(uRise*1.25-.12,uRise*1.25-.2,v.y); vec3 c=mix(vec3(.02,.09,.10),im*(.80+uHover*.18),scan*(back?.35:1.)); vec3 r=skyBase(normalize(reflect(-V,N)*vec3(1.,1.,1.)+vec3(0.,.02,0.))); float F=.03+.5*pow(1.-max(dot(N,V),0.),4.); c=c*(1.-F)+r*F; c=mix(vec3(.012,.018,.02),c,smoothstep(.22,.27,ed)); c+=vec3(1.,.72,.36)*smoothstep(.10,.0,ed)*(.25+uHover*1.6); c+=vec3(1.,.62,.25)*exp(-sq((v.y-uRise*1.25+.15)*26.))*(1.-step(.99,uRise))*.9; gl_FragColor=vec4(haze(c,vP),1.); }` }));
-    m.position.set(w.x, SEA_Y - 20, w.z); m.rotation.y = w.ry; m.userData = w; group.add(m); panes.push(m); w.mesh = m;
-    w.load = (base) => loader.loadAsync(`${base}lab/work/${w.id}.webp`).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; u.uMap.value = t; u.uHas.value = 1; });
-  }
-  return { group, panes, load: (base) => Promise.allSettled(WORK.map((w) => w.load(base))), update(k, hover, time) { panes.forEach((m, i) => { const r = smooth(-0.25 + i * 0.1, 0.12 + i * 0.1, k), u = m.material.uniforms; m.position.y = SEA_Y + lerp(-9, 8.6, r) + Math.sin(time * 0.7 + i) * 0.12; u.uRise.value = r; u.uHover.value += ((hover === m ? 1 : 0) - u.uHover.value) * 0.12; }); } };
+  return { group, block, uK, load, built: () => times.filter((t) => t < uK.value).length, update(k, time) { uK.value = k; block.position.y = STREET.y + Math.sin(time * 0.6) * 0.5; } };
 }
 
 /* ---------- The nest, where the storm ends ---------- */

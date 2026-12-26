@@ -1,13 +1,14 @@
 # Halcyon
 
-Alif's lab: one unbroken flight past everything I build. A kingfisher falls out of orbit, through a storm, under the Petronas skybridge, beside a train, into the sea and past a reactor, and comes up at dawn.
+Alif's lab: one unbroken flight past everything I can do. A kingfisher falls out of orbit, through a storm, under the Petronas skybridge, beside a train, into the sea and past a reactor, and comes up at dawn. Each stop is a skill you can play with, not a project page.
 
-![Beside the train](docs/train.jpg)
+![196 models in one draw call](docs/models.jpg)
 
 | | |
 | --- | --- |
-| ![Orbit](docs/orbit.jpg) | ![Kuala Lumpur, with the storm held still](docs/kl.jpg) |
-| ![The reactor](docs/reactor.jpg) | ![The street in 2036](docs/street.jpg) |
+| ![Shaders, with the storm held still](docs/kl.jpg) | ![The X-ray lens on the train](docs/xray.jpg) |
+| ![Interaction: the reactor](docs/reactor.jpg) | ![Motion: the street in 2036](docs/street.jpg) |
+| ![Orbit](docs/orbit.jpg) | ![Sound: the gongs](docs/gongs.jpg) |
 
 ```bash
 npm install
@@ -20,14 +21,17 @@ Picking this project up? Read [HANDOFF.md](HANDOFF.md) first.
 
 ## The flight
 
-| Stop | What it shows | What you can do |
+| Skill | What it shows | What you can do |
 | --- | --- | --- |
-| Orbit | Earth, the Pleiades, NASA's rain satellite, a kingfisher drawn in starlight | Scroll to dive |
-| Kuala Lumpur | The skyline as one mesh, with windows drawn in a shader | Hold to still the storm: every raindrop stops and becomes a lens |
-| Mind the Train | A train modelled in Blender by a Python script | Hold, to slow it down |
-| One hot rock | A reactor made only of code, with the blue Cherenkov glow | Pull the control rods |
-| KakiLima | One street block, baked from the KakiLima models | Drag the year from 2026 to 2036 |
-| My work | Six projects as panes standing on a mirror sea | Click a pane to open it |
+| Alif's lab | Earth, NASA's rain satellite, a kingfisher drawn in starlight | Scroll to dive |
+| Shaders | Kuala Lumpur in the rain: water, light and windows in GLSL | Hold to still the storm. The music drops to half speed with it |
+| 3D modelling | A train modelled in Blender by a Python script | Hold, to slow it down |
+| Interaction | A reactor made only of code, with the blue Cherenkov glow | Pull the control rods |
+| Motion | One street block, baked from the KakiLima models | Drag the year from 2026 to 2036 |
+| Performance | 196 models from the three other sites, in one mesh | Point at one to read its name |
+| Sound | Eight caklempong gongs on a raft, and the five layers of the score | Click the gongs or press 1 to 8. Switch each layer on and off |
+
+**X-ray** works everywhere: a lens that shows the wireframe behind the picture, with a live count of triangles and draw calls. Press the button, or X.
 
 ## How the flight is made
 
@@ -35,14 +39,22 @@ Plain JavaScript and [Three.js](https://threejs.org/), in `src/flight/`. Everyth
 
 - `stage.js` the director: flight path, camera, light, what is visible when
 - `bird.js` *Halcyon smyrnensis*, the white-throated kingfisher, built feather by feather; the vertex shader is the skeleton
-- `space.js`, `city.js`, `weather.js`, `stops.js` the places
-- `post.js` bloom, zoom blur, grain and one tone curve
-- `sound.js` all sound, made in the browser with Web Audio, no audio files
+- `space.js`, `city.js`, `weather.js`, `stops.js`, `skills.js` the places. `skills.js` holds the flock and the gongs
+- `post.js` bloom, zoom blur, grain, one tone curve and the X-ray lens
+- `sound.js` the sound engine, see below
 - `main.js`, `style.css` the opening, the words and the controls
 
-Baked files, and what bakes them: `public/city/kl.bin` (`tools/bake-city.mjs`), `public/lab/train.glb` (`tools/blender/train.py`, then `gltfpack -cc -kn -km`), `public/lab/street.bin` (`tools/bake-street.mjs`, reads the KakiLima repository's models).
+Baked files, and what bakes them: `public/city/kl.bin` (`tools/bake-city.mjs`), `public/lab/train.glb` (`tools/blender/train.py`, then `gltfpack -cc -kn -km`), `public/lab/street.bin` (`tools/bake-street.mjs`, reads the KakiLima repository's models), `public/lab/flock.bin` (`tools/bake-flock.mjs`, reads all three repositories: 15.1 million triangles down to 357 thousand, 1.3 MB), `public/audio/score-*.mp3` (`tools/score.py`).
 
 It lowers its own resolution when frames run slow, uses lighter scenes on phones, snaps between stops for `prefers-reduced-motion`, and becomes a plain page of links without WebGL.
+
+## The sound
+
+The structure was learned from Mirage's: music split into layers that fade by scroll position, and a separate sound for each event. All the sound itself is new.
+
+- **The score.** Five layers of one 16-bar loop at 84 BPM: strings, bass, piano, sape and drums, all computed in Python by `tools/score.py` with no samples. The first chord is built on E, B and F#, the station chime. The `MIX` table in `sound.js` sets each layer's level at each stop.
+- **The world.** Rain, wind, thunder, wingbeats, bubbles, the reactor's hum and passing trains are made live with Web Audio and follow the scene. The train's wheels click on the beat. Each thing that appears on the street knocks as it lands. The street's traffic and birds are KakiLima's own sound files.
+- **The hands.** Hover, press, release, slider notches, menu, X-ray and hold each have their own sound.
 
 ## Version history
 
@@ -114,7 +126,7 @@ Built in conversation with Claude. Work was split by model: the building and edi
 
 ## Data and credits
 
-- `public/lab/street.bin`: from the KakiLima repository's models. `public/lab/work/*.webp`: screens of the owner's own projects.
+- `public/lab/street.bin` and `public/audio/street-*.mp3`: from the KakiLima repository. `public/lab/flock.bin`: from the owner's three repositories (NASA's satellites are left out).
 - `public/city/kl.bin`: baked from the skyline models listed below, with the same attribution notes.
 - The train and railway are independent concepts, not official projects.
 - Font on the main page: [Anybody](https://github.com/Etcetera-Type-Co/Anybody), via Fontsource (SIL OFL).
