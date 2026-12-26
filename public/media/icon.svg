@@ -1,1 +1,106 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#04222b"/><path d="M26 22C38 14 54 20 58 35C61 47 58 57 54 64H30C31 54 28 46 22 40C18 35 18 28 26 22Z" fill="#6b2413"/><path d="M24 41C32 43 40 49 44 64H28C29 55 28 48 24 41Z" fill="#fbf6ea"/><path d="M50 22C60 29 62 44 58 64H64V26C60 22 55 20 50 22Z" fill="#1c8fd0"/><path d="M2 30L27 21C23 26 21 30 21 34Z" fill="#ff6a3d"/><path d="M2 30L21 34C21 37 22 39 24 41L16 38Z" fill="#c92a10"/><circle cx="37" cy="30" r="4.6" fill="#120805"/><circle cx="35.6" cy="28.4" r="1.5" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="h-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#021119"/>
+      <stop offset="56%" stop-color="#062738"/>
+      <stop offset="76%" stop-color="#19596d"/>
+      <stop offset="83%" stop-color="#eab976"/>
+      <stop offset="86%" stop-color="#fbe6bc"/>
+      <stop offset="87.2%" stop-color="#144352"/>
+      <stop offset="100%" stop-color="#04151e"/>
+    </linearGradient>
+    <radialGradient id="h-sun" cx="56%" cy="84%" r="44%">
+      <stop offset="0%" stop-color="#fff4d6" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#f2c47c" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#f2c47c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="h-cyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4ae8ff"/>
+      <stop offset="55%" stop-color="#1996db"/>
+      <stop offset="100%" stop-color="#0d5799"/>
+    </linearGradient>
+    <linearGradient id="h-far" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2ac8f2"/>
+      <stop offset="65%" stop-color="#116cb2"/>
+      <stop offset="100%" stop-color="#0a3b69"/>
+    </linearGradient>
+    <linearGradient id="h-beak-u" x1="0" y1="0.2" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff6e3f"/>
+      <stop offset="100%" stop-color="#ff3b14"/>
+    </linearGradient>
+    <linearGradient id="h-beak-l" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#c9270c"/>
+      <stop offset="100%" stop-color="#871404"/>
+    </linearGradient>
+    <linearGradient id="h-refl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2cd0f5" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#04151e" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="h-clip"><rect width="512" height="512"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#h-clip)">
+    <rect width="512" height="512" fill="url(#h-sky)"/>
+    <rect width="512" height="512" fill="url(#h-sun)"/>
+    <rect x="0" y="438" width="512" height="2.5" fill="#fff5da" opacity="0.8"/>
+
+    <!-- Minimal water-skim ripple & soft reflection -->
+    <ellipse cx="148" cy="466" rx="84" ry="10" fill="none" stroke="#f7dfb0" stroke-width="2" opacity="0.5"/>
+    <ellipse cx="148" cy="466" rx="40" ry="4.5" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.72"/>
+    <polygon points="104,441 214,441 186,496 124,496" fill="url(#h-refl)"/>
+
+    <!-- FAR WING — sleek swept tapered aerodynamic silhouette -->
+    <polygon points="246,238 256,82 284,114 278,224" fill="#091722"/>
+    <polygon points="234,244 226,102 256,82 258,230" fill="#1061a6"/>
+    <polygon points="218,254 202,132 226,102 246,238" fill="url(#h-far)"/>
+    <polygon points="222,250 250,152 276,214 246,246" fill="#8b3416"/>
+
+    <!-- TAIL — razor-sharp angled kingfisher tail wedge -->
+    <polygon points="178,318 82,386 116,396 202,338" fill="#0c487d"/>
+    <polygon points="184,312 96,368 122,378 200,326" fill="#24b3eb"/>
+
+    <!-- MAIN BODY CORE (seamless foundation so zero gaps can ever show) -->
+    <polygon points="168,310 236,248 286,218 338,236 326,294 274,338 186,348" fill="#6b2310"/>
+
+    <!-- NEAR WING — sweeping tapered primaries with sharp feathered notches -->
+    <!-- Jet-black primary wingtips -->
+    <polygon points="44,114 106,158 92,176 34,142" fill="#08131c"/>
+    <polygon points="34,142 104,180 94,200 32,174" fill="#0b1a26"/>
+    <polygon points="32,174 110,206 104,228 44,210" fill="#0e2230"/>
+    <polygon points="44,210 120,236 114,256 66,244" fill="#122a3b"/>
+    <!-- Electric turquoise & cerulean faceted flight feathers -->
+    <polygon points="62,128 192,204 166,242 54,174" fill="#4ce9ff"/>
+    <polygon points="54,174 182,232 162,270 64,224" fill="url(#h-cyan)"/>
+    <polygon points="78,228 186,264 170,298 106,276" fill="#126db5"/>
+    <polygon points="154,244 236,274 202,316 146,286" fill="#0c4c85"/>
+    <!-- Warm chestnut wing coverts wrapping seamlessly into shoulder -->
+    <polygon points="148,196 244,238 228,268 138,232" fill="#a8411f"/>
+    <polygon points="138,232 228,268 206,290 130,256" fill="#732510"/>
+
+    <!-- CHESTNUT BELLY SHADOW & RIM -->
+    <polygon points="170,310 256,272 288,302 254,344 182,348" fill="#641f0d"/>
+    <polygon points="182,348 254,344 276,326 226,352 174,350" fill="#461307"/>
+
+    <!-- SIGNATURE WHITE THROAT & BREAST -->
+    <polygon points="274,246 342,236 332,292 282,334 252,320 258,268" fill="#fbf6ea"/>
+    <polygon points="282,334 332,292 316,322 268,342" fill="#e2d7c4"/>
+    <polygon points="274,246 342,236 338,254 272,262" fill="#ffffff"/>
+
+    <!-- HEAD & CROWN (clean aerodynamic silhouette) -->
+    <polygon points="244,220 298,176 352,190 342,238 272,248" fill="#9c3b1b"/>
+    <polygon points="244,220 298,176 344,184 300,202" fill="#c4542a"/>
+    <polygon points="244,220 272,248 238,264 226,238" fill="#6e2410"/>
+    <!-- Electric cyan nape streak -->
+    <polygon points="226,238 250,218 260,238 236,256" fill="#20a8e6"/>
+
+    <!-- RAZOR-SHARP TWO-FACET VERMILION BEAK -->
+    <polygon points="344,192 486,158 350,222" fill="url(#h-beak-u)"/>
+    <polygon points="344,192 486,158 348,205" fill="#ff966b" opacity="0.6"/>
+    <polygon points="350,222 486,158 340,236" fill="url(#h-beak-l)"/>
+
+    <!-- EYE -->
+    <circle cx="322" cy="208" r="11.5" fill="#0d0706"/>
+    <circle cx="318.5" cy="204.5" r="3.6" fill="#ffffff"/>
+    <circle cx="325.5" cy="211.5" r="1.4" fill="#5ce1ff" opacity="0.75"/>
+  </g>
+</svg>
