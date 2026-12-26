@@ -12,12 +12,12 @@ export function createSpace(base, { small }) {
   const loader = new THREE.TextureLoader();
   const tex = (f, srgb) => loader.loadAsync(`${base}earth/${f}`).then((t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; return t; });
   const kl = geoDir(3.14, 101.69);
-  const u = { ...G, uDay: { value: null }, uLights: { value: null }, uCloud: { value: null }, uNorm: { value: null }, uSpaceSun: { value: sun }, uKl: { value: new THREE.Vector3() }, uNear: { value: 0 } };
+  const u = { ...G, uDay: { value: null }, uLights: { value: null }, uCloud: { value: null }, uNorm: { value: null }, uSpaceSun: { value: sun }, uKl: { value: new THREE.Vector3() }, uNear: { value: 0 }, uEast: { value: new THREE.Vector3() }, uNorth: { value: new THREE.Vector3() }, uScan: { value: 0 }, uFall: { value: 0 }, uLine: { value: 0 } };
   const earth = new THREE.Mesh(new THREE.SphereGeometry(R, small ? 96 : 160, small ? 64 : 110), new THREE.ShaderMaterial({
     uniforms: u,
     vertexShader: `varying vec2 vUv; varying vec3 vN,vP,vO; void main(){ vUv=uv; vO=normal; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */ `${NOISE}
-      uniform sampler2D uDay,uLights,uCloud,uNorm; uniform vec3 uSpaceSun,uKl; uniform float uTime,uNear;
+      uniform sampler2D uDay,uLights,uCloud,uNorm; uniform vec3 uSpaceSun,uKl; uniform float uTime,uNear,uScan,uLine,uFall; uniform vec3 uEast,uNorth;
       varying vec2 vUv; varying vec3 vN,vP,vO;
       void main(){
         vec3 N=normalize(vN),V=normalize(cameraPosition-vP);
@@ -38,8 +38,12 @@ export function createSpace(base, { small }) {
         // lightning over the peninsula, seen from above
         float t=floor(uTime*7.),fl=step(.72,h11(t))*h11(t+3.); vec3 lp=normalize(uKl+(vec3(h11(t+1.),h11(t+5.),h11(t+9.))-.5)*.10);
         c+=storm*fl*exp(-distance(vO,lp)*70.)*vec3(.65,.85,1.)*5.;
+        if(uScan>.01&&kd<.2){ // what the satellite's radar sees: rain, in coloured cells, freshest behind the beam
+          vec2 g=vec2(dot(vO,uEast),dot(vO,uNorth)),id=floor(g/.0042),ce=abs(fract(g/.0042)-.5); float r=length(id*.0042),x=fbm(id*.17+3.)*1.25*smoothstep(.150,.03,r+(h21(id)-.5)*.02); vec3 rc=mix(vec3(.02,.30,.55),vec3(.05,.85,.45),smoothstep(.22,.42,x)); rc=mix(rc,vec3(1.,.80,.12),smoothstep(.46,.60,x)); rc=mix(rc,vec3(1.,.22,.05),smoothstep(.64,.78,x));
+          float dl2=abs(g.y-uLine),fresh=exp(-dl2*16.); c+=uScan*rc*smoothstep(.16,.26,x)*step(max(ce.x,ce.y),.41)*(.28+1.2*fresh); c+=uScan*vec3(.5,.95,1.)*exp(-dl2*900.)*smoothstep(.135,.12,abs(g.x))*1.6; }
         float f=pow(1.-max(dot(N,V),0.),2.6); c+=vec3(.13,.42,1.)*f*(smoothstep(-.28,.5,dl)*1.5+.035);
-        c=mix(c,vec3(.10,.15,.19),uNear);
+        if(uFall>.001){ float a=fbm3(vO*420.+vec3(0.,uTime*.03,0.)),b=fbm3(vO*1400.+a*2.); float k=.35+1.5*smoothstep(.30,.72,a*.65+b*.35); c=mix(c,c*k*vec3(.20,.34,.48),uFall); c+=uFall*step(.62,h11(t+17.))*h11(t+23.)*smoothstep(.45,.75,a)*exp(-distance(vO,lp)*26.)*vec3(.45,.70,1.)*1.2; }
+        c=mix(c,vec3(.05,.09,.13),uNear);
         gl_FragColor=vec4(c,1.);
       }` }));
   planet.add(earth);
@@ -56,7 +60,7 @@ export function createSpace(base, { small }) {
   // KL's direction is turned to face up, north ahead; `ahead` tips it toward the horizon for the opening
   const north = new THREE.Vector3(0, 1, 0).addScaledVector(kl, -kl.y).normalize(), east = north.clone().cross(kl);
   const q0 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)).multiply(new THREE.Matrix4().makeBasis(east, kl, north.clone().negate()).transpose()));
-  const qx = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0); u.uKl.value.copy(kl);
+  const qx = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0); u.uKl.value.copy(kl); u.uEast.value.copy(east); u.uNorth.value.copy(north);
 
   // stars
   const rnd = seeded(41), N = small ? 1800 : 4200, sp = [], sa = [];
@@ -80,24 +84,31 @@ export function createSpace(base, { small }) {
 
   // GPM, the satellite that measures the world's rain
   const sat = new THREE.Group(); group.add(sat); sat.visible = false;
-  const key = new THREE.DirectionalLight(0xfff0dd, 4.2); key.position.copy(sun); const fill = new THREE.HemisphereLight(0x5b8fd8, 0x1c3c70, 1.1); group.add(key, fill);
+  // its radar beam: a fan of light from the dish down to a line across the storm
+  const fg = new THREE.BufferGeometry(); { const n = 40, a = [], b = [], ix = []; for (let i = 0; i <= n; i++) { a.push(0, 0, 0, 0, 0, 0); b.push(i / n, 0, i / n, 1); if (i < n) ix.push(i * 2, i * 2 + 1, i * 2 + 3); } fg.setAttribute("position", new THREE.Float32BufferAttribute(a, 3)); fg.setAttribute("k", new THREE.Float32BufferAttribute(b, 2)); fg.setIndex(ix); }
+  const fu = { ...G, uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector3() }, uScan: u.uScan }, fan = new THREE.Mesh(fg, new THREE.ShaderMaterial({ uniforms: fu, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec2 k; uniform vec3 uA,uB,uC; varying vec2 q; void main(){ q=k; gl_Position=projectionMatrix*viewMatrix*vec4(mix(uA,mix(uB,uC,k.x),k.y),1.); }`,
+    fragmentShader: `${NOISE} uniform float uTime,uScan; varying vec2 q; void main(){ float e=smoothstep(0.,.08,q.x)*smoothstep(1.,.92,q.x); float pulse=.55+.45*sin(q.y*70.-uTime*16.); float ray=.6+.4*vn(vec2(q.x*46.,uTime*3.)); gl_FragColor=vec4(vec3(.30,.80,1.)*e*ray*(.055+.05*pulse)*uScan*smoothstep(.0,.03,q.y)*(1.-q.y*.55),1.); }` })); fan.frustumCulled = false; group.add(fan);
+  const key = new THREE.DirectionalLight(0xfff0dd, 4.2); key.position.copy(sun); const fill = new THREE.HemisphereLight(0x5b8fd8, 0x1c3c70, 1.1); const front = new THREE.DirectionalLight(0xcfe4ff, 2.6); front.position.set(0.55, 0.35, 0.75); group.add(key, fill, front);
   async function loadSatellite() {
     const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import("three/examples/jsm/loaders/GLTFLoader.js"), import("three/examples/jsm/loaders/DRACOLoader.js")]);
     const d = new DRACOLoader().setDecoderPath(`${base}draco/`), g = await new GLTFLoader().setDRACOLoader(d).loadAsync(`${base}models/gpm.glb`); d.dispose();
-    const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), k = 15 / Math.max(s.x, s.y, s.z);
+    const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), k = 17 / Math.max(s.x, s.y, s.z);
     g.scene.scale.multiplyScalar(k); g.scene.position.sub(c.multiplyScalar(k)); sat.add(g.scene); sat.visible = true;
   }
   return {
-    group, sun, su,
+    group, sun, su, sat,
     load: () => Promise.all([tex(small ? "earth-day-2k-2.webp" : "earth-day-4k-2.webp", true).then((t) => (u.uDay.value = t)), tex("earth-lights-1.webp", true).then((t) => (u.uLights.value = t)), tex("earth-clouds-1.webp").then((t) => (u.uCloud.value = t)), tex(small ? "earth-normal-2k-1.webp" : "earth-normal-4k-1.webp").then((t) => (u.uNorm.value = t))]),
     loadSatellite,
-    update(q, time) {
-      const p = q < 0.11 ? (q / 0.11) * 0.13 : 0.13 + ((q - 0.11) / 0.09) * 0.17; // orbit, then the fall
+    update(q, time, gate = 0, tall = false) {
+      const p = q < 0.06 ? (q / 0.06) * 0.13 : 0.13 + ((q - 0.06) / 0.14) * 0.17; // orbit, then the fall
       const fall = smooth(0.13, 0.3, p), h = lerp(250, 26, Math.pow(fall, 0.72));
       planet.position.set(0, -(R + h), 0);
-      planet.quaternion.copy(qx.setFromAxisAngle(X, lerp(-0.36, 0, smooth(0, 0.24, p)))).multiply(q0);
-      u.uNear.value = smooth(0.25, 0.3, p); su.uFade.value = 1 - smooth(0.17, 0.27, p) * 0.85;
-      sat.position.set(-30 + p * 90, 8 + p * 60, -52 + p * 60); sat.rotation.set(0.5 + time * 0.03, -0.7 + time * 0.05 + p * 5, 0.35);
+      planet.quaternion.copy(qx.setFromAxisAngle(X, lerp(lerp(-0.3, -0.235, gate), 0, smooth(0, 0.24, p)))).multiply(q0);
+      u.uFall.value = smooth(0.13, 0.215, p); u.uNear.value = smooth(0.25, 0.3, p); su.uFade.value = 1 - smooth(0.17, 0.27, p) * 0.85;
+      sat.position.set((tall ? -5 : -17) + p * 50, (tall ? 11 : 6) + p * 170, -34 + p * 130); sat.rotation.set(0.5 + Math.sin(time * 0.11) * 0.16, -0.7 + time * 0.035 + p * 2, 0.3);
+      u.uScan.value = Math.max(gate, 1 - smooth(0.02, 0.07, q)); const n = Math.sin(time * 0.42) * 0.1; u.uLine.value = n; planet.updateMatrixWorld(); fan.visible = sat.visible && u.uScan.value > 0.01;
+      const edge = (e, out) => out.copy(kl).addScaledVector(east, e).addScaledVector(north, n).normalize().multiplyScalar(R + 2).applyMatrix4(planet.matrixWorld); fu.uA.value.copy(sat.position).y -= 1.5; edge(-0.125, fu.uB.value); edge(0.125, fu.uC.value);
     },
   };
 }

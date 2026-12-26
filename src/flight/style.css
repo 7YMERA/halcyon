@@ -65,15 +65,15 @@ button { background: none; border: 0; cursor: pointer; }
 .lid { position: absolute; left: 0; right: 0; height: 50.2%; background: #000; }
 .lid--a { top: 0; transform: translateY(calc(var(--slit) * -100%)); }
 .lid--b { bottom: 0; transform: translateY(calc(var(--slit) * 100%)); }
-.is-reel .lid { transition: none; }
-.is-reel { --reel: 1; }
 #intro::after { content: ""; position: absolute; left: 50%; bottom: 12vh; width: 120px; height: 2px; background: var(--ink); transform: translateX(-50%) scaleX(var(--load)); transition: opacity .5s; }
-.is-reel #intro::after, .is-ready #intro::after, .is-flying #intro::after { opacity: 0; }
-.intro__card { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; text-align: center; visibility: hidden; }
-.is-ready .intro__card, .is-flying .intro__card { visibility: visible; }
-.intro__line { font-variation-settings: "wdth" 112, "wght" 460; font-size: clamp(28px, 4.2vw, 62px); line-height: 1.08; letter-spacing: -.015em; text-shadow: 0 0 40px rgba(var(--shade), .8); }
-#enter { min-height: 62px; padding: 0 30px; background: var(--ink); color: #04141a; font-size: 21px; font-variation-settings: "wdth" 112, "wght" 640; transition: font-variation-settings .35s; }
-#enter:hover { font-variation-settings: "wdth" 136, "wght" 740; }
+.is-gate #intro::after, .is-reel #intro::after, .is-ready #intro::after, .is-flying #intro::after { opacity: 0; }
+.intro__card { position: absolute; left: 0; right: 0; bottom: calc(7vh + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 14px; text-align: center; visibility: hidden; text-shadow: 0 0 26px rgba(0, 8, 14, .9); }
+#intro::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; background: linear-gradient(0deg, rgba(0, 8, 20, .9), rgba(0, 10, 24, .62) 34%, transparent 66%); } .is-gate #intro::before { opacity: 1; }
+.intro__lab { font-size: clamp(19px, 1.7vw, 25px); }
+.intro__word { position: absolute; left: var(--pad); right: var(--pad); bottom: calc(var(--pad) + env(safe-area-inset-bottom)); font-variation-settings: "wdth" 122, "wght" 560; font-size: clamp(38px, 7.4vw, 116px); line-height: .98; letter-spacing: -.02em; color: var(--ink); text-shadow: 0 0 44px rgba(var(--shade), .75); }
+.is-gate .intro__gate, .is-ready .intro__drop, .is-flying .intro__drop { visibility: visible; }
+.bracket { min-height: 62px; padding: 0 30px; background: var(--ink); color: #04141a; font-size: 21px; font-variation-settings: "wdth" 112, "wght" 640; transition: font-variation-settings .35s; }
+.bracket:hover { font-variation-settings: "wdth" 136, "wght" 740; }
 .intro__hint { font-size: 17px; opacity: .85; }
 
 #menu { position: fixed; inset: 0; z-index: 25; padding: 92px var(--pad) var(--pad); background: rgba(1, 10, 14, .86); backdrop-filter: blur(14px); display: grid; align-content: center; justify-items: start; gap: clamp(6px, 1.6vh, 18px); overflow: auto; }
@@ -88,7 +88,6 @@ button { background: none; border: 0; cursor: pointer; }
 #end.on { opacity: 1; visibility: visible; }
 #end p { text-shadow: 0 0 14px rgba(255, 236, 205, .55); max-width: 44ch; }
 .end__go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
-.bar { transition: opacity .3s; } .is-cross #tools { opacity: 0; visibility: hidden; } .is-cross #tools button { pointer-events: none; } .is-cover .bar, .is-cover #alt { opacity: 0; }
 #tools { transition: opacity .3s, visibility .3s; }
 .is-hot-bird #end { cursor: pointer; }
 .is-rewind .cap, .is-rewind #tools, .is-rewind #end { opacity: 0 !important; visibility: hidden !important; }
@@ -111,3 +110,4 @@ button { background: none; border: 0; cursor: pointer; }
 }
 @media (max-height: 520px) { #end { gap: 6px; padding-top: 64px; } #end h2 { font-size: 32px; margin: 0; } #menu { padding-top: 64px; } #menu b { font-size: 24px; } #menu span { font-size: 15px; } .cap .made { display: none; } .cap h1, .cap h2 { font-size: 34px; } .cap p { margin-top: 6px; } .go { margin-top: 8px; min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; } }
+.is-reel { --ink: #f4f1ea !important; --shade: 0, 14, 20 !important; } .is-reel .intro__word { text-shadow: 0 0 40px rgba(0, 14, 20, .75), 0 2px 6px rgba(0, 14, 20, .5); }

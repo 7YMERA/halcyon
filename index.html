@@ -18,11 +18,11 @@
   </header>
 
   <main id="top">
-    <section class="cap" data-act="orbit" data-in="-1" data-out="0.105">
+    <section class="cap" data-act="orbit" data-in="-1" data-out="0.055">
       <h1 data-decode>Alif's lab</h1>
       <p>Everything I can do, in one flight. Scroll to dive.</p>
     </section>
-    <section class="cap" data-act="kl" data-in="0.322" data-out="0.404">
+    <section class="cap" data-act="kl" data-in="0.322" data-out="0.405">
       <h2 data-decode>Shaders</h2>
       <p>Rain, streets and every lit window, written as maths.</p>
       <p class="used">GLSL, used in <a href="https://7ymera.github.io" target="_blank" rel="noopener">7ymera.github.io</a></p>
@@ -38,13 +38,13 @@
       <label class="dial"><span>Control rods</span><input id="rods" type="range" min="0" max="1" step="0.01" value="1" /><span class="dial__ends" aria-hidden="true"><b>In</b><b>Out</b></span></label>
       <p class="used">JavaScript, used in <a href="https://7ymera.github.io/lab/#reactor" target="_blank" rel="noopener">the reactor lab</a></p>
     </section>
-    <section class="cap" data-act="street" data-in="0.738" data-out="0.814">
+    <section class="cap" data-act="street" data-in="0.738" data-out="0.822">
       <h2 data-decode>Motion</h2>
       <p>Ten years of one street, in one drag.</p>
       <label class="dial"><span>Year</span><input id="year" type="range" min="0" max="1" step="0.01" value="0" /><span class="dial__ends" aria-hidden="true"><b>2026</b><b>2036</b></span></label>
       <p class="used">Three.js, used in <a href="https://kakilima-my.vercel.app" target="_blank" rel="noopener">KakiLima</a></p>
     </section>
-    <section class="cap" data-act="models" data-in="0.853" data-out="0.892">
+    <section class="cap" data-act="models" data-in="0.842" data-out="0.893">
       <h2 data-decode>Performance</h2>
       <p>196 of my models in one draw call.</p>
       <p class="used">15 million triangles, cut to 357 thousand</p>
@@ -64,10 +64,14 @@
 
   <div id="intro" role="dialog" aria-label="Welcome">
     <div class="lid lid--a"></div><div class="lid lid--b"></div>
-    <div class="intro__card">
-      <p class="intro__line">A kingfisher, a storm,<br />and everything I can do.</p>
-      <button id="enter" disabled>[ Begin descent ]</button>
-      <p class="intro__hint">Best with sound on</p>
+    <div class="intro__card intro__gate">
+      <p class="intro__lab">Alif's lab</p>
+      <button id="go" class="bracket" disabled>[ Enter ]</button>
+      <p class="intro__hint">Turn your sound on</p>
+    </div>
+    <p class="intro__word" id="reel-word" aria-live="polite"></p>
+    <div class="intro__card intro__drop">
+      <button id="enter" class="bracket" disabled>[ Begin descent ]</button>
     </div>
   </div>
 
