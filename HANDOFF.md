@@ -2,10 +2,39 @@
 
 Read this first; it assumes none of the earlier conversation. README is the public face.
 
+## 0. Read this first: the main page was rebuilt (December 2026)
+
+`index.html` is now "7YMERA's lab", a Three.js flight in `src/flight/`. README.md explains the files. Sections 2 to 4 below describe the older PlayCanvas page, now `classic.html`, except where the owner's taste is concerned: that still holds.
+
+- **Name.** Stays halcyon, always lowercase on the page, as the owner asked (the species name keeps its capital). The owner looked at alternatives in December 2026 and kept it. On the new page it lives only in `src/brand.js`.
+- **Owner's wishes for this version.** A lab of their skills, drawn from their three other sites; Mirage's kind of opening and end card; high-definition trains; sound; "very very me".
+- **Skills, not projects.** The owner asked for this: every stop is a skill, and a project appears only as a small "used in" link. Don't bring back project cards.
+- **Sound.** Mix levels are the `MIX` table in `sound.js`. Change the tune in `tools/score.py`, then run it. The mp3s carry one spare second at each end so the loop has no gap: keep `PRE` and `LOOP` in step with the script.
+- **The map.** Kuala Lumpur's ground is the portfolio's master plan (`plan-3`), at the portfolio's scale and origin. Streets are planned around the buildings, not surveyed, so don't call them the real streets of KL. If the bird's path near the city changes, check it against `kl.bin` for clearance.
+- **No transitions.** The owner tried portal-style transitions between scenes and turned them down: they cut the flight and the music. Keep one unbroken shot, and keep the kingfisher in the picture. After moving any path, check where she lands on screen at every step of `p`, on a wide and a tall screen.
+- **The back view.** In orbit the camera stays behind her. The owner doesn't want to see her face there; that is for the ending.
+- **The cloud.** `createDeck` in `weather.js` marches a volume at half size into its own picture, which is laid 30 m from the camera, so she is always in front of it. Slow motion there is `auto` in `stage.js`; it shares the hold's uniform.
+- **The waterline.** When the camera is within 0.85 m of the sea near the reactor, `frame()` draws the water and the air separately and `lens.js` joins them. `BREACH` is the moment she breaks out.
+- **Scroll is not p.** `ride.js` maps one to the other, so a stretch can be made longer without moving any keys. Tests must scroll to `__px(p)`, not `p * height`.
+- **The cruise.** After 0.9 s without input the scroll drifts on (`CRUISE`, in p a second). It rests at 0 in orbit, at the reactor, the street and the gongs, and stays off after someone plays a gong or drags a slider, until they scroll. Off with reduced motion.
+- **Her path.** `path()` in `stage.js`, not `birdAt()`: from 0.9 to 0.936 she is on a circle, and `off` is how far the clock has carried her. She leaves on a curve that starts wherever she is, so she never snaps. The owner noticed the old snap; check turn per frame after changing it.
+- **No X-ray.** The owner had it removed: nobody used it and the button broke the immersion. Do not bring it back. The hold has no button either, only a hint (`hint()` in `main.js`).
+- **The curtain.** After the peeks: a second of black, then the lids open sideways (`.is-curtain`).
+- **The opening.** Climb (loading), gate (`#go`), blurred peeks, then the curtain and she is there. One click only; the owner turned down a second button, words over the peeks and a literal camera shutter. "Shutter" means a quick cut to black (`inp.black`) between scenes. The list is `peeks` in `main.js`; keep cuts under three a second, for people sensitive to flashing. Sound starts at `#go`, and a click skips the peeks.
+- **The ending and the rewind.** The kingfisher's head, bill and blink are `uHead`, `uBeak` and `uBlink` in `bird.js`, driven by `head()` in `stage.js`. The owner wanted the ending to be about her: no black screen. Fly again scrolls back over 8 seconds with `input.rewind` on, which turns the clocks round; reduced motion jumps instead.
+- **She never turns round beside the train.** The owner saw her face backwards there. `track(keys, true)` keeps her path from swinging past its keys, her heading is pinned to the track from .46 to .556, and `qs` limits how fast she can turn. She glides there with still wings and vortices (`air.js`). After moving a key, check heading and turn per frame, forwards and backwards.
+- **Out of the water** she rises on her back and rolls level between .7095 and .7245. That half roll replaced a 180-degree snap.
+- **By the core** she is starlight (`lightK`), because the owner asked how a bird survives there. Keep the shield invisible except where a spark hits: a whole bubble looked cheap.
+- **The bill cursor** sets its position straight from the pointer event. Never smooth it.
+- **The trailer** has no words except a small halcyon and the end card, as the owner asked. They wanted music from ElevenLabs; its free generator was busy, so `score.py` stands in. A new track should keep 120 BPM and hits at 12, 14.5, 18, 34, 38, 54 and 58 seconds.
+- **Checking pictures without a graphics card.** Open `/?shot&q=1` and call `__shot(p, frames, {hold, rods, year})` in the console: it draws single frames at scroll position `p` (0 to 1). For words on the page as well, take a screenshot of the same page.
+- **Traps.** `pow()` with a negative base is undefined in GLSL: use `sq()`. The sea and raindrops read a mirror picture that is flipped left to right. Moving a stop means moving the bird, camera and look keys in `stage.js` together.
+- **Not tested:** a real graphics card, a real phone, how the sound mix feels by ear.
+
 ## 1. What the owner wants (outranks any choice of mine)
 
 - **Showcase first.** Cool, immersive, epic, not informative. Few words; never add paragraphs or labels.
-- **Name stays Halcyon.** Cyber + cosmic. Malaysia is the destination, the project is global.
+- **Name stays Halcyon**. Cyber + cosmic. Malaysia is the destination, the project is global.
 - **No loading numbers.** The curtain's seam fills silently; a bracketed "Begin descent" button appears when ready.
 - **Sound on by default** (starts on the Begin click). HUD button mutes.
 - **English only** unless told otherwise.

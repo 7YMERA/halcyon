@@ -1,0 +1,9 @@
+/* the pointer: a kingfisher's bill */
+.has-bill, .has-bill * { cursor: none !important; }
+#bill { position: fixed; z-index: 90; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .2s; will-change: transform; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55)); } .has-bill #bill { opacity: 1; }
+#bill svg { display: block; overflow: visible; margin: -1.5px 0 0 -1.5px; } .bill__turn { transform-origin: 1.5px 1.5px; } .bill__top, .bill__low { transform-origin: 33px 33px; transition: transform .16s cubic-bezier(.3, 1.6, .5, 1); }
+#bill.is-open .bill__top, #bill.is-hot .bill__top { transform: rotate(9deg); } #bill.is-open .bill__low, #bill.is-hot .bill__low { transform: rotate(-13deg); }
+#bill.is-down .bill__top, #bill.is-down .bill__low { transform: none !important; transition-duration: .05s; }
+#bill i { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px; border-radius: 50%; border: 2px solid #f4f1ea; opacity: 0; transform: scale(.15); } #bill.is-peck i { animation: peck .5s ease-out; }
+@keyframes peck { 0% { opacity: .9; transform: scale(.15); } 100% { opacity: 0; transform: scale(1); } }
+.is-plain #bill { display: none; } @media (prefers-reduced-motion: reduce) { #bill.is-peck i { animation: none; } }
