@@ -1,17 +1,58 @@
 # Halcyon
 
-A scroll-driven descent through the light of the world: from a NASA satellite in orbit, down through the cloud, to Kuala Lumpur at night, and then into an exploded-view "lab" where the skyline's landmarks are taken apart section by section.
+Alif's lab: one unbroken flight past everything I build. A kingfisher falls out of orbit, through a storm, under the Petronas skybridge, beside a train, into the sea and past a reactor, and comes up at dawn.
 
-Live: https://halcyon-xmr.vercel.app/ (the particle lab is at `/lab.html`)
+![Beside the train](docs/train.jpg)
 
-Picking this project up? Read [HANDOFF.md](HANDOFF.md) first: the owner's preferences, current state, open issues and the traps to avoid.
-
-Real-time WebGL with PlayCanvas (main page) and Three.js (the lab), React, GSAP and Lenis. It respects `prefers-reduced-motion` and falls back to a plain page if WebGL is unavailable. It is a showcase, so there is almost no text on purpose.
+| | |
+| --- | --- |
+| ![Orbit](docs/orbit.jpg) | ![Kuala Lumpur, with the storm held still](docs/kl.jpg) |
+| ![The reactor](docs/reactor.jpg) | ![The street in 2036](docs/street.jpg) |
 
 ```bash
 npm install
 npm run dev
 ```
+
+**Changing the name:** edit `NAME` in `src/brand.js`. The page, the tab title and the opening all follow. (The old pages, this README and the repository keep their own copies.)
+
+Picking this project up? Read [HANDOFF.md](HANDOFF.md) first.
+
+## The flight
+
+| Stop | What it shows | What you can do |
+| --- | --- | --- |
+| Orbit | Earth, the Pleiades, NASA's rain satellite, a kingfisher drawn in starlight | Scroll to dive |
+| Kuala Lumpur | The skyline as one mesh, with windows drawn in a shader | Hold to still the storm: every raindrop stops and becomes a lens |
+| Mind the Train | A train modelled in Blender by a Python script | Hold, to slow it down |
+| One hot rock | A reactor made only of code, with the blue Cherenkov glow | Pull the control rods |
+| KakiLima | One street block, baked from the KakiLima models | Drag the year from 2026 to 2036 |
+| My work | Six projects as panes standing on a mirror sea | Click a pane to open it |
+
+## How the flight is made
+
+Plain JavaScript and [Three.js](https://threejs.org/), in `src/flight/`. Everything on screen is a function of one number, the scroll position, so it can be scrubbed both ways.
+
+- `stage.js` the director: flight path, camera, light, what is visible when
+- `bird.js` *Halcyon smyrnensis*, the white-throated kingfisher, built feather by feather; the vertex shader is the skeleton
+- `space.js`, `city.js`, `weather.js`, `stops.js` the places
+- `post.js` bloom, zoom blur, grain and one tone curve
+- `sound.js` all sound, made in the browser with Web Audio, no audio files
+- `main.js`, `style.css` the opening, the words and the controls
+
+Baked files, and what bakes them: `public/city/kl.bin` (`tools/bake-city.mjs`), `public/lab/train.glb` (`tools/blender/train.py`, then `gltfpack -cc -kn -km`), `public/lab/street.bin` (`tools/bake-street.mjs`, reads the KakiLima repository's models).
+
+It lowers its own resolution when frames run slow, uses lighter scenes on phones, snaps between stops for `prefers-reduced-motion`, and becomes a plain page of links without WebGL.
+
+## Version history
+
+1. **Halcyon, the descent.** Satellite, cloud, Kuala Lumpur, in PlayCanvas and React. Its notes are kept below.
+2. **The six-act showcase.** Kept, still playable, at `/classic.html`. The particle lab is at `/lab.html`.
+3. **Alif's lab, this version.** A total rebuild around the bird the project was named after. The opening follows the *structure* of [Mirage](https://mirage-miii.vercel.app/) (name, glimpses, button, dive). No code or assets were taken from it.
+
+---
+
+# Notes from the earlier versions
 
 ## Where this came from
 
@@ -72,6 +113,11 @@ URL switch: `?debug` exposes `window.__stage` (and `window.__lab` on the lab pag
 Built in conversation with Claude. Work was split by model: the building and edits on one model, mechanical audits (accessibility, leaks, GLSL correctness, dead code) on a small fast model, and a senior review on the largest model for judgment calls (scroll feel, GPU cost, what looks cheap). Each round's findings were fixed before moving on.
 
 ## Data and credits
+
+- `public/lab/street.bin`: from the KakiLima repository's models. `public/lab/work/*.webp`: screens of the owner's own projects.
+- `public/city/kl.bin`: baked from the skyline models listed below, with the same attribution notes.
+- The train and railway are independent concepts, not official projects.
+- Font on the main page: [Anybody](https://github.com/Etcetera-Type-Co/Anybody), via Fontsource (SIL OFL).
 
 - `public/models/gpm.glb`, `trmm.glb`, `aim.glb`: NASA satellite models from [NASA 3D Resources](https://nasa3d.arc.nasa.gov/). NASA media is generally free to use; see NASA's media usage guidelines. This project is not endorsed by NASA.
 - `public/models/klcc.json`, `menara_kl.json`, `merdeka118.json`, `exchange106.json`, `klcc_district.json`, `facade_night.jpg`: from [7YMERA/7ymera.github.io](https://github.com/7YMERA/7ymera.github.io) (`assets/city/`). The landmark models are SketchUp exports and the district comes from OpenStreetMap-based data, which can carry attribution requirements. Check the portfolio repo for the original sources and licences before reusing them elsewhere.

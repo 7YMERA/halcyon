@@ -1,0 +1,91 @@
+import "@fontsource-variable/anybody/standard.css";
+import "./style.css";
+import Lenis from "lenis";
+import gsap from "gsap";
+import { NAME } from "../brand.js";
+import { createStage, ACTS } from "./stage.js";
+import { createSound } from "./sound.js";
+import { clamp01, lerp } from "./glsl.js";
+
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], body = document.body;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches, small = matchMedia("(max-width: 760px), (pointer: coarse)").matches, base = import.meta.env.BASE_URL;
+const caps = $$(".cap").map((el) => ({ el, id: el.dataset.act, a: +el.dataset.in, b: +el.dataset.out, h: el.querySelector("[data-decode]"), text: el.querySelector("[data-decode]").textContent, on: false }));
+const sound = createSound(), mark = $("#mark"); mark.innerHTML = [...NAME].map((c) => `<i>${c}</i>`).join("");
+history.scrollRestoration = "manual"; scrollTo(0, 0);
+
+let stage;
+try { stage = createStage($("#stage"), { base, small, reduced, quality: +new URLSearchParams(location.search).get("q") || 0 }); }
+catch (e) { console.error(e); body.className = "is-plain"; }
+
+if (stage) run();
+
+async function run() {
+  const inp = stage.input; stage.resize(innerWidth, innerHeight); addEventListener("resize", () => stage.resize(innerWidth, innerHeight));
+  let started = false, reel = null, p = 0, target = 0, last = performance.now(), free = false, act = "";
+  const lenis = reduced ? null : new Lenis({ lerp: 0.075, wheelMultiplier: 0.8, touchMultiplier: 1.3 }); lenis?.stop(); body.style.overflow = "hidden"; window.__lenis = lenis;
+  const max = () => document.documentElement.scrollHeight - innerHeight;
+  const goto = (to, now) => { if (lenis && !now) lenis.scrollTo(to * max(), { duration: Math.min(9, 2.4 + Math.abs(to - p) * 14), easing: (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2) }); else if (lenis) lenis.scrollTo(to * max(), { immediate: true, force: true }); else scrollTo(0, to * max()); };
+
+  // ---- ?shot: one frame at a time, for checking pictures without a graphics card
+  if (new URLSearchParams(location.search).has("shot")) { await stage.load(() => {}); $("#intro").remove(); body.className = "is-flying"; gsap.set(mark.children, { opacity: 1 }); gsap.set(".mark", { "--fly": 0 });
+    window.__stage = stage; window.__shot = (q, n = 3, set = {}) => { $("#year").value = set.year ?? clamp01((q - 0.745) / 0.055); $("#rods").value = set.rods ?? clamp01((q - 0.62) / 0.032); Object.assign(inp, { fly: 1, blur: 0, warp: 0, hold: false, rods: null, year: null }, set); const t = performance.now(); for (let i = 0; i < n; i++) stage.frame(q, 0.05); caps.forEach((c) => c.el.classList.toggle("on", q >= c.a && q <= c.b)); $("#end").classList.toggle("on", q > 0.984); body.classList.toggle("can-hold", stage.state.holdable); body.classList.toggle("is-light", stage.state.dawn > 0.5 && q < 0.984 && !stage.state.under); return Math.round((performance.now() - t) / n); }; return; }
+
+  // ---- words
+  const GL = "abcdefghijklmnopqrstuvwxyz0123456789/+"; const decode = (c) => { if (reduced) return; c.h.setAttribute("aria-label", c.text); const o = { k: 0 }; let n = 0; gsap.killTweensOf(c.h); gsap.to(o, { k: 1, duration: 0.9, ease: "power2.out", onUpdate() { const e = o.k * (c.text.length + 5); c.h.textContent = [...c.text].map((ch, i) => (ch === " " || i < e - 5 ? ch : i < e ? GL[(Math.random() * GL.length) | 0] : "\u00a0")).join(""); if (++n % 4 === 0) sound.tick(); }, onComplete() { c.h.textContent = c.text; } }); };
+
+  // ---- hold
+  const holdB = $("#hold"), word = $("#hold-word"); let press = 0; const hold = (v) => { if (inp.hold === v) return; inp.hold = v; body.classList.toggle("is-holding", v); word.textContent = v ? "Let go" : "Hold to still the storm"; };
+  holdB.addEventListener("pointerdown", (e) => { e.preventDefault(); holdB.setPointerCapture(e.pointerId); hold(true); }); ["pointerup", "pointercancel", "lostpointercapture"].forEach((k) => holdB.addEventListener(k, () => hold(false))); holdB.addEventListener("contextmenu", (e) => e.preventDefault());
+  const cv = $("#top"); addEventListener("pointerdown", (e) => { if (!started || e.target.closest("a,button,input,label,nav")) return; press = setTimeout(() => hold(true), 200); }); ["pointerup", "pointercancel"].forEach((k) => addEventListener(k, () => { clearTimeout(press); hold(false); })); addEventListener("contextmenu", (e) => { if (inp.hold) e.preventDefault(); }); addEventListener("blur", () => hold(false));
+  addEventListener("keydown", (e) => { if (e.key === "Escape") menu(false); if (e.code === "Space" && started && stage.state.holdable && !e.target.closest("a,input,nav") && (e.target === holdB || !e.target.closest("button"))) { e.preventDefault(); hold(true); } }); addEventListener("keyup", (e) => { if (e.code === "Space") hold(false); });
+
+  // ---- pointer, panes, sliders, menu
+  let px = 0, py = 0, moved = 0; addEventListener("pointermove", (e) => { px = (e.clientX / innerWidth) * 2 - 1; py = 1 - (e.clientY / innerHeight) * 2; if (e.pointerType === "mouse" && !reduced) { inp.mx = px; inp.my = py; } moved = e.pointerType === "mouse"; }, { passive: true });
+  addEventListener("click", (e) => { if (!free || e.target.closest("a,button,input,label,nav,#end")) return; const m = stage.pick((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2); if (m) open(m.userData.url, "_blank", "noopener"); });
+  $("#rods").addEventListener("input", (e) => { inp.rods = +e.target.value; }); $("#year").addEventListener("input", (e) => { inp.year = +e.target.value; });
+  const M = $("#menu"), mb = $("#menu-btn"), menu = (v) => { M.hidden = !v; mb.setAttribute("aria-expanded", v); mb.textContent = v ? "Close" : "Stops"; body.classList.toggle("is-menu", v); if (v) M.querySelector("button").focus(); }; mb.addEventListener("click", () => free && menu(M.hidden));
+  M.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) { menu(false); goto(ACTS.find((a) => a.id === b.dataset.go).at); sound.bell(95, 0, 0.08, 1.4); } });
+  $(".mark").addEventListener("click", (e) => { e.preventDefault(); if (free) { menu(false); goto(0); } }); $("#replay").addEventListener("click", () => { goto(0, true); p = target = 0; sound.enter(); if (!reduced) { inp.fly = 0; gsap.to(inp, { fly: 1, duration: 2.4, ease: "power3.out" }); } });
+  const sb = $("#sound"), bars = $$(".meter i"); sb.addEventListener("click", () => { sound.start(); sound.set(!sound.on); sb.setAttribute("aria-pressed", sound.on); });
+  document.addEventListener("visibilitychange", () => sound.sleep(document.hidden));
+
+  const altB = $("#alt b"), altU = $("#alt span"), end = $("#end"), wl = $("#work-link"); let wdth = 100, wlUrl = "", busy = 0;
+  function tick(now) {
+    const dt = (now - last) / 1000; last = now; lenis?.raf(now); target = clamp01(scrollY / Math.max(1, max())); if (reduced) { const a = [0.03, 0.262, 0.352, 0.41, 0.482, 0.545, 0.62, 0.668, 0.73, 0.79, 0.86, 0.9, 0.965, 1]; target = a.reduce((x, y) => (Math.abs(y - target) < Math.abs(x - target) ? y : x)); } p = reel ? reel.p : target;
+    if (reel) inp.warp = reel.warp; if (free) { const h = moved ? stage.pick(px, py) : null; inp.hover = h; body.classList.toggle("is-hot", !!h && !document.querySelector("#menu:not([hidden])")); }
+    const s = stage.frame(p, dt); if (started) sound.follow(s, now / 1000);
+    if (started) for (const c of caps) { const on = p >= c.a && p <= c.b; if (on !== c.on) { c.on = on; c.el.classList.toggle("on", on); c.el.inert = !on; if (on) { decode(c); if (c.id !== "orbit" && act !== c.id) sound.chime(); act = c.id; } if (!on) { if (c.id === "reactor") inp.rods = null; if (c.id === "street") inp.year = null; } } }
+    if (inp.year == null) $("#year").value = clamp01((p - 0.745) / 0.055); if (inp.rods == null) $("#rods").value = clamp01((p - 0.62) / 0.032);
+    if (p > 0.83 && p < 0.95) { const m = inp.hover || stage.nearest(); if (m && m.userData.url !== wlUrl) { wlUrl = m.userData.url; wl.href = wlUrl; wl.textContent = `Open ${m.userData.name}`; } inp.hover = m; }
+    const a = s.altitude, km = a >= 1000; altB.textContent = km ? (a / 1000).toFixed(a > 10000 ? 0 : 1) : Math.round(a); altU.textContent = km ? "km" : "m"; wdth += (lerp(60, 150, clamp01(s.speed / 320)) - wdth) * 0.12; altB.style.fontVariationSettings = `"wdth" ${wdth.toFixed(1)}, "wght" 420`;
+    if (++busy % 3 === 0) { const l = sound.on ? sound.level() : 0; bars.forEach((b, i) => { b.style.transform = `scaleY(${0.12 + Math.min(1, l * 2.4) * (0.45 + 0.55 * Math.abs(Math.sin(now / 170 + i * 1.7)))})`; }); }
+    body.classList.toggle("can-hold", started && free && !!s.holdable); const fin = started && p > 0.984; if (fin !== end.classList.contains("on")) { end.classList.toggle("on", fin); body.classList.toggle("is-end", fin); end.setAttribute("aria-hidden", !fin); end.inert = !fin; if (fin) sound.chime(); }
+    body.classList.toggle("is-light", s.dawn > 0.5 && !fin && !s.under);
+    requestAnimationFrame(tick);
+  }
+  caps.forEach((c) => (c.el.inert = true)); end.inert = true;
+  window.__stage = stage;
+
+  // ---- the opening
+  async function opening() {
+    const tl = gsap.timeline(); tl.fromTo(mark.children, { opacity: 0, filter: "blur(12px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.9, stagger: 0.06, ease: "power2.out" }, 0.2);
+    const loaded = stage.load((k) => gsap.to("#intro", { "--load": k, duration: 0.5 })).catch((e) => { console.error(e); body.className = "is-plain"; return Promise.reject(e); });
+    await Promise.all([loaded, tl.then()]); requestAnimationFrame((t) => { last = t; tick(t); });
+    await gsap.to(".mark", { "--fly": 0, duration: reduced ? 0 : 1.1, ease: "expo.inOut" }).then();
+    // glimpses of what is coming: the real scenes, out of focus (this also readies every shader)
+    inp.blur = 1; const shots = [0.352, 0.5, 0.668, 0.785, 0.88], next = () => new Promise(requestAnimationFrame);
+    for (const q of [0.24, ...shots]) { reel = { p: q, warp: 0.06 }; await next(); await next(); } // once behind the lids, so nothing stutters later
+    body.classList.add("is-reel"); reel = { p: shots[0], warp: 0.25 }; await new Promise((r) => setTimeout(r, 60)); gsap.to("#intro", { "--slit": 0.44, duration: reduced ? 0 : 0.7, ease: "expo.out" });
+    for (let i = 0; i < shots.length; i++) { reel = { p: shots[i], warp: 0.25 }; gsap.to(reel, { warp: 0.06, duration: 0.5 }); await new Promise((r) => setTimeout(r, reduced ? 60 : 420)); await new Promise(requestAnimationFrame); }
+    await gsap.to("#intro", { "--slit": 0, duration: 0.55, ease: "expo.in" }).then();
+    gsap.killTweensOf(reel); reel = null; inp.blur = inp.warp = 0; inp.fly = 0; p = target = 0; body.classList.replace("is-reel", "is-ready");
+    gsap.to("#intro", { "--slit": 1, duration: reduced ? 0 : 1.5, ease: "expo.out" }); const enter = $("#enter"); enter.disabled = false;
+    gsap.fromTo(".intro__card > *", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.9, stagger: 0.12, delay: 0.25, ease: "power3.out" });
+    enter.addEventListener("click", () => {
+      if (started) return; started = true; sound.start(); sound.enter(); body.classList.remove("is-intro", "is-ready"); body.classList.add("is-flying");
+      gsap.to(".intro__card", { opacity: 0, duration: 0.4 }); if (!reduced) gsap.fromTo(inp, { warp: 0 }, { warp: 0.55, duration: 0.45, ease: "power3.in", onComplete: () => gsap.to(inp, { warp: 0, duration: 1.3, ease: "expo.out" }) });
+      gsap.to(inp, { fly: 1, duration: reduced ? 0 : 2.6, delay: reduced ? 0 : 0.35, ease: "power3.out", onComplete() { $("#intro").remove(); free = true; body.style.overflow = ""; lenis?.start(); } });
+    });
+  }
+  opening().catch(() => {});
+}

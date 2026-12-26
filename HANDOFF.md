@@ -2,10 +2,20 @@
 
 Read this first; it assumes none of the earlier conversation. README is the public face.
 
+## 0. Read this first: the main page was rebuilt (December 2026)
+
+`index.html` is now "Alif's lab", a Three.js flight in `src/flight/`. README.md explains the files. Sections 2 to 4 below describe the older PlayCanvas page, now `classic.html`, except where the owner's taste is concerned: that still holds.
+
+- **Name.** The owner wants a new one, Latin or English in feel. Until they pick, it says Halcyon. On the new page it lives only in `src/brand.js`.
+- **Owner's wishes for this version.** A lab of their skills, drawn from their three other sites; Mirage's kind of opening and end card; high-definition trains; sound; "very very me".
+- **Checking pictures without a graphics card.** Open `/?shot&q=1` and call `__shot(p, frames, {hold, rods, year})` in the console: it draws single frames at scroll position `p` (0 to 1).
+- **Traps.** `pow()` with a negative base is undefined in GLSL: use `sq()`. The sea and raindrops read a mirror picture that is flipped left to right. Moving a stop means moving the bird, camera and look keys in `stage.js` together.
+- **Not tested:** a real graphics card, a real phone, how the sound mix feels by ear.
+
 ## 1. What the owner wants (outranks any choice of mine)
 
 - **Showcase first.** Cool, immersive, epic, not informative. Few words; never add paragraphs or labels.
-- **Name stays Halcyon.** Cyber + cosmic. Malaysia is the destination, the project is global.
+- **Name stays Halcyon** (superseded, see section 0). Cyber + cosmic. Malaysia is the destination, the project is global.
 - **No loading numbers.** The curtain's seam fills silently; a bracketed "Begin descent" button appears when ready.
 - **Sound on by default** (starts on the Begin click). HUD button mutes.
 - **English only** unless told otherwise.

@@ -1,0 +1,109 @@
+import * as THREE from "three";
+import { G, NOISE, SKY, WATER, SEA, seeded } from "./glsl.js";
+import { HAZE } from "./city.js";
+
+const DISC = `float disc(vec2 q){ return 1.-smoothstep(.8,1.,length(q)); }`;
+const quads = (n, attrs) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, a, s] of attrs) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(a), s)); g.instanceCount = n; return g; };
+
+export function createSky() {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ uniforms: { ...G }, side: THREE.BackSide, depthWrite: false, depthTest: false,
+    vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*viewMatrix*vec4(cameraPosition+position*1000.,1.); gl_Position=p.xyww; }`,
+    fragmentShader: /* glsl */ `${NOISE}${SKY} varying vec3 d;
+      void main(){ vec3 D=normalize(d); vec3 c=skyBase(D); float h=max(D.y,.0);
+        vec2 q=D.xz/(h+.13); float T=uTime*.012*(1.-uStill);
+        float a=fbm(q*.9+T),b=fbm(q*2.1+a*1.7-T*1.6); float up=smoothstep(.0,.16,D.y);
+        vec3 st=mix(vec3(.55),vec3(1.9),b)*mix(1.,a*1.8,.6); float cell=pow(max(dot(D,uFlashDir),0.),10.);
+        vec3 s=c*mix(vec3(1.),st,up)+uFlash*vec3(.55,.75,.9)*(cell*1.7+.10)*smoothstep(.35,.75,b)*up;
+        float ci=fbm(vec2(q.x*.55+q.y*.2,q.y*1.9)*.8+4.); float wisp=smoothstep(.46,.82,ci)*smoothstep(.02,.22,D.y); float sd=max(dot(D,uSun),0.);
+        vec3 dn=c+wisp*mix(vec3(.55,.42,.30),vec3(1.05,.55,.22),sq(sd))*.55; dn+=vec3(1.,.72,.38)*(smoothstep(.99935,.99965,dot(D,uSun))*9.);
+        gl_FragColor=vec4(mix(s,dn,uDawn),1.); }` }));
+  m.frustumCulled = false; m.renderOrder = -10; return m;
+}
+
+/* Rain that can be stopped. While it falls, each drop is a streak; held still, it becomes a lens with the city upside down in it. */
+export function createRain(n) {
+  const r = seeded(5), a = []; for (let i = 0; i < n; i++) a.push(r(), r(), r(), r());
+  const u = { ...G, uFall: { value: 0 }, uAmount: { value: 0 }, uDir: { value: new THREE.Vector3(0.12, -1, 0.06).normalize() }, uHot: { value: 0 }, uLen: { value: 3 } };
+  const m = new THREE.Mesh(quads(n, [["a", a, 4]]), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: /* glsl */ `attribute vec4 a; uniform float uFall,uStill,uAmount,uLen; uniform vec3 uDir; varying vec2 q; varying float k,fade; varying vec4 clip;
+      void main(){ const float B=72.; vec3 p=a.xyz*B+uDir*uFall*(.8+a.w*.45); p=mod(p-cameraPosition+B*.5,B)-B*.5+cameraPosition;
+        vec3 V=cameraPosition-p; float L=length(V); V/=L; vec3 upv=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); vec3 ax=normalize(mix(uDir,upv,smoothstep(.55,1.,uStill))),sd=normalize(cross(ax,V));
+        float rr=mix(.011,.045+.085*a.w*a.w,uStill)*(1.+L*.008),len=uLen*(1.-uStill)*(.6+.6*a.w); q=position.xy; k=a.w; fade=step(a.w*.97,uAmount)*smoothstep(1.2,3.,L)*(1.-smoothstep(24.,36.,L))*step(${SEA.toFixed(1)},p.y);
+        gl_Position=projectionMatrix*viewMatrix*vec4(p+sd*position.x*rr+ax*position.y*(rr+len*.5),1.); clip=gl_Position; if(fade<.004) gl_Position=vec4(2.,2.,2.,1.); }`,
+    fragmentShader: /* glsl */ `${SKY} uniform sampler2D uMirror; uniform float uHot; varying vec2 q; varying float k,fade; varying vec4 clip;
+      void main(){ float st=smoothstep(.75,1.,uStill); vec2 uv=clip.xy/clip.w*.5+.5;
+        float line=(1.-q.x*q.x)*(1.-q.y*q.y)*.26; vec3 lc=mix(vec3(.55,.74,.82)+uFlash*2.,vec3(1.,.42,.10)*7.,uHot)*line;
+        float r=length(q),in1=1.-smoothstep(.90,1.,r); float z=sqrt(max(1.-r*r,0.)); vec2 s=vec2(1.-uv.x,uv.y)+q*(1.05-z)*.55; vec3 dc=texture2D(uMirror,clamp(s,.01,.99)).rgb*1.5;
+        dc+=vec3(.05,.10,.12)*(1.-z)+vec3(1.)*pow(max(1.-length(q-vec2(-.34,.42))*2.6,0.),3.)*1.6+vec3(.35,.7,.8)*smoothstep(.72,.98,r)*.20+uFlash*.4;
+        gl_FragColor=vec4(mix(lc,dc*in1,st),mix(line*.12,in1*.92,st))*fade; }` }));
+  m.frustumCulled = false; m.renderOrder = 6; return { mesh: m, u };
+}
+
+/* Storm cloud: soft puffs along the path of the fall. */
+export function createClouds(path, n) {
+  const r = seeded(19), a = [], b = [];
+  for (let i = 0; i < n; i++) { const t = r(), c = path(t), ang = r() * 6.283, d = 34 + Math.pow(r(), 0.7) * 330; a.push(c.x + Math.cos(ang) * d, c.y + (r() - 0.5) * 190, c.z + Math.sin(ang) * d, 70 + r() * 150); b.push(r(), r()); }
+  const u = { ...G, uIn: { value: 1 } };
+  const m = new THREE.Mesh(quads(n, [["a", a, 4], ["b", b, 2]]), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false,
+    vertexShader: `attribute vec4 a; attribute vec2 b; varying vec2 q; varying vec2 vb; varying float f; varying vec3 vP; void main(){ q=position.xy; vb=b; vec4 v=viewMatrix*vec4(a.xyz,1.); float L=-v.z; f=smoothstep(8.,70.,L)*(1.-smoothstep(500.,900.,L)); float g=b.x*6.28; v.xy+=mat2(cos(g),-sin(g),sin(g),cos(g))*position.xy*a.w; vP=a.xyz; gl_Position=projectionMatrix*v; if(f<.01) gl_Position=vec4(2.,2.,2.,1.); }`,
+    fragmentShader: `${NOISE}${SKY} uniform float uIn; varying vec2 q,vb; varying float f; varying vec3 vP; void main(){ float r=length(q); if(r>1.) discard; float n=fbm(q*1.7+vb*31.+uTime*.02*(1.-uStill)); float al=smoothstep(.18,.75,n+(1.-r)*.62-.36)*smoothstep(1.,.45,r)*f*uIn; float lit=smoothstep(.2,.9,n+q.y*.3); vec3 c=mix(vec3(.022,.036,.046),vec3(.15,.20,.23),lit); c+=uFlash*vec3(.55,.78,.95)*(.25+lit*1.3); gl_FragColor=vec4(c,al*.72); }` }));
+  m.frustumCulled = false; m.renderOrder = 5; return { mesh: m, u };
+}
+
+/* The sea: black swell in the storm, a mirror at dawn. Six ripples can live on it at once. */
+export function createSea({ small }) {
+  const u = { ...G, uRip: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)) } };
+  const g = new THREE.BufferGeometry(), pos = [], ix = [], NA = small ? 90 : 150, NR = small ? 70 : 120;
+  for (let i = 0; i <= NR; i++) for (let j = 0; j <= NA; j++) { const r = 2 * Math.pow(6500, i / NR) - 2, a = (j / NA) * 6.28318; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); }
+  for (let i = 0; i < NR; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + NA + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `uniform float uTime,uStorm; varying vec3 vP; varying float vH;
+      float sw(vec2 p,float t){ return sin(p.x*.031+t*.9)*1.5+sin(p.x*.022-p.y*.041+t*1.15)*1.2+sin(p.y*.083+p.x*.05+t*1.7)*.5+sin(p.x*.13-p.y*.11+t*2.2)*.22; }
+      void main(){ vec3 p=position; p.xz+=cameraPosition.xz; vH=sw(p.xz,uTime)*uStorm; p.y=${SEA.toFixed(1)}+vH*exp(-length(position.xz)*.0009); vP=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+    fragmentShader: /* glsl */ `${NOISE}${SKY}${WATER}${HAZE} uniform sampler2D uMirror; uniform vec2 uRes; uniform vec4 uRip[6]; uniform float uUnder,uHigh,uSlide; varying vec3 vP; varying float vH;
+      vec3 mirAt(vec2 u){ vec3 c=texture2D(uMirror,clamp(u,.002,.998)).rgb; return c.r+c.g+c.b<40.?max(c,vec3(0.)):vec3(.04); }
+      float hgt(vec2 p,float t){ return fbm(p*.16+vec2(t*.35,t*.1))*1.0+fbm(p*.55-vec2(t*.5,-t*.3))*.34; }
+      void main(){ vec3 V=normalize(cameraPosition-vP); float L=distance(cameraPosition,vP); vec2 p=vP.xz+vec2(.7071,-.7071)*uSlide; float t=uTime;
+        float e=.12+L*.004; vec2 gr=vec2(hgt(p+vec2(e,0.),t)-hgt(p-vec2(e,0.),t),hgt(p+vec2(0.,e),t)-hgt(p-vec2(0.,e),t))/(2.*e); gr*=(uStorm*1.05+.010);
+        gr+=uStorm*vec2(cos(p.x*.031+t*.9)*.05,cos(p.y*.083+p.x*.05+t*1.7)*.05);
+        for(int i=0;i<2;i++){ vec2 c=floor(p*(.55+float(i)*.35)),f=fract(p*(.55+float(i)*.35))-.5; float o=h21(c+float(i)*9.); float a=fract(t*.9+o); vec2 q=f-(h22(c)-.5)*.5; float d=length(q); gr+=normalize(q+1e-4)*sin((d-a*.45)*60.)*exp(-sq((d-a*.45)*14.))*(1.-a)*.55*uStorm*exp(-L*.03); }
+        float glow=0.; for(int i=0;i<6;i++){ vec4 r=uRip[i]; float age=t-r.z; vec2 q=vP.xz-r.xy; float d=length(q); float w=exp(-sq((d-age*7.)/(1.5+age*.9)))*exp(-age*.42)*r.w*step(0.,age); gr+=normalize(q+1e-4)*sin((d-age*7.)*1.9)*w*.30; glow+=w; }
+        vec3 N=normalize(vec3(-gr.x,1.,-gr.y));
+        if(cameraPosition.y<${SEA.toFixed(1)}-.02&&uUnder>.5){ // the surface from below: a bright window straight up, dark mirror around it
+          float up=clamp(dot(-V,vec3(0.,1.,0.))+gr.x*.5,0.,1.); float wn=smoothstep(.55,.80,up); vec3 c=mix(vec3(.004,.05,.07),mix(vec3(.10,.30,.34),vec3(1.25,.90,.52),uDawn),wn)*(1.+gr.y*1.4); c=mix(c,water(-V),1.-exp(-L*.022)); gl_FragColor=vec4(c,1.); return; }
+        vec2 uv=gl_FragCoord.xy/uRes; uv.x=1.-uv.x; float ds=1./(1.+L*.012); vec2 off=(viewMatrix*vec4(N.x,0.,N.z,0.)).xy; off=vec2(-off.x,N.z*.6+N.x*.3); vec3 mir=vec3(0.); float blur=uStorm*.05*ds+.0006; for(int i=0;i<4;i++){ float o=(float(i)-1.5); mir+=mirAt(uv+off*(.16*ds+.03)+vec2(0.,o*blur))*.25; }
+        mir=mix(mir,skyBase(normalize(reflect(-V,N)*vec3(1.,1.,1.)+vec3(0.,.02,0.)))*.8,uHigh); float F=.03+.97*pow(1.-max(dot(N,V),0.),5.); F=mix(F,min(F*1.25+.30,1.),uDawn); vec3 deep=mix(vec3(.004,.014,.019),vec3(.012,.085,.10),uDawn);
+        vec3 c=mix(deep,mir,clamp(F*mix(1.5,1.,uDawn),0.,1.)); vec3 H=normalize(uSun+V); c+=vec3(1.,.6,.25)*pow(max(dot(N,H),0.),500.)*3.*uDawn;
+        float foam=smoothstep(1.7,3.1,vH+fbm(p*.4+t*.2)*1.6)*uStorm; c+=foam*fbm(p*1.7)*vec3(.12,.17,.19); c+=uFlash*vec3(.10,.15,.18)*(F+.25); c+=glow*vec3(.30,.42,.38)*uDawn*.22;
+        gl_FragColor=vec4(haze(c,vP),1.); }` }));
+  m.frustumCulled = false; let k = 0;
+  return { mesh: m, u, ripple(x, z, amp = 1) { u.uRip.value[k++ % 6].set(x, z, G.uTime.value, amp); } };
+}
+
+/* The moment she hits the water. Every droplet's place is a function of scroll, so it can be scrubbed and stopped mid-air. */
+export function createSplash(n) {
+  const r = seeded(77), a = [], b = [];
+  for (let i = 0; i < n; i++) { const ang = r() * 6.283, crown = r() < 0.72, el = crown ? 0.9 + r() * 0.38 : 1.35 + r() * 0.2, v = crown ? 9 + r() * 16 : 14 + r() * 22; a.push(Math.cos(ang) * Math.cos(el) * v, Math.sin(el) * v, Math.sin(ang) * Math.cos(el) * v, r()); b.push(Math.cos(ang) * (1 + r()), Math.sin(ang) * (1 + r()), 0.03 + Math.pow(r(), 5) * 0.26); }
+  const u = { ...G, uT: { value: -1 }, uAt: { value: new THREE.Vector3() }, uBub: { value: 0 }, uBird: { value: new THREE.Vector3() } };
+  const frag = `${DISC} uniform sampler2D uMirror; uniform float uDawn,uFlash; varying vec2 q; varying vec4 clip; varying float al; void main(){ float r=length(q); if(r>1.) discard; float z=sqrt(1.-r*r); vec3 c=texture2D(uMirror,clamp(clip.xy/clip.w*vec2(-.5,.5)+.5+q*(1.-z)*.5,.01,.99)).rgb*1.3+vec3(.12,.24,.29)*(.12+(1.-z))+uFlash*.3+pow(max(1.-length(q-vec2(-.3,.4))*2.4,0.),3.)*1.4; gl_FragColor=vec4(c,al*disc(q)); }`;
+  const m = new THREE.Mesh(quads(n, [["a", a, 4], ["b", b, 3]]), new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+    vertexShader: `attribute vec4 a; attribute vec3 b; uniform float uT; uniform vec3 uAt; varying vec2 q; varying vec4 clip; varying float al; void main(){ q=position.xy; float t=uT-a.w*.18; vec3 p=uAt+vec3(b.x,0.,b.y)+a.xyz*t+vec3(0.,-9.*t*t,0.); al=step(0.,t)*step(${SEA.toFixed(1)}-.4,p.y)*.92; vec4 v=viewMatrix*vec4(p,1.); vec2 vel=(viewMatrix*vec4(a.xyz+vec3(0.,-18.*t,0.),0.)).xy; vec2 d=normalize(vel+1e-4); vec2 s=vec2(position.x,position.y*(1.+length(vel)*.07)); v.xy+=(s.y*d+s.x*vec2(-d.y,d.x))*b.z; gl_Position=projectionMatrix*v; clip=gl_Position; if(al<.01) gl_Position=vec4(2.,2.,2.,1.); }`,
+    fragmentShader: frag }));
+  m.frustumCulled = false; m.renderOrder = 7;
+  // silver bubbles that trail her under water
+  const c = []; for (let i = 0; i < n; i++) c.push(r() - 0.5, r(), r() - 0.5, r());
+  const bub = new THREE.Mesh(quads(n, [["a", c, 4]]), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec4 a; uniform float uTime,uBub; uniform vec3 uAt,uBird; varying vec2 q; varying float al; void main(){ q=position.xy; float h=fract(a.y+uTime*.035*(1.+a.w)); vec3 top=vec3(uAt.x,${SEA.toFixed(1)},uAt.z); vec3 p=mix(uBird,top,h)+vec3(a.x,0.,a.z)*(2.+h*20.)*(.4+a.w)+vec3(sin(uTime*2.+a.w*40.)*.3,0.,cos(uTime*1.7+a.w*31.)*.3); al=uBub*(1.-h*.6)*step(a.w,uBub+.05); vec4 v=viewMatrix*vec4(p,1.); al*=smoothstep(1.,5.,-v.z)*exp(v.z*.022); v.xy+=position.xy*(.03+pow(a.w,4.)*.30); gl_Position=projectionMatrix*v; if(al<.01) gl_Position=vec4(2.,2.,2.,1.); }`,
+    fragmentShader: `${NOISE} uniform float uDawn; varying vec2 q; varying float al; void main(){ float r=length(q); if(r>1.) discard; float rim=smoothstep(.45,.95,r)*(1.-smoothstep(.95,1.,r)); gl_FragColor=vec4(mix(vec3(.35,.75,.8),vec3(1.,.85,.6),uDawn*.6)*(rim*.8+sq(max(1.-length(q-vec2(-.35,.4))*2.6,0.))*1.5)*al,1.); }` }));
+  bub.frustumCulled = false; bub.renderOrder = 7;
+  return { mesh: m, bubbles: bub, u };
+}
+
+/* The water itself, from inside: fills the background and sends down shafts of light. */
+export function createDeep() {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.ShaderMaterial({ uniforms: { ...G }, side: THREE.BackSide, depthWrite: false, depthTest: false,
+    vertexShader: `varying vec3 d; void main(){ d=position; gl_Position=(projectionMatrix*viewMatrix*vec4(cameraPosition+position*1000.,1.)).xyww; }`,
+    fragmentShader: `${NOISE} uniform float uTime,uDawn; ${WATER} varying vec3 d; void main(){ gl_FragColor=vec4(water(normalize(d)),1.); }` }));
+  m.frustumCulled = false; m.renderOrder = -10; return m;
+}

@@ -1,16 +1,11 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
+import { NAME } from "./src/brand.js";
 
+const page = (f) => fileURLToPath(new URL(f, import.meta.url));
 export default defineConfig({
   base: "./",
-  plugins: [react()],
-  build: {
-    rollupOptions: {
-      input: {
-        main: fileURLToPath(new URL("./index.html", import.meta.url)),
-        lab:  fileURLToPath(new URL("./lab.html",   import.meta.url)),
-      },
-    },
-  },
+  plugins: [react(), { name: "site-name", transformIndexHtml: (html) => html.replaceAll("%NAME%", NAME) }],
+  build: { rollupOptions: { input: { main: page("./index.html"), classic: page("./classic.html"), lab: page("./lab.html") } } },
 });
