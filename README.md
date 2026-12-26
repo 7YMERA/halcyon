@@ -1,6 +1,6 @@
 # Halcyon
 
-Alif's lab: one unbroken flight past everything I can do. A kingfisher falls out of orbit, through a storm, under the Petronas skybridge, beside a train, into the sea and past a reactor, and comes up at dawn. Each stop is a skill you can play with, not a project page.
+7YMERA's lab: one unbroken flight past everything I can do. A kingfisher falls out of orbit, through a storm, under the Petronas skybridge, beside a train, into the sea and past a reactor, and comes up at dawn. Each stop is a skill you can play with, not a project page.
 
 ![196 models in one draw call](docs/models.jpg)
 
@@ -8,10 +8,10 @@ Alif's lab: one unbroken flight past everything I can do. A kingfisher falls out
 
 | | |
 | --- | --- |
-| ![Shaders, with the storm held still](docs/kl.jpg) | ![The X-ray lens on the train](docs/xray.jpg) |
+| ![Shaders, with the storm held still](docs/kl.jpg) | ![Twelve models rise one at a time](docs/parade.jpg) |
 | ![Interaction: the reactor](docs/reactor.jpg) | ![Motion: the street in 2036](docs/street.jpg) |
 | ![Orbit](docs/orbit.jpg) | ![Sound: the gongs](docs/gongs.jpg) |
-| ![Slow motion inside the cloud](docs/cloud.jpg) | ![Out of the water, half in and half out](docs/breach.jpg) |
+| ![Through the cloud](docs/cloud.jpg) | ![Out of the water, half in and half out](docs/breach.jpg) |
 | ![NASA's rain satellite reads the storm](docs/satellite.jpg) | ![Beside the train](docs/train.jpg) |
 | ![One wingtip in the water](docs/wingtip.jpg) | ![The ending](docs/ending.jpg) |
 
@@ -28,21 +28,21 @@ Picking this project up? Read [HANDOFF.md](HANDOFF.md) first.
 
 | Skill | What it shows | What you can do |
 | --- | --- | --- |
-| Alif's lab | Earth, NASA's rain satellite, a kingfisher drawn in starlight | Scroll to dive |
+| 7YMERA's lab | Earth, NASA's rain satellite, a kingfisher drawn in starlight | Scroll to dive |
 | Shaders | Kuala Lumpur in the rain: streets, water, light and windows in GLSL | Hold to still the storm. The music drops to half speed with it |
 | 3D modelling | A train modelled in Blender by a Python script | Hold, to slow it down |
 | Interaction | A reactor made only of code, with the blue Cherenkov glow | Pull the control rods |
 | Motion | One street block, baked from the KakiLima models | Drag the year from 2026 to 2036 |
-| Performance | 196 models from the three other sites, in one mesh | Point at one to read its name |
+| Performance | Twelve detailed models in a parade, then 196 in one mesh, from the three other sites | Point at one to read its name |
 | Sound | Eight caklempong gongs on a raft, and the five layers of the score | Click the gongs or press 1 to 8. Switch each layer on and off |
 
-**The opening.** Loading is a climb. An odometer counts real heights, from street level past the Petronas Twin Towers, the clouds and the edge of space to orbit, while the name grows letter by letter. NASA's GPM satellite waits at the top. Press Enter and blurred peeks of the flight blink past, each with its own click, and the last one opens on the kingfisher.
+**The opening.** Loading is a climb. An odometer counts real heights, from street level past the Petronas Twin Towers, the clouds and the edge of space to orbit, while the name grows letter by letter. NASA's GPM satellite waits at the top. Press Enter and blurred peeks of the flight blink past, each with its own click, then the screen holds black for a breath and opens from the middle, like a curtain, on the kingfisher.
 
-**One unbroken shot.** There are no cuts after that. She dives from orbit, pierces a real volume of cloud where time slows and a raindrop rolls over the lens, flies beside the train, breaks back out of the sea with the camera half under water, and circles the gongs with one wingtip in the water.
+**One unbroken shot.** There are no cuts after that. Time slows round a raindrop, then she tucks her wings and punches through a floor of cloud into Kuala Lumpur. At the edge of the city the camera lets her go, swings round the viaduct and waits by the train until she flies back into view. Twelve models rise from the sea one at a time, then all 196 join in. She carves a full circle with one wing in the water before the gongs. Stop scrolling and the flight carries on slowly by itself; touch anything and it is yours again.
 
 **At the end** she lands, looks at your pointer, and calls when you touch her. Fly again runs time backwards to orbit.
 
-**X-ray** works at every stop: a lens that shows the wireframe behind the picture, with a live count of triangles and draw calls. Press the button, or X.
+**Holding still.** Press anywhere on the storm, or hold Space, and the rain stops in the air. A small hint rides beside the pointer until it has been used once, then the picture is left alone.
 
 ## How the flight is made
 
@@ -52,8 +52,9 @@ Plain JavaScript and [Three.js](https://threejs.org/), in `src/flight/`. Everyth
 - `bird.js` *Halcyon smyrnensis*, the white-throated kingfisher, built feather by feather; the vertex shader is the skeleton
 - `map.js` the ground of Kuala Lumpur: the map from 7ymera.github.io, with its streets, river, parks, trees, traffic and three rail lines
 - `space.js`, `city.js`, `weather.js`, `stops.js`, `skills.js` the places. `skills.js` holds the flock and the gongs
+- `ride.js` how scroll becomes flight: which stretches get more scroll, the idle cruise, and the two seconds through the cloud that play by themselves
 - `lens.js` water on the camera: the slow raindrop, and the split picture at the waterline
-- `post.js` bloom, zoom blur, grain, one tone curve and the X-ray lens
+- `post.js` bloom, zoom blur, grain, one tone curve
 - `sound.js` the sound engine, see below
 - `main.js`, `style.css` the opening, the words and the controls
 
@@ -67,13 +68,13 @@ The structure was learned from Mirage's: music split into layers that fade by sc
 
 - **The score.** Five layers of one 16-bar loop at 84 BPM: strings, bass, piano, sape and drums, all computed in Python by `tools/score.py` with no samples. The first chord is built on E, B and F#, the station chime. The `MIX` table in `sound.js` sets each layer's level at each stop.
 - **The world.** Rain, wind, thunder, wingbeats, bubbles, the reactor's hum and passing trains are made live with Web Audio and follow the scene. The train's wheels click on the beat. Each thing that appears on the street knocks as it lands. The street's traffic and birds are KakiLima's own sound files.
-- **The hands.** Hover, press, release, slider notches, menu, X-ray and hold each have their own sound.
+- **The hands.** Hover, press, release, slider notches, menu and hold each have their own sound.
 
 ## Version history
 
 1. **Halcyon, the descent.** Satellite, cloud, Kuala Lumpur, in PlayCanvas and React. Its notes are kept below.
 2. **The six-act showcase.** Kept, still playable, at `/classic.html`. The particle lab is at `/lab.html`.
-3. **Alif's lab, this version.** A total rebuild around the bird the project was named after. The opening follows the *structure* of [Mirage](https://mirage-miii.vercel.app/) (name, glimpses, button, dive). No code or assets were taken from it.
+3. **7YMERA's lab, this version.** A total rebuild around the bird the project was named after. The opening follows the *structure* of [Mirage](https://mirage-miii.vercel.app/) (name, glimpses, button, dive). No code or assets were taken from it.
 
 ---
 
@@ -139,7 +140,7 @@ Built in conversation with Claude. Work was split by model: the building and edi
 
 ## Data and credits
 
-- `public/lab/street.bin` and `public/audio/street-*.mp3`: from the KakiLima repository. `public/lab/flock.bin`: from the owner's three repositories (NASA's satellites are left out).
+- `public/lab/street.bin` and `public/audio/street-*.mp3`: from the KakiLima repository. `public/lab/flock.bin` and `heroes.bin` (`tools/bake-flock.mjs <folder> heroes`): from the owner's three repositories (NASA's satellites are left out).
 - `public/city/kl.bin`: baked from the skyline models listed below, with the same attribution notes.
 - The train and railway are independent concepts, not official projects.
 - Font on the main page: [Anybody](https://github.com/Etcetera-Type-Co/Anybody), via Fontsource (SIL OFL).

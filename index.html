@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>%NAME% | Alif's lab</title>
-  <meta name="description" content="Alif's lab. Follow a kingfisher from orbit to the sea, past everything I can do: shaders, 3D modelling, interaction, motion, performance and sound." />
+  <title>%NAME% | 7YMERA's lab</title>
+  <meta name="description" content="7YMERA's lab. Follow a kingfisher from orbit to the sea, past everything I can do: shaders, 3D modelling, interaction, motion, performance and sound." />
   <meta name="theme-color" content="#000000" />
   <script type="module" src="/src/flight/main.js"></script>
 </head>
@@ -19,7 +19,7 @@
 
   <main id="top">
     <section class="cap" data-act="orbit" data-in="-1" data-out="0.055">
-      <h1 data-decode>Alif's lab</h1>
+      <h1 data-decode>7YMERA's lab</h1>
       <p>Everything I can do, in one flight. Scroll to dive.</p>
     </section>
     <section class="cap" data-act="kl" data-in="0.322" data-out="0.405">
@@ -44,12 +44,12 @@
       <label class="dial"><span>Year</span><input id="year" type="range" min="0" max="1" step="0.01" value="0" /><span class="dial__ends" aria-hidden="true"><b>2026</b><b>2036</b></span></label>
       <p class="used">Three.js, used in <a href="https://kakilima-my.vercel.app" target="_blank" rel="noopener">KakiLima</a></p>
     </section>
-    <section class="cap" data-act="models" data-in="0.842" data-out="0.893">
+    <section class="cap" data-act="models" data-in="0.833" data-out="0.893">
       <h2 data-decode>Performance</h2>
       <p>196 of my models in one draw call.</p>
       <p class="used">15 million triangles, cut to 357 thousand</p>
     </section>
-    <section class="cap" data-act="sound" data-in="0.914" data-out="0.948">
+    <section class="cap" data-act="sound" data-in="0.918" data-out="0.942">
       <h2 data-decode>Sound</h2>
       <p>Play the gongs. Switch the band on and off.</p>
       <div class="band" role="group" aria-label="The band"><button data-layer="pad" aria-pressed="true">Strings</button><button data-layer="bass" aria-pressed="true">Bass</button><button data-layer="keys" aria-pressed="true">Piano</button><button data-layer="lead" aria-pressed="true">Sape</button><button data-layer="drums" aria-pressed="true">Drums</button></div>
@@ -58,8 +58,7 @@
   </main>
 
   <div id="alt" aria-hidden="true"><b></b><span></span></div>
-  <div id="tools"><button id="hold"><span class="hold__ring" aria-hidden="true"></span><span id="hold-word">Hold to still the storm</span></button><button id="xray" aria-pressed="false">X-ray</button></div>
-  <p id="lens" aria-hidden="true"></p>
+  <div id="tools"><button id="hold"><span class="hold__ring" aria-hidden="true"></span><span id="hold-word">Hold to still the storm</span></button></div>
   <p id="tag" aria-hidden="true"></p>
 
   <div id="intro" role="dialog" aria-label="Welcome">
@@ -69,14 +68,14 @@
       <p id="climb-place"></p>
     </div>
     <div class="intro__card intro__gate">
-      <p class="intro__lab">Alif's lab</p>
+      <p class="intro__lab">7YMERA's lab</p>
       <button id="go" class="bracket" disabled>[ Enter ]</button>
       <p class="intro__hint">Turn your sound on</p>
     </div>
   </div>
 
   <nav id="menu" hidden aria-label="Skills">
-    <button data-go="orbit"><b>Alif's lab</b><span>Where the flight begins</span></button>
+    <button data-go="orbit"><b>7YMERA's lab</b><span>Where the flight begins</span></button>
     <button data-go="kl"><b>Shaders</b><span>Kuala Lumpur in the rain</span></button>
     <button data-go="trains"><b>3D modelling</b><span>A train built by a script</span></button>
     <button data-go="reactor"><b>Interaction</b><span>A reactor you can switch on</span></button>
@@ -88,7 +87,7 @@
   <section id="end" aria-hidden="true">
     <h2>Thanks for flying.</h2>
     <p>She's a white-throated kingfisher. Her Latin name is Halcyon smyrnensis.</p>
-    <p class="end__made">Built with 7YMERA, in [ Alif's lab ]. By day, I'm a business analyst at axrail.ai.</p>
+    <p class="end__made">Built by Alif, in [ 7YMERA's lab ]. By day, I'm a business analyst at axrail.ai.</p>
     <div class="end__links"><a href="https://7ymera.github.io">7ymera.github.io</a><a href="https://mindthetrain-my.vercel.app">Mind the Train</a><a href="https://kakilima-my.vercel.app">KakiLima</a></div>
     <div class="end__go"><button id="replay">Fly again</button><button id="call">Say hello</button></div>
     <p class="end__credit">Made with GLSL, Three.js, Blender, Python, Web Audio and Claude Code. Map data © OpenStreetMap contributors. Earth images and satellite model: NASA.</p>

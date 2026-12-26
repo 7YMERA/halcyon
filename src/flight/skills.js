@@ -7,14 +7,14 @@ import { frame, SEA_Y } from "./stops.js";
 /* ---------- The flock: every model from the three sites, in one draw call ----------
    Each vertex knows which model it belongs to. The vertex shader works out where that model is on its arch.
    The arches turn, so models climb out of the sea on one side and dive back in on the other; the water draws the other half. */
-const PER = 14, STEP = 12, X0 = 184, Z0 = 352, SIZE = 2.75;
+const PER = 14, STEP = 6.4, X0 = 100, Z0 = 352, SIZE = 3.2;
 export function createFlock({ small }) {
   const group = frame(), u = { ...G, uUp: { value: 0 }, uPick: { value: -1 }, uT: { value: 0 }, uWide: { value: 1 } }, items = [], info = { n: 0, was: 0, now: 0 }; let ready = false, mesh, half = 0;
   const mat = new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, vertexShader: /* glsl */ `attribute vec4 aPos; attribute vec4 aCol; uniform float uUp,uPick,uT,uWide; varying vec3 vP,vC; varying float vG,vH;
-      void main(){ float id=floor(aPos.w*.5+.1),stn=aPos.w-id*2.,ring=floor(id/${PER}.),s=id-ring*${PER}.,dir=mod(ring,2.)<.5?1.:-1.; float f=fract(s/${PER}.+ring*.37+dir*uT*.011),a=f*3.14159; float R=25.+2.*sin(ring*2.1);
-        float up=smoothstep(ring*.045,ring*.045+.34,uUp); float k=smoothstep(0.,.07,f)*smoothstep(1.,.93,f)*up; vH=abs(id-uPick)<.5?1.:0.;
-        float y=uT*.35*dir+id*2.4,c=cos(y),n=sin(y); vec3 p=aPos.xyz/32767.*mix(${SIZE},3.7,stn)*(1.+vH*.35)*k; p=vec3(c*p.x+n*p.z,p.y,c*p.z-n*p.x); float tl=-(mix(.12,.42,stn)+sin(a)*mix(.25,.62,stn)),tc=cos(tl),ts=sin(tl); p=vec3(tc*p.x-ts*p.y,ts*p.x+tc*p.y,p.z);
-        p+=vec3(${X0}.-ring*${STEP}.+sin(id*4.7)*2.2,${SEA_Y.toFixed(1)}-1.+sin(a)*R*(.35+.65*up),${Z0}.+cos(a)*R*uWide*(1.6-.6*up)); if(k<.002) p=vec3(0.,-900.,0.);
+      void main(){ float id=floor(aPos.w*.5+.1),stn=aPos.w-id*2.,ring=floor(id/${PER}.),s=id-ring*${PER}.,dir=mod(ring,2.)<.5?1.:-1.; float up=smoothstep(id*.004,id*.004+.2,uUp); float f=fract(s/${PER}.+ring*.37+dir*uT*.011)*up,a=f*3.14159; float R=25.+2.*sin(ring*2.1);
+        float k=smoothstep(0.,.07,f)*smoothstep(1.,.93,f)*up; vH=abs(id-uPick)<.5?1.:0.;
+        float y=uT*.35*dir+id*2.4,c=cos(y),n=sin(y); vec3 p=aPos.xyz/32767.*mix(${SIZE.toFixed(1)},4.1,stn)*(1.+vH*.35)*k; p=vec3(c*p.x+n*p.z,p.y,c*p.z-n*p.x); float tl=-(mix(.12,.42,stn)+sin(a)*mix(.25,.62,stn)),tc=cos(tl),ts=sin(tl); p=vec3(tc*p.x-ts*p.y,ts*p.x+tc*p.y,p.z);
+        p+=vec3(${X0.toFixed(1)}-ring*${STEP.toFixed(1)}+sin(id*4.7)*2.2,${SEA_Y.toFixed(1)}-1.+sin(a)*R,${Z0}.+cos(a)*R*uWide); if(k<.002) p=vec3(0.,-900.,0.);
         vC=aCol.rgb*aCol.rgb; vG=aCol.a; vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */ `${NOISE}${SKY}${HAZE} uniform float uClipSea; varying vec3 vP,vC; varying float vG,vH; void main(){ if(uClipSea>.5&&vP.y<${SEA.toFixed(1)}) discard;
       vec3 V=normalize(cameraPosition-vP),N=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(N,V)<0.) N=-N; float s=max(dot(N,normalize(uSun)),0.); vec3 c=vC*(vec3(.34,.42,.46)*(.55+.45*N.y)+vec3(2.5,1.6,.85)*s+vec3(.30,.20,.10)*max(-N.y,0.)); c+=vC*vG*1.6;
@@ -30,6 +30,29 @@ export function createFlock({ small }) {
   /** where model i is now, in world space (the same sum as the shader) */
   function where(i, out) { const ring = Math.floor(i / PER), s = i % PER, dir = ring % 2 ? -1 : 1, x = s / PER + ring * 0.37 + dir * u.uT.value * 0.011, f = x - Math.floor(x), a = f * Math.PI, R = 25 + 2 * Math.sin(ring * 2.1); return out.set(X0 - ring * STEP + Math.sin(i * 4.7) * 2.2, SEA_Y - 1 + Math.sin(a) * R, Z0 + Math.cos(a) * R * u.uWide.value).applyMatrix4(group.matrixWorld); }
   return { group, items, info, load, where, u, get ready() { return ready; }, /** phones reflect fewer of them */ mirror(v) { if (small && mesh) mesh.geometry.setDrawRange(0, v ? half : Infinity); }, update(k, pick, time) { u.uUp.value = k; u.uPick.value = pick; u.uT.value = time; } };
+}
+
+/* ---------- The parade: twelve models in full detail, rising out of the sea one at a time as she passes ---------- */
+export const PARADE = { from: 0.829, step: 0.0036, rise: 0.0062, x: 184, gap: 7.6, z: 11.6, size: 7 };
+export function createParade() {
+  const group = frame(), items = [], P = PARADE, u = { ...G }; let ready = false; group.visible = false;
+  const mat = new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, vertexShader: `attribute vec4 aCol; varying vec3 vP,vC; varying float vG; void main(){ vC=aCol.rgb*aCol.rgb; vG=aCol.a; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `${NOISE}${SKY}${HAZE} uniform float uClipSea; varying vec3 vP,vC; varying float vG; void main(){ if(uClipSea>.5&&vP.y<${SEA.toFixed(1)}) discard;
+      vec3 V=normalize(cameraPosition-vP),N=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(N,V)<0.) N=-N; float s=max(dot(N,normalize(uSun)),0.),b=max(dot(N,normalize(vec3(.55,.6,.5))),0.); vec3 c=vC*(vec3(.44,.52,.56)*(.6+.4*N.y)+vec3(2.6,1.65,.9)*s+vec3(.80,.74,.66)*b+vec3(.34,.24,.13)*max(-N.y,0.)); c+=vC*vG*1.8;
+      float F=pow(1.-max(dot(N,V),0.),4.); c+=skyBase(normalize(reflect(-V,N)+vec3(0.,.02,0.)))*F*.3; c*=.62+.38*smoothstep(${SEA.toFixed(1)},${(SEA + 5).toFixed(1)},vP.y); gl_FragColor=vec4(haze(c,vP),1.); }` });
+  async function load(base) {
+    const r = await fetch(`${base}lab/heroes.bin`); if (!r.ok) throw new Error(`heroes ${r.status}`); const buf = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    const hl = new DataView(buf.buffer).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + hl))); let o = 4 + hl; await MeshoptDecoder.ready;
+    const take = (i, n, stride, mode) => { const out = new Uint8Array(n * stride); MeshoptDecoder.decodeGltfBuffer(out, n, stride, buf.slice(o, (o += h.len[i])), mode); return out.buffer; };
+    const A = new Int16Array(take(0, h.nv, 8, "ATTRIBUTES")), F = new Float32Array(h.nv * 3); for (let i = 0; i < h.nv; i++) for (let k = 0; k < 3; k++) F[i * 3 + k] = A[i * 4 + k] / 32767; const pos = new THREE.BufferAttribute(F, 3), col = new THREE.BufferAttribute(new Uint8Array(take(1, h.nv, 4, "ATTRIBUTES")), 4, true), idx = new THREE.BufferAttribute(new Uint32Array(take(2, h.ni, 4, "TRIANGLES")), 1);
+    h.items.forEach((it, i) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", pos); g.setAttribute("aCol", col); g.setIndex(idx); const s = i ? h.items[i - 1].e : 0; g.setDrawRange(s, it.e - s); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.05); const m = new THREE.Mesh(g, mat); m.visible = false; group.add(m); items.push({ ...it, m, x: P.x - i * P.gap, z: Z0 + (i % 2 ? P.z : -P.z), k: 0 }); }); ready = true;
+  }
+  /** back: a rise that goes a little too far and settles */
+  const back = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
+  return { group, items, load, get ready() { return ready; },
+    update(p, time, tall) { items.forEach((o, i) => { const t = Math.min(1, Math.max(0, (p - P.from - i * P.step) / P.rise)); o.was = o.k; o.k = t; o.m.visible = t > 0; if (!t) return; const e = back(t), S = P.size * (tall ? 0.8 : 1); o.m.scale.setScalar(S * (0.55 + 0.45 * e)); o.m.position.set(o.x, SEA_Y + 0.9 + o.h * S - (1 - e) * (o.h * 2 * S + 3) + Math.sin(time * 0.7 + i) * 0.16, Z0 + (o.z - Z0) * (tall ? 0.62 : 1)); o.m.rotation.y = i * 1.9 + (1 - e) * 2.6 + time * 0.22 * (i % 2 ? 1 : -1); }); },
+    /** the one that has just come up */
+    now(p) { const i = Math.floor((p - P.from - P.rise * 0.55) / P.step); return i >= 0 && p < P.from + P.step * items.length + 0.006 ? items[Math.min(i, items.length - 1)] : null; } };
 }
 
 /* ---------- The gongs: eight caklempong pots on a raft, tuned to the score. They really play. ---------- */

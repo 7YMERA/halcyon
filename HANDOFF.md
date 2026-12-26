@@ -4,7 +4,7 @@ Read this first; it assumes none of the earlier conversation. README is the publ
 
 ## 0. Read this first: the main page was rebuilt (December 2026)
 
-`index.html` is now "Alif's lab", a Three.js flight in `src/flight/`. README.md explains the files. Sections 2 to 4 below describe the older PlayCanvas page, now `classic.html`, except where the owner's taste is concerned: that still holds.
+`index.html` is now "7YMERA's lab", a Three.js flight in `src/flight/`. README.md explains the files. Sections 2 to 4 below describe the older PlayCanvas page, now `classic.html`, except where the owner's taste is concerned: that still holds.
 
 - **Name.** Stays Halcyon. The owner looked at alternatives in December 2026 and kept it. On the new page it lives only in `src/brand.js`.
 - **Owner's wishes for this version.** A lab of their skills, drawn from their three other sites; Mirage's kind of opening and end card; high-definition trains; sound; "very very me".
@@ -15,11 +15,15 @@ Read this first; it assumes none of the earlier conversation. README is the publ
 - **The back view.** In orbit the camera stays behind her. The owner doesn't want to see her face there; that is for the ending.
 - **The cloud.** `createDeck` in `weather.js` marches a volume at half size into its own picture, which is laid 30 m from the camera, so she is always in front of it. Slow motion there is `auto` in `stage.js`; it shares the hold's uniform.
 - **The waterline.** When the camera is within 0.85 m of the sea near the reactor, `frame()` draws the water and the air separately and `lens.js` joins them. `BREACH` is the moment she breaks out.
-- **The circle.** Round the gongs her place comes from the clock, not the scroll, so she keeps flying while people play. `ring` blends it in and out.
-- **The opening.** Climb (loading), gate (`#go`), blurred peeks, then she is there. One click only; the owner turned down a second button, words over the peeks and a literal camera shutter. "Shutter" means a quick cut to black (`inp.black`) between scenes. The list is `peeks` in `main.js`; keep cuts under three a second, for people sensitive to flashing. Sound starts at `#go`, and a click skips the peeks.
+- **Scroll is not p.** `ride.js` maps one to the other, so a stretch can be made longer without moving any keys. Tests must scroll to `__px(p)`, not `p * height`.
+- **The cruise.** After 0.9 s without input the scroll drifts on (`CRUISE`, in p a second). It rests at 0 in orbit, at the reactor, the street and the gongs, and stays off after someone plays a gong or drags a slider, until they scroll. Off with reduced motion.
+- **Her path.** `path()` in `stage.js`, not `birdAt()`: from 0.9 to 0.936 she is on a circle, and `off` is how far the clock has carried her. She leaves on a curve that starts wherever she is, so she never snaps. The owner noticed the old snap; check turn per frame after changing it.
+- **No X-ray.** The owner had it removed: nobody used it and the button broke the immersion. Do not bring it back. The hold has no button either, only a hint (`hint()` in `main.js`).
+- **The curtain.** After the peeks: a second of black, then the lids open sideways (`.is-curtain`).
+- **The opening.** Climb (loading), gate (`#go`), blurred peeks, then the curtain and she is there. One click only; the owner turned down a second button, words over the peeks and a literal camera shutter. "Shutter" means a quick cut to black (`inp.black`) between scenes. The list is `peeks` in `main.js`; keep cuts under three a second, for people sensitive to flashing. Sound starts at `#go`, and a click skips the peeks.
 - **The ending and the rewind.** The kingfisher's head, bill and blink are `uHead`, `uBeak` and `uBlink` in `bird.js`, driven by `head()` in `stage.js`. The owner wanted the ending to be about her: no black screen. Fly again scrolls back over 8 seconds with `input.rewind` on, which turns the clocks round; reduced motion jumps instead.
 - **Checking pictures without a graphics card.** Open `/?shot&q=1` and call `__shot(p, frames, {hold, rods, year})` in the console: it draws single frames at scroll position `p` (0 to 1).
-- **Traps.** `pow()` with a negative base is undefined in GLSL: use `sq()`. Wireframe for the X-ray is switched on per material just before its pass; additive glows are hidden there. The sea and raindrops read a mirror picture that is flipped left to right. Moving a stop means moving the bird, camera and look keys in `stage.js` together.
+- **Traps.** `pow()` with a negative base is undefined in GLSL: use `sq()`. The sea and raindrops read a mirror picture that is flipped left to right. Moving a stop means moving the bird, camera and look keys in `stage.js` together.
 - **Not tested:** a real graphics card, a real phone, how the sound mix feels by ear.
 
 ## 1. What the owner wants (outranks any choice of mine)

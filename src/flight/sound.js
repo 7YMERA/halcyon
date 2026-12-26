@@ -37,7 +37,6 @@ export function createSound(base = "/") {
     lp = C.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 18000; lp.connect(master); lp.connect(gain(0.3, wet)); pre = gain(1, lp); ui = gain(0.9, master); ui.connect(gain(0.35, wet));
     N.wind = noise(500, 0.8); N.gust = noise(900, 1.6); N.rainL = noise(5200, 0.4, "bandpass", -0.7); N.rainR = noise(6100, 0.4, "bandpass", 0.7); N.patter = noise(2300, 0.5); N.rumble = noise(95, 0.8, "lowpass"); N.train = noise(240, 0.7); N.sing = noise(1350, 14); N.whoosh = noise(900, 0.8); N.water = noise(260, 0.6, "lowpass"); N.sea = noise(700, 0.4); N.flock = noise(1500, 1.2); N.skim = noise(3400, 0.7);
     N.hum = [50, 100, 150, 200].map((f, i) => { const o = C.createOscillator(), g = gain(0, pre); o.frequency.value = f; o.type = i ? "sine" : "triangle"; o.connect(g); o.start(); return g.gain; });
-    N.ray = [hz(52), hz(59) * 1.003, hz(78)].map((f, i) => { const o = C.createOscillator(), g = gain(0, ui), b = C.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = f * 3; b.Q.value = 3; o.type = "sawtooth"; o.frequency.value = f; o.connect(b).connect(g); o.start(); return { g: g.gain, f: b.frequency }; });
     set(on); return begin().catch(() => {});
   }
   function set(v) { on = v; if (C) { if (v && C.state === "suspended" && C.resume) C.resume(); ramp(master.gain, v ? 0.9 : 0, v ? 0.35 : 0.09); } }
@@ -57,8 +56,6 @@ export function createSound(base = "/") {
     down() { burst(2600, 0.02, 0.16, "bandpass", 1400, 1.4, 0, 0, ui); sweep(210, 90, 0.07, 0.16); }, up() { burst(4200, 0.014, 0.08, "bandpass", 3000, 2, 0, 0, ui); },
     toggle(v) { bell(v ? 76 : 71, 0, 0.07, 0.5); bell(v ? 83 : 64, 0.07, 0.07, 0.7); }, open(v) { burst(v ? 380 : 2400, 0.34, 0.11, "bandpass", v ? 2600 : 320, 1.1, 0, 0, ui, 0.12); (v ? [71, 76, 78] : [78, 71]).forEach((m, i) => bell(m, i * 0.045, 0.035, 0.8)); },
     notch(k) { sweep(hz(64 + Math.round(k * 24)), hz(64 + Math.round(k * 24)) * 0.98, 0.045, 0.06, "triangle"); burst(3000, 0.012, 0.07, "bandpass", 2200, 2, 0, 0, ui); } };
-  /** the X-ray: a scan going up when it opens, down when it shuts */
-  function ray(v) { if (!C) return; sweep(v ? 180 : 1500, v ? 1900 : 140, 0.42, 0.05, "sawtooth"); burst(v ? 600 : 5000, 0.4, 0.09, "bandpass", v ? 6000 : 500, 2.5, 0, 0, ui, 0.1); for (let i = 0; i < 7; i++) burst(rnd(3000, 7000), 0.012, 0.05, "bandpass", 3000, 6, 0.05 + i * rnd(0.03, 0.05), rnd(-0.7, 0.7), ui); N.ray.forEach((n, i) => ramp(n.g, v ? [0.045, 0.035, 0.012][i] : 0, v ? 0.25 : 0.1)); }
   function hold(v) { if (!C) return; if (v) { burst(3800, 1.1, 0.3, "lowpass", 120, 0.8, 0, 0, pre, 0.02); sweep(220, 41, 1.3, 0.22); [88, 95, 100].forEach((m, i) => bell(m, 0.5 + i * 0.13, 0.03, 3.4, i * 0.5 - 0.5)); } else { sweep(46, 120, 0.3, 0.2); burst(200, 1.2, 0.4, "lowpass", 2600, 0.7, 0, 0, pre, 0.18); dip(0.6, 0.25); } }
   /** one signature per stop. A new one shuts the last one up, so fast scrolling never piles up. */
   function arrive(id) {
@@ -84,9 +81,15 @@ export function createSound(base = "/") {
   function shutter(i = 0) { if (!C) return; const x = i % 2 ? 0.3 : -0.3, k = 1 + i * 0.07; burst(4600 * k, 0.018, 0.5, "bandpass", 2200, 0.9, 0, x, ui, 0.001); sweep(240 * k, 70, 0.055, 0.42, "sine", 0.003, ui, x); burst(1700 * k, 0.05, 0.34, "bandpass", 700, 0.9, 0.028, x, ui, 0.003); burst(5600 * k, 0.03, 0.2, "highpass", 3800, 0.7, 0.085, -x, ui, 0.006); }
   /** time slows inside the cloud, and one drop lands on the glass */
   function drop() { if (!C) return; burst(3200, 1.3, 0.2, "lowpass", 160, 0.8, 0, 0, pre, 0.02); for (let i = 0; i < 9; i++) sweep(rnd(900, 1500), rnd(2200, 3400), 0.05, 0.05, "sine", 0.15 + i * rnd(0.07, 0.12), ui, rnd(-0.9, 0.9)); sweep(420, 1500, 0.09, 0.2, "sine", 0.1); [76, 83, 88, 90].forEach((m, i) => bell(m + 12, 0.25 + i * 0.1, 0.035, 2.6, i / 2 - 0.7)); }
+  /** through the cloud: air packing up ahead of her, the punch, then everything rushing past and the city opening out below */
+  function pierce() { if (!C) return; burst(180, 0.75, 0.34, "bandpass", 2600, 1.1, 0, -0.5, pre, 0.6); burst(900, 1.7, 0.85, "bandpass", 5200, 0.7, 0.42, 0.45, pre, 0.16); burst(5200, 2.4, 0.5, "lowpass", 140, 0.6, 0.5, -0.2, pre, 0.05); sweep(150, 32, 0.8, 0.5, "sine", 0.45, pre); burst(420, 1.5, 0.42, "bandpass", 1500, 0.8, 1.25, 0.6, pre, 0.45); [64, 71, 76, 83].forEach((m, i) => bell(m, 1.7 + i * 0.09, 0.05, 3, i / 2 - 0.7)); dip(0.45, 0.9); }
+  /** the curtain: cloth on a rail, and a low swell under it */
+  function curtain() { if (!C) return; burst(240, 2.2, 0.3, "bandpass", 1500, 0.7, 0, -0.6, ui, 0.8); burst(300, 2.2, 0.26, "bandpass", 1900, 0.7, 0.05, 0.6, ui, 0.9); sweep(41, 82, 2.4, 0.26, "sine"); for (let i = 0; i < 12; i++) burst(rnd(2600, 4200), 0.02, 0.035, "bandpass", 1800, 5, 0.12 + i * 0.13, (i % 2 ? 1 : -1) * (i / 13), ui); }
+  /** a model coming up out of the sea: a wet knock and one note, up the scale */
+  let roseN = 0; function rose() { if (!C) return; const m = SCALE[roseN++ % 11], x = roseN % 2 ? -0.45 : 0.45; bell(m, 0.04, 0.085, 2.2, x); sweep(hz(m - 24), hz(m - 12), 0.22, 0.16, "sine", 0, ui, x); burst(1500, 0.5, 0.16, "lowpass", 260, 0.8, 0, x, pre, 0.03); }
   const flat = (p) => { let r = MIX[0]; for (const m of MIX) if (p >= m[0]) r = m; return r[1]; };
 
-  return { start, set, load, shutter, call, rewind, bell, click, ray, hold, arrive, get on() { return on; }, get ready() { return !!stems; }, muted: mute,
+  return { start, set, load, shutter, curtain, call, rewind, bell, click, hold, arrive, get on() { return on; }, get ready() { return !!stems; }, muted: mute,
     layer(l, v) { mute[l] = !v; }, gong(m, x = 0, v = 0.34) { pot(m, v, 0, x); dip(0.72, 0.35); },
     sleep(v) { if (C) v ? C.suspend() : on && C.resume(); },
     enter() { sweep(38, 76, 1.5, 0.32); [76, 83, 88, 90].forEach((m, i) => bell(m, i * 0.075, 0.09, 2.6, i / 1.5 - 1)); burst(260, 1.9, 0.42, "bandpass", 5200, 0.6, 0, 0, pre, 0.5); burst(1800, 1.6, 0.4, "lowpass", 90, 0.6, 0.45); },
@@ -101,7 +104,7 @@ export function createSound(base = "/") {
       ramp(N.train.g, s.train * 0.2 * (0.25 + 0.75 * st)); ramp(N.sing.g, s.train * 0.10 * st * (0.6 + 0.4 * Math.sin(time * 2.3))); ramp(N.sing.f, 1350 * (1 - 0.5 * s.still)); const d = s.other - 25; ramp(N.whoosh.g, s.train * 0.42 * Math.exp(-((d / 45) ** 2)) * st, 0.05); ramp(N.whoosh.f, 1100 - 500 * Math.sign(-d), 0.1); ramp(N.whoosh.p, Math.max(-0.9, Math.min(0.9, d / 60)), 0.05);
       const fl = s.p > 0.835 && s.p < 0.905 ? cl((s.p - 0.835) / 0.02) * cl((0.905 - s.p) / 0.01) : 0; ramp(N.flock.g, fl * (0.018 + sp * 0.1), 0.1); ramp(N.flock.f, 900 + 700 * Math.sin(time * 1.7) + sp * 2200, 0.1); ramp(N.flock.p, Math.sin(time * 1.1) * 0.8);
       if (s.slowmo > 0.3 !== !!last.slowmo) { last.slowmo = s.slowmo > 0.3; if (last.slowmo && !rw) drop(); }
-      ramp(N.skim.g, (s.skim || 0) ** 3 * (0.05 + 0.02 * Math.sin(time * 7)), 0.1); ramp(N.skim.p, Math.cos(time * 0.62) * 0.6, 0.1);
+      ramp(N.skim.g, (s.skim || 0) ** 3 * (0.085 + 0.02 * Math.sin(time * 7)), 0.1); ramp(N.skim.p, Math.cos(time * 0.62) * 0.6, 0.1);
       if (street) { const k = s.under ? 0 : cl((s.p - 0.708) / 0.03) * cl((0.842 - s.p) / 0.03), y = cl(s.year / 1.05); ramp(street[0], k * (1 - y) * 1.7, 0.2); ramp(street[1], k * y * 2.2, 0.2); }
       // rails: the wheels cross the joints on the beat
       const B = 60 / BPM; while (stems && nextBeat * B < song + 0.12) { const t = nextBeat * B - song; if (t >= 0 && s.train > 0.3 && st > 0.6) [0, 0.085].forEach((q, i) => { burst(190, 0.08, 0.3 * s.train, "lowpass", 70, 0.8, t + q, i ? 0.3 : -0.3); burst(2900, 0.02, 0.035 * s.train, "bandpass", 2000, 3, t + q, i ? 0.3 : -0.3); }); nextBeat++; }
@@ -111,6 +114,8 @@ export function createSound(base = "/") {
       // the street builds itself: a wooden knock for each new thing
       if (s.built !== last.built) { const up = s.built > last.built; if (last.built !== undefined && s.p > 0.735 && s.p < 0.83 && time - (last.pop || 0) > 0.035) { last.pop = time; const m = SCALE[s.built % 11] + (up ? 0 : -12), x = rnd(-0.6, 0.6); sweep(hz(m) * 1.5, hz(m), 0.07, 0.11, "sine", 0, ui, x); burst(1700, 0.02, 0.06, "bandpass", 900, 2, 0, x, ui); } last.built = s.built; }
       if (s.flash !== last.flash && s.flash && storm > 0.1 && st > 0.5) { const x = rnd(-0.8, 0.8), t = rnd(0.35, 1.3), near = 1.4 - t; if (near > 0.5) burst(3800, 0.35, 0.22 * storm * near, "bandpass", 500, 0.6, t - 0.05, x); burst(300, 3.4, 0.6 * storm, "lowpass", 36, 0.7, t, x * 0.6, pre, 0.05); burst(120, 2.2, 0.4 * storm, "lowpass", 40, 0.7, t + 0.45, -x * 0.5, pre, 0.4); last.flash = s.flash; }
+      if (s.pierce !== last.pierce) { if (s.pierce && !rw) pierce(); last.pierce = s.pierce; }
+      if (s.rose !== last.rose) { if (s.rose && !rw) rose(); last.rose = s.rose; }
       if (s.hit !== last.hit) { if (s.hit) { burst(2600, 1.1, 0.6, "lowpass", 160); burst(700, 0.5, 0.3, "bandpass", 1800); sweep(130, 34, 0.7, 0.4, "sine", 0, pre); for (let i = 0; i < 9; i++) burst(rnd(1800, 5200), 0.05, 0.05, "bandpass", 1500, 4, 0.2 + i * 0.07, rnd(-0.9, 0.9)); dip(0.35, 0.5); } last.hit = s.hit; }
     } };
 }
