@@ -1,4 +1,4 @@
-:root { --pad: clamp(18px, 4vw, 64px); --paper: #f4f1ea; --dawn: #f2c98d; --deep: #04222b; --alarm: #ff6a3d; }
+:root { --pad: max(clamp(18px, 4vw, 64px), calc(env(safe-area-inset-left, 0px) + 12px), calc(env(safe-area-inset-right, 0px) + 12px)); --paper: #f4f1ea; --dawn: #f2c98d; --deep: #04222b; --alarm: #ff6a3d; }
 * { box-sizing: border-box; margin: 0; }
 html { background: #000; }
 body { background: #000; color: var(--paper); font-family: "Anybody Variable", system-ui, sans-serif; font-size: 19px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: clip; }

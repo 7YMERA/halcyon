@@ -135,3 +135,11 @@ To photograph it: `__shot(p, 6, { xray: true, xsnap: true })`.
 ## The trailers
 
 `public/media/trailer.mp4` is always the newest. When it is replaced, move the old one to `public/media/trailers/<n>.mp4` with a poster and add it to the list at the end of `story.html`: the owner wants to see how far it has come.
+
+## Phones: sideways first
+
+- Sideways is the best view, and upright still works. We ask, we never block: iPhones don't let a page rotate itself, and someone with rotation lock on would be stuck.
+- The ask shows while loading, on the first page and under the first caption (`.turn`, `.turn-line`), only on an upright touch phone.
+- Sideways phones have their own layout at the end of `src/flight/style.css` (`max-height: 520px` and landscape). Upright rules also need `orientation: portrait`, so small phones on their side don't get them.
+- Use `--pl`, `--pr` and `--pb` for edges. They include the notch and the home bar.
+- Turning mid-flight changes the page length, so `fit()` in `main.js` holds the place in the flight for 0.7 s (`pin`).
