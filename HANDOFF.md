@@ -1,10 +1,10 @@
 # Halcyon — handoff for the next agent
 
-Read this first; it assumes none of the earlier conversation. README is the public face.
+Read this first; it assumes none of the earlier conversation. README is the public face, `docs/HOW-IT-WORKS.md` explains the files.
 
 ## 0. Read this first: the main page was rebuilt (December 2026)
 
-`index.html` is now "7YMERA's lab", a Three.js flight in `src/flight/`. README.md explains the files. Sections 2 to 4 below describe the older PlayCanvas page, now `classic.html`, except where the owner's taste is concerned: that still holds.
+`index.html` is now "7YMERA's lab", a Three.js flight in `src/flight/`. `docs/HOW-IT-WORKS.md` explains the files. Sections 2 to 4 below describe the older PlayCanvas page, now `classic.html`, except where the owner's taste is concerned: that still holds.
 
 - **Name.** Stays halcyon, always lowercase on the page, as the owner asked (the species name keeps its capital). The owner looked at alternatives in December 2026 and kept it. On the new page it lives only in `src/brand.js`.
 - **Owner's wishes for this version.** A lab of their skills, drawn from their three other sites; Mirage's kind of opening and end card; high-definition trains; sound; "very very me".
