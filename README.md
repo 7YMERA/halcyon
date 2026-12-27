@@ -1,6 +1,6 @@
 ![halcyon: a kingfisher flying across the name, one wing cutting the water](docs/thumb.png)
 
-<h1 align="center"><img src="docs/icons/halcyon-logo.png" width="520" alt="halcyon" /></h1>
+<h1 align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/icons/halcyon-logo-dark.png" /><img src="docs/icons/halcyon-logo.png" width="520" alt="halcyon" /></picture></h1>
 
 7YMERA's lab: one unbroken flight past everything I can do. A kingfisher falls out of orbit, through a storm, under the Petronas skybridge, beside a train, round a nuclear power station, into the sea and past its reactor, and comes up at dawn. Each stop is a skill you can play with, not a project page.
 

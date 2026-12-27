@@ -1,9 +1,9 @@
 """The halcyon icon and logo: her real feathers, flying across the name.
-python3 tools/blender/icon-bird.py <bird.json from bird-export.mjs> <font.ttf> <icon|small|logo> <out.png> [size] [samples]   Needs bpy (Blender as a Python module).
+python3 tools/blender/icon-bird.py <bird.json from bird-export.mjs> <font.ttf> <icon|small|logo|logo-dark> <out.png> [size] [samples]   Needs bpy (Blender as a Python module).
 The font is Anybody at width 140, weight 760, cut from the site's own variable font."""
 import sys, json, math, bpy, numpy as np
 from mathutils import Vector, Matrix
-src, font, which, out = sys.argv[1:5]; size = int(sys.argv[5]) if len(sys.argv) > 5 else 512; spp = int(sys.argv[6]) if len(sys.argv) > 6 else 32
+src, font, which, out = sys.argv[1:5]; INK, GLOW = ('#0f4a5c', .12) if which == 'logo-dark' else ('#fff6e4', .22); which = which.replace('-dark', ''); size = int(sys.argv[5]) if len(sys.argv) > 5 else 512; spp = int(sys.argv[6]) if len(sys.argv) > 6 else 32
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 lin = lambda h: tuple(((c / 12.92) if c <= .04045 else ((c + .055) / 1.055) ** 2.4) for c in (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))) + (1,)
 # ---- her pose: the same sums as the vertex shader in src/flight/bird.js
@@ -35,7 +35,7 @@ mx = N('ShaderNodeVectorMath', operation='SCALE'); L(col.outputs['Color'], mx.in
 rg = math_('ADD', .16, math_('MULTIPLY', isf, .34)); L(rg, b.inputs['Roughness']); me.materials.append(m)
 # ---- the letters
 def letters(s, h, depth, loc):
-    cu = bpy.data.curves.new('t', 'FONT'); cu.font = bpy.data.fonts.load(font); cu.body = s; cu.size = h; cu.extrude = depth; cu.bevel_depth = h * .012; cu.bevel_resolution = 5; cu.space_character = .97; cu.align_x = 'CENTER'; o = bpy.data.objects.new('t', cu); sc.collection.objects.link(o); o.rotation_euler = (math.pi / 2, 0, 0); o.location = loc; cm, cb = mat('cream', lin('#fff6e4'), .42, .3); cb.inputs['Emission Color'].default_value = lin('#fff0d6'); cb.inputs['Emission Strength'].default_value = .22; cu.materials.append(cm); return o
+    cu = bpy.data.curves.new('t', 'FONT'); cu.font = bpy.data.fonts.load(font); cu.body = s; cu.size = h; cu.extrude = depth; cu.bevel_depth = h * .012; cu.bevel_resolution = 5; cu.space_character = .97; cu.align_x = 'CENTER'; o = bpy.data.objects.new('t', cu); sc.collection.objects.link(o); o.rotation_euler = (math.pi / 2, 0, 0); o.location = loc; cm, cb = mat('cream', lin(INK), .42 if INK == '#fff6e4' else .85, .3 if INK == '#fff6e4' else 0); cb.inputs['Emission Color'].default_value = lin(INK); cb.inputs['Emission Strength'].default_value = GLOW; cu.materials.append(cm); return o
 def lamp(loc, e, c, s): l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.color = lin(c)[:3]; l.size = s; o = bpy.data.objects.new('l', l); o.location = loc; o.rotation_euler = (-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o)
 lamp((-9, -15, 13), 3000, '#fff0d8', 5); lamp((12, -9, 3), 900, '#ffb46e', 6); lamp((3, 8, 12), 1400, '#8fdcf0', 6)
 wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; bg = wd.node_tree.nodes.get('Background') or wd.node_tree.nodes.new('ShaderNodeBackground'); bg.inputs[0].default_value = lin('#b9d6dc'); bg.inputs[1].default_value = .3

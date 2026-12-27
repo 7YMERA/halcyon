@@ -2,7 +2,9 @@
 
 One family of four, modelled and rendered in Blender. halcyon has its own script, `tools/blender/icon-bird.py`; the other three come from `tools/blender/icons.py`.
 
-<img src="halcyon-logo.png" width="520" alt="halcyon logo" />
+<picture><source media="(prefers-color-scheme: light)" srcset="halcyon-logo-dark.png" /><img src="halcyon-logo.png" width="520" alt="halcyon logo" /></picture>
+
+`halcyon-logo.png` is for dark backgrounds, `halcyon-logo-dark.png` for light ones.
 
 | Site | Icon | What it is |
 | --- | :---: | --- |
