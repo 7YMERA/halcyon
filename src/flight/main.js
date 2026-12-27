@@ -103,6 +103,7 @@ async function run() {
 
   // ---- the opening
   async function opening() {
+    const bar = $(".bar"), tools = $("#tools"), lock = (v) => { bar.inert = tools.inert = v; }; lock(true); // until she flies, Enter is the only thing on the page that answers
     const next = () => new Promise(requestAnimationFrame), wait = (t) => new Promise((r) => setTimeout(r, t)), letters = [...mark.children], dial = $("#climb"), place = $("#climb-place");
     // loading is the climb: real heights, from the street up to the orbit she starts in, on an odometer
     const HEIGHTS = [[0, 0, "Street level"], [0.16, 452, "Petronas Twin Towers"], [0.32, 1620, "Storm clouds"], [0.54, 11000, "Passenger jets"], [0.76, 100000, "Edge of space"], [1, 408000, "Orbit"]];
@@ -116,7 +117,7 @@ async function run() {
     };
     const rise = (_, ms) => { climb.k = Math.min(climb.to, climb.k + (Math.min(ms, 100) / 1000 / 2.8) * (reduced ? 3 : 1)); show(); if (climb.k >= 1) { gsap.ticker.remove(rise); done(); } };
     gsap.set(".mark", { "--fly": 0.84, "--big": small ? 1 : 1.8 }); show(); gsap.fromTo(letters, { opacity: 0 }, { opacity: 1, duration: 0.7, stagger: 0.05, ease: "power2.out" }); gsap.ticker.add(rise);
-    try { await stage.load((k) => (climb.to = Math.max(climb.to, k * 0.7))); } catch (e) { console.error(e); gsap.ticker.remove(rise); letters.forEach((l) => (l.style.fontVariationSettings = "")); body.className = "is-plain"; throw e; }
+    try { await stage.load((k) => (climb.to = Math.max(climb.to, k * 0.7))); } catch (e) { console.error(e); gsap.ticker.remove(rise); letters.forEach((l) => (l.style.fontVariationSettings = "")); body.className = "is-plain"; lock(false); throw e; }
     sound.load(); requestAnimationFrame((t) => { last = t; tick(t); });
     // every scene once behind the lids, so every shader is ready and nothing stutters later
     const warm = [0.22, 0.262, 0.287, 0.3, 0.352, 0.5, 0.668, 0.706, 0.785, 0.868, 0.905, 0.925, 1, 0]; for (const [i, q] of warm.entries()) { reel = { p: q, warp: 0.02 }; await next(); await next(); climb.to = 0.7 + (0.3 * (i + 1)) / warm.length; }
@@ -150,7 +151,7 @@ async function run() {
     sound.shutter(peeks.length); await black(1, 0.09); clearTimeout(arm); removeEventListener("pointerdown", cutShort); gsap.killTweensOf(reel); reel = null; Object.assign(inp, { warp: 0, gate: 0, wake: 0, birth: 0, near: 0, fly: 1 }); inp.blur = reduced ? 0 : 1; p = target = 0; body.classList.remove("is-gate", "is-reel"); gsap.set("#intro", { "--slit": 0 }); await next(); await next();
     inp.blur = 0; 
     // a held breath in the dark, then the curtain opens from the middle
-    const intro = $("#intro"); intro.classList.add("is-curtain"); gsap.set(intro, { "--slit": 0 }); inp.black = 0; await wait(reduced ? 0 : 1000); sound.enter(); sound.curtain(); await gsap.to(intro, { "--slit": 1, duration: secs(2.4), ease: "power2.inOut" }).then(); intro.remove(); body.classList.remove("is-intro"); body.classList.add("is-flying"); started = true; touched = performance.now(); free = true; body.style.overflow = ""; lenis?.start();
+    const intro = $("#intro"); intro.classList.add("is-curtain"); gsap.set(intro, { "--slit": 0 }); inp.black = 0; await wait(reduced ? 0 : 1000); sound.enter(); sound.curtain(); await gsap.to(intro, { "--slit": 1, duration: secs(2.4), ease: "power2.inOut" }).then(); intro.remove(); lock(false); body.classList.remove("is-intro"); body.classList.add("is-flying"); started = true; touched = performance.now(); free = true; body.style.overflow = ""; lenis?.start();
   }
   opening().catch(() => {});
 }
