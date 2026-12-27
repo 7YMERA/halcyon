@@ -4,7 +4,7 @@ import { createBird } from "./bird.js";
 import { createSpace } from "./space.js";
 import { createCity } from "./city.js";
 import { createSky, createRain, createDeck, createSea, createSplash, createSpray, createPuffs, createDeep } from "./weather.js";
-import { at, SEA_Y, STREET, NEST, studio, createRail, createReactor, createStreet, createNest } from "./stops.js";
+import { T0, at, SEA_Y, STREET, NEST, studio, createRail, createReactor, createStreet, createNest } from "./stops.js";
 import { createFlock, createParade, createGongs, GONGS } from "./skills.js";
 import { createShield } from "./shield.js";
 import { createAir } from "./air.js";
@@ -73,7 +73,8 @@ export function createStage(canvas, { base, small, reduced, quality }) {
   bird.group.add(air.mesh);
   const env = [studio(renderer, false), studio(renderer, true)]; G.uMirror.value = post.mirror.texture; now = CATCH; fish.meet(birdAt(CATCH).add(birdAt(CATCH + 0.0004).sub(birdAt(CATCH)).normalize().multiplyScalar(3.7)), birdAt(CATCH).sub(birdAt(0.6855)).setY(0).normalize()); now = 0; splash.u.uAt.value.copy(birdAt(PLUNGE)); puffs[0].u.uAt.value.copy(birdAt(PIERCE)); deck.u.uAx.value.copy(birdAt(OUT)).sub(birdAt(PIERCE)).normalize(); { const h = birdAt(PIERCE); deck.u.uHole.value.set(h.x, h.y, h.z, 0); }
   const S0 = { p: 0, time: 0, speed: 0, still: 0, storm: 1, under: 0, dawn: 0, altitude: 408000, power: 0, train: 0, hover: null, act: 0, fall: 0, rush: 0, make: 0, made: 0, pulse: 0, pulseV: 1, plip: 0, plipX: 0, brush: 0 };
-  const input = { hold: false, mx: 0, my: 0, rods: null, year: null, hover: null, fly: 1, idle: 0, gate: 0, arrive: 1, near: 0, zoom: 0, birth: 0, left: 0, blur: 0, warp: 0, black: 0, spin: 0 };
+  const input = { hold: false, mx: 0, my: 0, rods: null, year: null, hover: null, fly: 1, idle: 0, gate: 0, arrive: 1, near: 0, zoom: 0, birth: 0, xray: false, xsnap: false, left: 0, blur: 0, warp: 0, black: 0, spin: 0 };
+  const BACK = new THREE.Vector3(-Math.SQRT1_2, 0, Math.SQRT1_2), DOWN = new THREE.Vector3(0, -1, 0); let seen = 0;
   const t3 = new THREE.Vector3(), mid = new THREE.Vector2(); let left = 0;
   const ptr = { x: 0, y: 0, v: 0, b: 0 }, brushD = v(0, 0, -1), sunP = v(0, 0, 0), dab = v(1e6, 0, 0); let motes = null, rodK = 0, rodP = -1, focus = 20, was = 0, dabAt = 0; const pulse = (x, z, amp, c, vol = 1) => { sea.pulse(x, z, amp, ...c); S0.pulse = G.uTime.value + 1; S0.pulseV = vol; }, GOLD = [1.5, 0.78, 0.26], COOL = [0.32, 0.72, 0.9];
   let W = 1, H = 1, dpr = 1, W0 = 1, H0 = 1, still = 0, fall = 0, run = 0, lastP = 0, mx = 0, my = 0, flashAt = 3, flash = 0, wake = 0, slow = 0, bankS = 0, sx = 0, sy = 0; const flyIn = v(0, 0, 0); const pos = v(0, 0, 0), t1 = v(0, 0, 0), t2 = v(0, 0, 0), c = v(0, 0, 0), l = v(0, 0, 0), c2 = v(0, 0, 0), l2 = v(0, 0, 0), fwd = v(0, 0, -1), hd = v(0, 0, -1), rt = v(1, 0, 0), UP = v(0, 1, 0), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
@@ -113,6 +114,7 @@ export function createStage(canvas, { base, small, reduced, quality }) {
     { const k = band(0.888, 0.895, 0.911, 0.9195, p) * 0.93; if (k > 0) l.lerp(t2.copy(pos).add(v(0, -0.5, 0)), k); } // the skim: the camera only drifts, she is the one that moves through the picture
     { const k = tall ? band(0.576, 0.583, 0.596, 0.6005, p) * 0.94 : band(0.583, 0.586, 0.597, 0.6005, p) * 0.6; if (k > 0) l.lerp(pos, k); } { const k = band(AWAY, 0.942, 0.95, 0.957, p) * 0.7; if (k > 0) l.lerp(pos, k); } { const k = (1 - smooth(0.413, 0.427, p)) * smooth(0.4, 0.41, p); if (k > 0) l.lerp(pos, k); }
     { const k = band(0.6755, 0.679, 0.682, 0.6845, p) * 0.72; if (k > 0) l.lerp(t2.copy(pos).addScaledVector(hd, 5), k); if (tall) { const h = band(0.6825, 0.6855, 0.691, 0.693, p) * 0.78; if (h > 0) l.lerp(t2.copy(pos).addScaledVector(hd, 2), h); } } // leaving the core: stay with her, and on a phone through the whole hunt
+    if (seen > 0) { const k = seen * (2 - seen) * (band(0.462, 0.474, 0.54, 0.554, p) * 0.3 + band(0.636, 0.645, 0.668, 0.676, p) * 0.24); if (k > 0) c.lerp(l, k); } // x-ray: lean in
     if (input.idle > 0 && !(p > 0.676 && p < 0.725)) { const a = input.idle * 0.05 * Math.sin(time * 0.37) * (1 - band(0.89, 0.896, 0.912, 0.92, p)), x = c.x - l.x, z = c.z - l.z, C = Math.cos(a), S = Math.sin(a), b = 1 + input.idle * 0.02 * Math.sin(time * 0.29); if (!orbit) { c.x = l.x + (x * C - z * S) * b; c.z = l.z + (x * S + z * C) * b; } }
     c.addScaledVector(rt, mx * -0.5).addScaledVector(UP, my * -0.3); if (!orbit && Math.abs(c.y - SEA) < 0.5 && (p < 0.59 || p > 0.73)) c.y = SEA + 0.5;
     if (orbit && input.gate > 0) { // the first page: she sleeps inside the satellite. Enter goes in after her, into the dark (zoom 0 to 1). After the shutter the camera backs out of that same dark (zoom 1 to 0) and draws back to where the flight begins, while the satellite's light builds her there (birth 0 to 1)
@@ -200,7 +202,7 @@ export function createStage(canvas, { base, small, reduced, quality }) {
   let gapAt = 0, wasP = 0; const dnOut = (p) => band(0.7055, 0.712, 0.73, 0.76, p);
   const pace = createPace({ max: maxDpr, min: Math.min(maxDpr, small ? 0.9 : 0.7) }), times = []; let tick = 0;
   function frame(p, dt) {
-    dt = Math.min(dt, 0.05); const holdable = p > 0.292 && p < 0.6; still += ((input.hold && holdable ? 1 : 0) - still) * (1 - Math.exp(-dt * (input.hold ? 4.2 : 3))); if (still < 0.001) still = 0; auto = band(0.25, 0.258, 0.274, 0.284, p); eased = Math.max(still, auto); slow = 1 - eased * 0.93; S0.holdable = holdable;
+    dt = Math.min(dt, 0.05); { const on = input.xray && p > 0.44 && p < 0.69; seen = input.xsnap || reduced || p < 0.4 || p > 0.69 ? +on : clamp01(seen + (on ? dt : -dt) / 1.7); const e = seen * seen * (3 - 2 * seen), y = reactor.centre.y; rail.scan.set(e, BACK, BACK.dot(T0) - 24, BACK.dot(T0) + 70); plant.scan.set(e, DOWN, -(SEA + 150), -(SEA - 4)); reactor.scan.set(e, DOWN, -(y + 32), -(y - 15)); S0.xray = p > 0.458 && p < 0.5585 ? "train" : p >= 0.5585 && p < 0.594 ? "station" : p > 0.632 && p < 0.677 ? "core" : ""; S0.seen = e; } const holdable = p > 0.292 && p < 0.6; still += ((input.hold && holdable ? 1 : 0) - still) * (1 - Math.exp(-dt * (input.hold ? 4.2 : 3))); if (still < 0.001) still = 0; auto = band(0.25, 0.258, 0.274, 0.284, p); eased = Math.max(still, auto); slow = 1 - eased * 0.93; S0.holdable = holdable;
     const back = input.rewind ? -2.4 : 1; G.uTime.value = Math.max(0, G.uTime.value + dt * (0.25 + 0.75 * slow) * back); fall += dt * 46 * (1 - eased) ** 2 * back; run += dt * 27 * slow * back; wake = Math.min(wake, G.uTime.value); mx += (input.mx - mx) * Math.min(1, dt * 3); my += (input.my - my) * Math.min(1, dt * 3);
     flash = Math.max(0, flash - dt * (flash > 0.5 ? 7 : 2.4)); const T = performance.now() / 1000; if (T > flashAt && !input.hold) { flash = 0.55 + Math.random() * 0.45; const a = Math.random() * 6.28; G.uFlashDir.value.set(Math.cos(a), 0.35, Math.sin(a)).normalize(); flashAt = T + (Math.random() < 0.35 ? 0.14 : 3 + Math.random() * 6); S0.flash = T; }
     if (wasP < 0.576 && p >= 0.576 && p < 0.59) gapAt = performance.now(); wasP = p;

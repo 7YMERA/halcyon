@@ -48,6 +48,16 @@ button { background: none; border: 0; cursor: pointer; }
 #hold { position: absolute; right: var(--pad); bottom: 0; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 18px 0 12px; font-size: 17px; color: #f4f1ea; background: rgba(3, 16, 22, .55); white-space: nowrap; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .35s, visibility .35s, background .3s, color .3s; }
 #hold.is-free { position: fixed; left: 0; top: 0; right: auto; bottom: auto; }
 .can-hold #hold { opacity: 1; visibility: visible; } .can-hold.knows-hold:not(.is-holding) #hold:not(:focus-visible), .can-hold:not(.is-holding) #hold.is-away { opacity: 0; visibility: hidden; }
+/* the x-ray switch: only at the stops that have an inside. It draws the eye once as you arrive, then stays put */
+#xray { position: relative; display: flex; align-items: center; gap: 16px; min-height: 62px; padding: 0 26px 0 18px; font-size: 21px; white-space: nowrap; overflow: hidden; color: #06171c; background: #f4f1ea; opacity: 0; visibility: hidden; transform: translateY(14px); pointer-events: none; transition: opacity .45s, visibility .45s, transform .6s cubic-bezier(.2, .8, .2, 1), background .4s, color .4s; }
+.can-xray #xray { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
+.xray__switch { position: relative; width: 52px; height: 30px; border: 2.5px solid currentColor; border-radius: 15px; } .xray__switch i { position: absolute; left: 4px; top: 4px; width: 17px; height: 17px; border-radius: 50%; background: currentColor; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+#xray[aria-pressed="true"] { background: #0b3f66; color: #d8f3ff; } #xray[aria-pressed="true"] i { transform: translateX(22px); }
+#xray::after { content: ""; position: absolute; inset: 0 auto 0 -30%; width: 26%; background: linear-gradient(90deg, transparent, rgba(60, 170, 235, .75), transparent); } .can-xray #xray::after { animation: scan 1.3s .5s ease-in-out both; } @keyframes scan { to { left: 110%; } }
+.can-xray #hold:not(.is-free) { bottom: 74px; } .is-holding #xray { opacity: .35; }
+@media (max-width: 760px) { #xray { min-height: 54px; font-size: 18px; padding: 0 18px 0 14px; gap: 12px; } .can-xray:not(.is-holding) #hold { opacity: 0; visibility: hidden; } .is-holding #hold { bottom: 66px !important; } }
+@media (max-height: 520px) { #xray { min-height: 46px; font-size: 17px; } .can-xray #hold:not(.is-free) { bottom: 56px; } }
+@media (prefers-reduced-motion: reduce) { .can-xray #xray::after { animation: none; } }
 .can-hold { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .band button:active { transform: scale(.96); }
 .is-holding #hold { background: #f4f1ea; color: #06171c; }

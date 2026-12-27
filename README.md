@@ -4,7 +4,7 @@
 
 7YMERA's lab: one unbroken flight past everything I can do. A kingfisher falls out of orbit, through a storm, under the Petronas skybridge, beside a train, round a nuclear power station, into the sea and past its reactor, and comes up at dawn. Each stop is a skill you can play with, not a project page.
 
-[Watch the trailer](public/media/trailer.mp4) (62 seconds, sound on)
+[Watch the trailer](public/media/trailer.mp4) (62 seconds, sound on), or see [the four before it](https://halcyon-xy.vercel.app/story.html#now)
 
 ![196 models in one draw call](docs/models.jpg)
 
@@ -82,6 +82,7 @@ It lowers its own resolution when frames run slow, uses lighter scenes on phones
 
 ## Things that answer the pointer
 
+- **See inside.** A switch at the train, the power station and the reactor core. It starts off. Turn it on (or press X) and a line of light runs over the thing: the shell becomes glass, and the passengers, the steam loop or the hot fuel glow inside (`xray.js`).
 - The clouds part where the pointer moves (`uBr` in `createDeck`), and still water ripples under it (`touch()` in `stage.js`).
 - The twelve parade models build themselves out of blocks in their own colours (`createParade`).
 - A ring of light runs over the sea from a struck gong, from the water exit, and when the storm is let go (`sea.pulse`).

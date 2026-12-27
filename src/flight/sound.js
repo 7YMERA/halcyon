@@ -66,6 +66,8 @@ export function createSound(base = "/") {
     down() { take("click"); burst(2600, 0.02, 0.16, "bandpass", 1400, 1.4, 0, 0, ui); sweep(210, 90, 0.07, 0.16); }, up() { burst(4200, 0.014, 0.08, "bandpass", 3000, 2, 0, 0, ui); },
     toggle(v) { bell(v ? 76 : 71, 0, 0.07, 0.5); bell(v ? 83 : 64, 0.07, 0.07, 0.7); }, open(v) { burst(v ? 380 : 2400, 0.34, 0.11, "bandpass", v ? 2600 : 320, 1.1, 0, 0, ui, 0.12); (v ? [71, 76, 78] : [78, 71]).forEach((m, i) => bell(m, i * 0.045, 0.035, 0.8)); },
     notch(k) { sweep(hz(64 + Math.round(k * 24)), hz(64 + Math.round(k * 24)) * 0.98, 0.045, 0.06, "triangle"); burst(3000, 0.012, 0.07, "bandpass", 2200, 2, 0, 0, ui); } };
+  /** the x-ray: a scan line running over it, up when it opens and down when it closes */
+  function xray(v) { if (!C) return; burst(v ? 700 : 3200, 1.5, 0.16, "bandpass", v ? 5200 : 500, 2.2, 0, 0, ui, 0.25); sweep(v ? 58 : 116, v ? 116 : 52, 1.3, 0.16, "sine"); (v ? [71, 78, 83] : [83, 76]).forEach((m, i) => bell(m, 0.25 + i * 0.3, 0.05, 2, i * 0.5 - 0.5)); }
   function hold(v) { if (!C) return; if (v) { burst(3800, 1.1, 0.3, "lowpass", 120, 0.8, 0, 0, pre, 0.02); sweep(220, 41, 1.3, 0.22); [88, 95, 100].forEach((m, i) => bell(m, 0.5 + i * 0.13, 0.03, 3.4, i * 0.5 - 0.5)); } else { sweep(46, 120, 0.3, 0.2); burst(200, 1.2, 0.4, "lowpass", 2600, 0.7, 0, 0, pre, 0.18); dip(0.6, 0.25); } }
   /** one signature per stop. A new one shuts the last one up, so fast scrolling never piles up. */
   function arrive(id) {
@@ -104,7 +106,7 @@ export function createSound(base = "/") {
 
   /** a soft loop while the pointer is on something in the scene you can touch */
   const hot = (v) => { if (!!humming === !!v) return; if (v) humming = take("hover", { loop: true, fade: 0.05 }); else { humming.stop(0.5); humming = null; } };
-  return { hot, start, set, load, shutter, release, form, call, rewind, bell, click, hold, arrive, get on() { return on; }, get ready() { return !!stems; }, muted: mute,
+  return { hot, start, set, load, shutter, release, form, call, rewind, bell, click, hold, xray, arrive, get on() { return on; }, get ready() { return !!stems; }, muted: mute,
     layer(l, v) { mute[l] = !v; }, gong(m, x = 0, v = 0.34) { pot(m, v, 0, x); dip(0.72, 0.35); },
     sleep(v) { if (C) v ? C.suspend() : on && C.resume(); },
     enter() { sweep(38, 76, 1.5, 0.32); [76, 83, 88, 90].forEach((m, i) => bell(m, i * 0.075, 0.09, 2.6, i / 1.5 - 1)); burst(260, 1.9, 0.42, "bandpass", 5200, 0.6, 0, 0, pre, 0.5); burst(1800, 1.6, 0.4, "lowpass", 90, 0.6, 0.45); },

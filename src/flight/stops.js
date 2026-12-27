@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { G, NOISE, SKY, SEA, seeded, smooth, clamp01 } from "./glsl.js";
 import { HAZE, airy } from "./haze.js";
+import { createScan, SCAN } from "./xray.js";
 
 /* Where the stops are: one frame beside the island. +x runs along the railway, +z out to sea, away from the city. */
 export const T0 = new THREE.Vector3(1650, 12, 1500);
@@ -30,17 +31,20 @@ export function createRail({ small }) {
   // light thrown forward by the headlamps, and the glow around them
   const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { ...G }, vertexShader: "varying vec2 v; varying float e; varying vec3 vP; void main(){ v=uv; vP=(modelMatrix*vec4(position,1.)).xyz; vec4 p=modelViewMatrix*vec4(position,1.); e=abs(dot(normalize(normalMatrix*normal),normalize(p.xyz))); gl_Position=projectionMatrix*p; }", fragmentShader: `${NOISE}${SKY}${HAZE} varying vec2 v; varying float e; varying vec3 vP; void main(){ float a=e*e*pow(v.y,3.)*.12*smoothstep(1.,.88,v.y)*(1.-veil(vP)); gl_FragColor=vec4(vec3(1.,.86,.62)*a*(1.-uDawn*.85),1.); }` });
   const beam = () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 9, 70, 24, 1, true).translate(0, -35, 0).rotateZ(Math.PI / 2), beamMat); m.position.set(20.6, 1.25, 0); m.rotation.z = -0.035; return m; };
+  const scan = createScan({ width: 0.55 });
   let ready = false;
   async function load(base) {
     const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}lab/train.glb`), get = (n) => g.scene.getObjectByName(n);
+    const own = new Map(), hulls = []; for (const n of ["lead", "mid"]) get(n).traverse((o) => { if (!o.isMesh) return; const m = o.material; if (!own.has(m)) own.set(m, m.clone()); o.material = own.get(m); hulls.push(o); }); // the bridge shares some of these: only the train is seen through
     g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; if (m.name === "glass") { m.transparent = true; m.depthWrite = false; m.opacity = 0.34; o.renderOrder = 2; } if (/paint|pearl|visor|glass/.test(m.name)) m.envMapIntensity = 1.7; airy(m); } });
+    own.forEach((m) => scan.cut(m)); hulls.forEach((o) => { if (!/^(skin|cloth)/.test(o.material.name)) scan.trace(o); });
     const lead = get("lead"), mid = get("mid"), span = get("span"); lead.position.set(0, 0, 0); mid.position.set(0, 0, 0); span.position.set(0, 0, 0);
     const put = (g, o, x, flip) => { const h = new THREE.Group(); h.add(o.clone()); h.position.x = x; if (flip) h.rotation.y = Math.PI; g.add(h); };
     trains.forEach((t, k) => { put(t, lead, 0); put(t, mid, -21.4); if (!small || k === 0) put(t, mid, -42.8); put(t, lead, -42.8 - (small && k ? -21.4 : 0) - 0.4, true); t.add(beam()); });
     trains[0].position.z = 2.15; trains[1].rotation.y = Math.PI; trains[1].position.z = -2.15;
-    for (let i = 0; i < (small ? 7 : 11); i++) { const h = new THREE.Group(); h.add(span.clone()); group.add(h); spans.push(h); } ready = true;
+    for (let i = 0; i < (small ? 7 : 11); i++) { const h = new THREE.Group(); h.add(span.clone()); group.add(h); spans.push(h); } scan.ghosts.length = 0; trains.forEach((t) => t.traverse((o) => { if (o.userData.ghost) scan.ghosts.push(o); })); ready = true;
   }
-  return { group, load, trains, state: u,
+  return { group, load, trains, scan, state: u,
     /** near: where on the line the camera is. run: distance the world has slid past. dawn: trains cross on their own. */
     update(run, near, cruise, time) {
       if (!ready) return; const m = ((run % 24) + 24) % 24; piers.position.x = -m; spans.forEach((s, i) => { s.position.x = (Math.floor(near / 24) - Math.floor(spans.length / 2) + i) * 24 - m; });
@@ -52,25 +56,25 @@ export function createRail({ small }) {
 /* ---------- The reactor: the glow is Cherenkov light, blue because the water makes it so ---------- */
 export function createReactor() {
   const group = frame(), pos = new THREE.Vector3(176, SEA_Y - 92, 96), core = new THREE.Group(); core.position.copy(pos); group.add(core);
-  const u = { ...G, uPow: { value: 0 }, uSteady: { value: 1 } }, S = 1.62, hex = []; for (let q = -7; q <= 7; q++) for (let r = -7; r <= 7; r++) if (Math.abs(q + r) <= 7) hex.push([S * (q + r / 2), S * r * 0.866, Math.abs(q) + Math.abs(r) + Math.abs(q + r)]);
+  const scan = createScan({ width: 0.7, power: 1.1 }), u = { ...G, uX: scan.u.uX, uPow: { value: 0 }, uSteady: { value: 1 } }, S = 1.62, hex = []; for (let q = -7; q <= 7; q++) for (let r = -7; r <= 7; r++) if (Math.abs(q + r) <= 7) hex.push([S * (q + r / 2), S * r * 0.866, Math.abs(q) + Math.abs(r) + Math.abs(q + r)]);
   const shader = (frag, o = {}) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: `varying vec3 vP,vN,vL; varying float vI; void main(){ mat4 m=mat4(1.); vI=0.;
     #ifdef USE_INSTANCING
       m=instanceMatrix; vI=length(m[3].xz);
     #endif
       vec4 l=m*vec4(position,1.); vL=l.xyz; vN=normalize(mat3(modelMatrix)*mat3(m)*normal); vec4 w=modelMatrix*l; vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`, fragmentShader: frag, ...o });
-  const lit = `${NOISE} uniform float uPow,uTime,uFlash; varying vec3 vP,vN,vL; varying float vI; vec3 murk(vec3 c){ float L=distance(cameraPosition,vP); return mix(c,vec3(.001,.020,.032)+vec3(.0,.022,.05)*uPow,1.-exp(-L*.0085)); }`;
-  const rods = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.84, 0.84, 15, 6), shader(`${lit} void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vP); float pin=.5+.5*sin(atan(vN.z,vN.x)*42.); float band=smoothstep(.0,.12,abs(fract(vL.y/2.5+.5)-.5)); float g=exp(-sq(vL.y/6.5)*1.1)*exp(-vI*.055); vec3 c=vec3(.02,.028,.032)*(1.+max(N.y,0.)*3.); c+=uPow*g*vec3(.02,.36,1.35)*(1.-abs(N.y))*(.9+pin*.7)*band; c+=uPow*max(N.y,0.)*vec3(.05,.55,1.5)*exp(-vI*.17)*(.7+1.1*vn(vL.xz*2.)); c+=vec3(.05,.20,.30)*pow(1.-max(dot(N,V),0.),3.)*(.3+uPow); gl_FragColor=vec4(murk(c),1.); }`), hex.length);
+  const lit = `${NOISE} ${SCAN} uniform float uPow,uTime,uFlash; varying vec3 vP,vN,vL; varying float vI; vec3 murk(vec3 c){ float L=distance(cameraPosition,vP); return mix(c,vec3(.001,.020,.032)+vec3(.0,.022,.05)*uPow,1.-exp(-L*.0085)); }`;
+  const rods = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.84, 0.84, 15, 6), shader(`${lit} void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vP); float pin=.5+.5*sin(atan(vN.z,vN.x)*42.); float band=smoothstep(.0,.12,abs(fract(vL.y/2.5+.5)-.5)); float hot=0.; float g=exp(-sq(vL.y/6.5)*1.1)*exp(-vI*.055); vec3 c=vec3(.02,.028,.032)*(1.+max(N.y,0.)*3.); c+=uPow*g*vec3(.02,.36,1.35)*(1.-abs(N.y))*(.9+pin*.7)*band; c+=uPow*max(N.y,0.)*vec3(.05,.55,1.5)*exp(-vI*.17)*(.7+1.1*vn(vL.xz*2.)); c+=vec3(.05,.20,.30)*pow(1.-max(dot(N,V),0.),3.)*(.3+uPow); { float x=xs(vP); if(x>0.){ float h=exp(-sq(vL.y/5.2)); c=mix(vec3(.04,.20,.40),vec3(1.9,.86,.0),h)*(.16+.5*pin)*(.35+uPow*.9)*(1.-abs(N.y)*.55)*band+mix(vec3(.1,.5,.8),vec3(.9,.42,.0),h)*(1.-band)*.4; hot=h*(1.-abs(N.y)); } c+=vec3(.45,1.,1.3)*exp(-x*x*2.)*.7; } vec3 o=murk(c); o.b*=1.-hot*.85; gl_FragColor=vec4(o,1.); }`), hex.length);
   hex.forEach(([x, z], i) => rods.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 0, z))); core.add(rods);
   const ctl = hex.filter(([, , r], i) => r % 4 === 0 && i % 2 === 0), blades = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.2, 22, 10), shader(`${lit} void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vP); vec3 c=vec3(.10,.12,.13)*(.4+.6*max(N.y,0.))+uPow*vec3(.02,.40,1.0)*exp(-max(vL.y,0.)*.10)*(.4+.6*sq(1.-max(dot(N,V),0.))); c+=step(20.5,vL.y-floor(vL.y*0.))*0.; gl_FragColor=vec4(murk(c),1.); }`), ctl.length); core.add(blades);
-  const solid = shader(`${lit} void main(){ vec3 N=normalize(vN); float d=length(vL.xz); vec3 toC=normalize(vec3(-vL.x,-vL.y*.5,-vL.z)); float f=max(dot(N,toC),0.); vec3 c=vec3(.045,.06,.066)*(.35+max(N.y,0.)*.8)+uPow*vec3(.008,.13,.42)*(f*f*1.3+.035)*22./(12.+d); float tile=smoothstep(.0,.03,abs(fract(vL.y*.4)-.5))*smoothstep(.0,.02,abs(fract(atan(vL.z,vL.x)*9.)-.5)); gl_FragColor=vec4(murk(c*(.7+.3*tile)),1.); }`, { side: THREE.DoubleSide });
-  const mesh = (g, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(g, solid); m.geometry.translate(x, y, z); core.add(m); return m; };
-  mesh(new THREE.CylinderGeometry(14.6, 14.6, 17, 72, 1, true)); mesh(new THREE.TorusGeometry(14.6, 0.5, 12, 96).rotateX(Math.PI / 2), 0, 8.6); mesh(new THREE.TorusGeometry(14.6, 0.35, 12, 96).rotateX(Math.PI / 2), 0, 0); mesh(new THREE.CylinderGeometry(20, 23, 4, 72), 0, -11); mesh(new THREE.CylinderGeometry(70, 70, 1, 72), 0, -13.5);
+  const wall = (cut) => shader(`${lit} void main(){ ${cut ? "float x=xs(vP); if(x>0.) discard;" : ""} vec3 N=normalize(vN); float d=length(vL.xz); vec3 toC=normalize(vec3(-vL.x,-vL.y*.5,-vL.z)); float f=max(dot(N,toC),0.); vec3 c=vec3(.045,.06,.066)*(.35+max(N.y,0.)*.8)+uPow*vec3(.008,.13,.42)*(f*f*1.3+.035)*22./(12.+d); float tile=smoothstep(.0,.03,abs(fract(vL.y*.4)-.5))*smoothstep(.0,.02,abs(fract(atan(vL.z,vL.x)*9.)-.5)); gl_FragColor=vec4(murk(c*(.7+.3*tile))${cut ? "+vec3(.45,1.,1.3)*exp(-x*x*2.)" : ""},1.); }`, { side: THREE.DoubleSide }), solid = wall(true), ground = wall(false);
+  const mesh = (g, x = 0, y = 0, z = 0, mat = solid) => { const m = new THREE.Mesh(g, mat); m.geometry.translate(x, y, z); core.add(m); if (mat === solid) scan.trace(m); return m; };
+  mesh(new THREE.CylinderGeometry(14.6, 14.6, 17, 72, 1, true)); mesh(new THREE.TorusGeometry(14.6, 0.5, 12, 96).rotateX(Math.PI / 2), 0, 8.6); mesh(new THREE.TorusGeometry(14.6, 0.35, 12, 96).rotateX(Math.PI / 2), 0, 0); mesh(new THREE.CylinderGeometry(20, 23, 4, 72), 0, -11); mesh(new THREE.CylinderGeometry(70, 70, 1, 72), 0, -13.5, 0, ground);
   for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; mesh(new THREE.CylinderGeometry(0.55, 0.55, 40, 12), Math.cos(a) * 19, 8, Math.sin(a) * 19); mesh(new THREE.BoxGeometry(5, 0.8, 0.8).rotateY(-a), Math.cos(a) * 16.8, 8, Math.sin(a) * 16.8); }
   mesh(new THREE.TorusGeometry(19, 0.8, 12, 96).rotateX(Math.PI / 2), 0, 27);
   // the glow itself, as soft layers of light standing over the core
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, vertexShader: "varying vec2 q; void main(){ q=position.xy; vec4 c=modelViewMatrix*vec4(0.,2.,0.,1.); c.xy+=position.xy*vec2(62.,52.); gl_Position=projectionMatrix*c; }", fragmentShader: `${NOISE} uniform float uPow,uTime; varying vec2 q; void main(){ float r=length(q*vec2(1.25,1.1)); float n=fbm(vec2(atan(q.y,q.x)*2.5,r*2.-uTime*.12)); float g=exp(-r*r*6.)*.85+exp(-r*2.6)*.35*(.5+n); gl_FragColor=vec4(vec3(.02,.28,1.)*g*uPow*.40*smoothstep(1.,.55,length(q)),1.); }` })); glow.renderOrder = 8; core.add(glow);
   const m4 = new THREE.Matrix4();
-  return { group, u, centre: at(pos.x, pos.y, pos.z), local: pos, update(k, time) { u.uPow.value = Math.pow(smooth(0.18, 0.62, k), 1.4) * (1 + 0.05 * Math.sin(time * 1.7)) * 1.05; const lift = smooth(0.12, 0.6, k); ctl.forEach(([x, z, r], i) => blades.setMatrixAt(i, m4.makeTranslation(x, 5 + 15 * clamp01(lift * 1.5 - (r / 21) * 0.5), z))); blades.instanceMatrix.needsUpdate = true; } };
+  return { group, u, scan, centre: at(pos.x, pos.y, pos.z), local: pos, update(k, time) { u.uPow.value = Math.pow(smooth(0.18, 0.62, k), 1.4) * (1 + 0.05 * Math.sin(time * 1.7)) * 1.05; const lift = smooth(0.12, 0.6, k); ctl.forEach(([x, z, r], i) => blades.setMatrixAt(i, m4.makeTranslation(x, 5 + 15 * clamp01(lift * 1.5 - (r / 21) * 0.5), z))); blades.instanceMatrix.needsUpdate = true; } };
 }
 
 /* ---------- KakiLima: one block of street that rebuilds itself as you scroll ---------- */

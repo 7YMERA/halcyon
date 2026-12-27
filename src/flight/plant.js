@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { G, NOISE, SKY, SEA, seeded } from "./glsl.js";
 import { HAZE } from "./haze.js";
 import { frame, SEA_Y } from "./stops.js";
+import { createScan, SCAN, plantInside } from "./xray.js";
 
 /* A nuclear power station on its own headland, across the water from the railway, over the core she dives to: two cooling towers, two reactor buildings, the turbine
    hall, a switchyard and a line of pylons to Kuala Lumpur. All of it is maths, so it downloads nothing. Metres.
@@ -70,11 +71,11 @@ export function createPlant({ small }) {
   // street lamps
   const lamps = [], lamp = (x, z) => { bar([x, 0, z], [x, 8, z], 0.16, dark, STEEL, 4); paint(new THREE.SphereGeometry(0.55, 6, 5), warm, LAMP + 0.9, x, 8.2, z); lamps.push([x, 8.2, z]); }; for (let i = 0; i < 12; i++) { lamp(-138 + i * 25, 98); lamp(-138 + i * 25, -118); } for (let i = 1; i < 8; i++) { lamp(-145, -112 + i * 26); lamp(17, -112 + i * 26); }
 
-  const u = { ...G, uOn: { value: 0.8 } };
+  const scan = createScan({ width: 1.4, power: 0.8, far: 0.0016 }), u = { ...G, uX: scan.u.uX, uOn: { value: 0.8 } };
   const mat = new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, vertexShader: "attribute vec3 aC; attribute float aK; varying vec3 vP,vL,vN,vC; varying float vK; void main(){ vC=aC; vK=aK; vL=position; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }",
-    fragmentShader: /* glsl */ `${NOISE}${SKY}${HAZE} uniform float uClipSea,uOn; varying vec3 vP,vL,vN,vC; varying float vK;
+    fragmentShader: /* glsl */ `${NOISE}${SKY}${HAZE} uniform float uClipSea,uOn; varying vec3 vP,vL,vN,vC; varying float vK; ${SCAN}
       vec2 tw(vec3 p){ return p.z>-10.?vec2(p.x-70.,p.z-45.):vec2(p.x-70.,p.z+65.); }
-      void main(){ if(uClipSea>.5&&vP.y<${SEA.toFixed(1)}) discard; vec3 V=cameraPosition-vP; float L=length(V); V/=L; vec3 N=normalize(vN); if(dot(N,V)<0.) N=-N; vec3 alb=vC,em=vec3(0.); float day=uDawn,night=1.-day; float k=vK; float wash=0.;
+      void main(){ if(uClipSea>.5&&vP.y<${SEA.toFixed(1)}) discard; float x=xs(vP); if(vK<2.5&&x>0.) discard; vec3 V=cameraPosition-vP; float L=length(V); V/=L; vec3 N=normalize(vN); if(dot(N,V)<0.) N=-N; vec3 alb=vC,em=vec3(0.); float day=uDawn,night=1.-day; float k=vK; float wash=0.;
         if(k>${LAMP}.2&&k<${STEEL}.0&&fract(k)>.2){ em=vC*(fract(k)>.6?mix(5.,.7,day):(.55+.45*vn(vec2(atan(vL.z,vL.x)*160.,vL.y*.5+uTime*14.)))*mix(.75,.35,day)); alb*=.2; }
         else if(k>4.5&&k<5.5){ em=vC*(.25+4.*smoothstep(.55,.95,sin(uTime*2.1+floor(vL.y*.02)*1.6)))*mix(1.6,.8,day); }
         else if(k>.5&&k<1.5){ // the shell: cast in lifts, ribbed, streaked by rain, washed with light from its foot
@@ -88,8 +89,8 @@ export function createPlant({ small }) {
         else wash=(.35+.65*pow(.5+.5*sin(atan(vL.z-sign(vL.z)*38.,vL.x+78.)*4.),2.))*exp(-max(vL.y,0.)/22.)*1.15;
         vec3 R=reflect(-V,N); vec3 amb=mix(vec3(.055,.085,.105),vec3(.40,.42,.40),day)*(.55+.45*N.y)+mix(vec3(.07,.045,.02),vec3(.22,.14,.07),day)*max(-N.y*.5+.5,0.)*.6;
         vec3 c=alb*amb*1.25; c+=alb*day*vec3(2.5,1.5,.75)*max(dot(N,uSun),0.); c+=alb*vec3(.32,.46,.55)*night*.35*max(dot(N,normalize(vec3(.35,.75,.45))),0.); c+=alb*wash*night*vec3(1.35,.93,.52)*uOn*1.25; c+=alb*uFlash*vec3(.8,1.,1.15)*(.35+.9*max(dot(N,uFlashDir),0.)); c+=skyBase(R)*pow(1.-max(dot(N,V),0.),4.)*.12*night; c+=em;
-        c=haze(c,vP); c=mix(c,skyBase(normalize(vec3(-V.x,max(-V.y,.02),-V.z))),1.-exp(-L*uVeil*.8)); /* its near hills reach out of the fog bank: hide those too */ c=mix(c,skyBase(normalize(vec3(-V.x,max(-V.y,.03),-V.z))),day*.42); if(!(c.r+c.g+c.b<60.)) c=vec3(.03); gl_FragColor=vec4(c,1.); }` });
-  const body = new THREE.Mesh(mergeGeometries(bits), mat); body.frustumCulled = false; site.add(body); bits.length = 0;
+        c=haze(c,vP); c=mix(c,skyBase(normalize(vec3(-V.x,max(-V.y,.02),-V.z))),1.-exp(-L*uVeil*.8)); /* its near hills reach out of the fog bank: hide those too */ c=mix(c,skyBase(normalize(vec3(-V.x,max(-V.y,.03),-V.z))),day*.42); if(!(c.r+c.g+c.b<60.)) c=vec3(.03); if(vK<2.5) c+=vec3(.45,1.,1.3)*exp(-x*x*.5); gl_FragColor=vec4(c,1.); }` });
+  const body = new THREE.Mesh(mergeGeometries(bits), mat); body.frustumCulled = false; site.add(body); scan.trace(body); const inside = plantInside(scan.u); site.add(inside); scan.ghosts.push(inside); bits.length = 0;
   const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.Float32BufferAttribute(wires, 3)); const line = new THREE.LineSegments(wg, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: "varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }", fragmentShader: `${NOISE}${SKY}${HAZE} varying vec3 vP; void main(){ gl_FragColor=vec4(mix(vec3(.05,.07,.08),vec3(.09,.10,.10),uDawn),.75*exp(-distance(cameraPosition,vP)*.0011)*(1.-veil(vP))); }` })); line.frustumCulled = false; site.add(line);
 
   // lamplight in wet air
@@ -103,5 +104,5 @@ export function createPlant({ small }) {
     vertexShader: `attribute vec4 a; attribute vec3 b; uniform float uTime,uOn; varying vec2 v; varying float al,sd,age; varying vec3 vP; void main(){ v=position.xy; sd=a.w*37.+a.x; float t=fract(a.y+b.z+uTime*.034); age=t; float H=mix(70.,210.,uOn); vec3 p=vec3(b.x+cos(a.x)*a.z*27.*(1.+t*.6),${(TOP - 9).toFixed(1)}+t*H,b.y+sin(a.x)*a.z*27.*(1.+t*.6)); p.x+=pow(t,1.45)*150.; p.z+=pow(t,1.45)*62.+sin(a.x*3.+t*5.)*8.*t; vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vec4 e=viewMatrix*w; float s=(15.+t*62.)*(.75+.5*a.w)*mix(.6,1.,uOn); al=smoothstep(0.,.05,t)*pow(1.-t,1.25)*smoothstep(5.,42.,-e.z)*mix(.35,1.,uOn); e.xy+=position.xy*s; gl_Position=projectionMatrix*e; if(al<.004) gl_Position=vec4(2.,2.,2.,1.); }`,
     fragmentShader: `${NOISE}${SKY}${HAZE} varying vec2 v; varying float al,sd,age; varying vec3 vP; void main(){ float r=length(v); if(r>1.) discard; float n=fbm(v*2.1+vec2(sd,sd*.7-uTime*.10)),m=fbm(v*4.6+vec2(-sd,sd-uTime*.16)); float d=smoothstep(.28,.80,n*.8+m*.45+.30*(1.-r)-r*r*.42); float A=d*al*mix(.86,.6,uDawn)*smoothstep(1.,.65,r); if(A<.003) discard;
       float up=clamp(v.y*.5+.5+(n-.5)*.9,0.,1.); vec3 c=mix(mix(vec3(.42,.31,.19)*exp(-age*3.4)+vec3(.10,.125,.14),vec3(.17,.215,.245),up),mix(vec3(.50,.44,.40),vec3(1.15,.92,.70),up),uDawn); c+=uFlash*vec3(.55,.70,.8)*(.4+up); c=haze(c,vP); gl_FragColor=vec4(c,A); }` })); steam.frustumCulled = false; steam.renderOrder = 6; site.add(steam);
-  return { group, steam, u, update(power) { u.uOn.value = power; } };
+  return { group, steam, u, scan, update(power) { u.uOn.value = power; } };
 }

@@ -13,15 +13,15 @@ for (const shot of SHOTS) {
   for (let i = 0; i < n; i += +nth) {
     const k = i / (n - 1), hold = !!shot.hold && k > shot.hold[0] && k < shot.hold[1], pause = Math.round((shot.pause || 0) * FPS);
     const r = await pg.evaluate(([p, first, dt, set, o]) => {
-      const S = __stage, I = S.input, { c, x } = __film, W = c.width, H = c.height; Object.assign(I, { blur: 0, warp: 0, gate: 0, black: 0, rods: null, year: null, hover: null, idle: 0, mx: 0, my: 0 }, set);
+      const S = __stage, I = S.input, { c, x } = __film, W = c.width, H = c.height; Object.assign(I, { blur: 0, warp: 0, gate: 0, black: 0, rods: null, year: null, hover: null, idle: 0, mx: 0, my: 0, near: 0, zoom: 0, birth: 0, xray: false, xsnap: false }, set);
       if (first) for (let j = 0; j < 26; j++) { window.__clock += 33; S.frame(p, 0.033); if (j < 25) continue; } if (o.call) S.call();
       window.__clock += dt * 1000; const st = S.frame(p, dt), copy = { ...st }; x.globalAlpha = 1; x.fillStyle = "#000"; x.fillRect(0, 0, W, H); x.drawImage(document.querySelector("#stage"), 0, 0, W, H);
       x.fillStyle = "#000"; if (o.black > 0) { x.globalAlpha = Math.min(1, o.black); x.fillRect(0, 0, W, H); x.globalAlpha = 1; } if (o.slit < 1) { const h = (H * (1 - o.slit)) / 2; x.fillRect(0, 0, W, h + 1); x.fillRect(0, H - h - 1, W, h + 1); } if (o.side < 1) { const w = (W * (1 - o.side)) / 2; x.fillRect(0, 0, w + 1, H); x.fillRect(W - w - 1, 0, w + 1, H); }
       return { jpg: c.toDataURL("image/jpeg", 0.93), st: JSON.parse(JSON.stringify(copy, (q, v) => (v && typeof v === "object" && q ? undefined : v))) };
-    }, [shot.p(Math.max(0, (i - pause) / (n - 1 - pause))), i === 0, (shot.slow ? 0.75 : 1) / FPS * +nth, { ...shot.set, hold, rods: shot.rods ? shot.rods(k) : null }, {
+    }, [shot.p(Math.max(0, (i - pause) / (n - 1 - pause))), i === 0, (shot.slow ? 0.75 : 1) / FPS * +nth, { ...shot.set, ...shot.vary?.(k), hold, rods: shot.rods ? shot.rods(k) : null }, {
       call: shot.call && Math.abs(i - Math.round(shot.call * FPS)) < +nth / 2 + 0.01,
-      black: Math.max(shot.open === "fade" ? 1 - i / 30 : shot.open === "curtain" ? 0 : 1 - (i + 0.5) / 2.5, shot.end === "fade" ? 1 - (n - 1 - i) / 24 : shot.id === "satellite" ? 1 - (n - 1 - i) / 8 : 1 - (n - 1 - i + 0.5) / 2.5), slit: shot.slit ?? 1, side: shot.open === "curtain" ? (i < pause ? 0 : ((q) => (q < 0.5 ? 2 * q * q : 1 - (2 - 2 * q) ** 2 / 2))(Math.min(1, (i - pause) / 42))) : 1 }]);
-    fs.writeFileSync(`${out}/${String(base + i).padStart(5, "0")}.jpg`, Buffer.from(r.jpg.slice(23), "base64")); log.push({ f: base + i, id: shot.id, hold, ...r.st });
+      black: Math.max(shot.open === "fade" ? 1 - i / 30 : shot.open === "curtain" ? 0 : shot.open === "dark" ? 1 - (i - 8) / 34 : 1 - (i + 0.5) / 2.5, shot.end === "fade" ? 1 - (n - 1 - i) / 24 : shot.id === "satellite" ? 1 - (n - 1 - i) / 8 : 1 - (n - 1 - i + 0.5) / 2.5), slit: shot.slit ?? 1, side: shot.open === "curtain" ? (i < pause ? 0 : ((q) => (q < 0.5 ? 2 * q * q : 1 - (2 - 2 * q) ** 2 / 2))(Math.min(1, (i - pause) / 42))) : 1 }]);
+    fs.writeFileSync(`${out}/${String(base + i).padStart(5, "0")}.jpg`, Buffer.from(r.jpg.slice(23), "base64")); log.push({ f: base + i, id: shot.id, ...r.st, hold, lens: !shot.peek && !!shot.vary?.(k).xray, birth: shot.vary?.(k).birth || 0 });
   }
   fs.writeFileSync(`${out}/${shot.id}.json`, JSON.stringify(log)); console.log(shot.id, n, "frames", ((Date.now() - t0) / 1000).toFixed(1), "s");
 }

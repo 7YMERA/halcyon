@@ -21,7 +21,7 @@ Read this first; it assumes none of the earlier conversation. README is the publ
 - **Scroll is not p.** `ride.js` maps one to the other, so a stretch can be made longer without moving any keys. Tests must scroll to `__px(p)`, not `p * height`.
 - **The cruise.** After 0.9 s without input the scroll drifts on (`CRUISE`, in p a second). It rests at 0 in orbit, at the reactor, the street and the gongs, and stays off after someone plays a gong or drags a slider, until they scroll. Off with reduced motion.
 - **Her path.** `path()` in `stage.js`, not `birdAt()`: from 0.9 to 0.936 she is on a circle, and `off` is how far the clock has carried her. She leaves on a curve that starts wherever she is, so she never snaps. The owner noticed the old snap; check turn per frame after changing it.
-- **No X-ray.** The owner had it removed: nobody used it and the button broke the immersion. Do not bring it back. The hold has no button either, only a hint (`hint()` in `main.js`).
+- **X-ray is a switch, off by default.** The first version (a lens with a small button) was removed at the owner's request. They later asked for it back on the train and the reactor, but as something you turn on. See "The x-ray" below. The hold has no button either, only a hint (`hint()` in `main.js`).
 - **The opening.** Climb (loading), gate (`#go`), into the satellite's dark, blurred peeks, then she is made and scrolling unlocks. One click only; the owner turned down a second button, words over the peeks and a literal camera shutter. "Shutter" means a quick cut to black (`inp.black`) between scenes. The list is `peeks` in `main.js`; keep cuts under three a second, for people sensitive to flashing. Sound starts at `#go`, and a click skips the peeks.
 - **After Enter:** see the section "After Enter" below. The see-through hull idea comes from `research/reference-study/INTRO_PHASE_BLUEPRINT.md`; the code is our own. The shutter peeks are the owner's favourite part: leave them alone.
 - **The ending and the rewind.** The kingfisher's head, bill and blink are `uHead`, `uBeak` and `uBlink` in `bird.js`, driven by `head()` in `stage.js`. The owner wanted the ending to be about her: no black screen. Fly again scrolls back over 8 seconds with `input.rewind` on, which turns the clocks round; reduced motion jumps instead.
@@ -123,3 +123,15 @@ She leaves the core, catches a fish in open water (p 0.681 to 0.692) and carries
 2. **The shutter:** the blurred peeks, starting from that black. It ends on black and holds for a breath. There is no curtain any more.
 3. **She is made** (`birth` 0 to 1, 8 s): the camera backs out of the satellite while its light streams across and builds her, bill first (`signal()` in `bird.js`). It circles her as she forms: face, right wing, then up over her shoulder. The owner does not want a shot from straight behind her here, and the first frame of the scroll is a three-quarter view for the same reason.
 4. **The hand-over:** scrolling unlocks. At `birth` 1 everything the opening adds must have faded to nothing, because no black hides the switch to the normal flight. If you add something to the opening, fade it out by then.
+
+## The x-ray
+
+`src/flight/xray.js`. A big switch (`#xray`) shows only at the train, the power station and the core (`S0.xray` says which), always starts off, and stays as you left it until the flight goes back to the top. Click it or press X.
+Turning it on runs a line of light over the thing (1.7 s, `seen` in `stage.js`). Behind the line the solid parts are discarded in their own shaders and drawn again as thin blue light (`trace()`); passengers and hot fuel stay and glow amber. The camera leans in a little.
+The train's insides were always in `train.glb`. The station's (vessels, steam generators, steam lines, turbine shaft) are in `plantInside()`: schematic, no real plant. Materials that pass through `airy()` must do so before `cut()`.
+Reduced motion: it switches at once, without the sweep.
+To photograph it: `__shot(p, 6, { xray: true, xsnap: true })`.
+
+## The trailers
+
+`public/media/trailer.mp4` is always the newest. When it is replaced, move the old one to `public/media/trailers/<n>.mp4` with a poster and add it to the list at the end of `story.html`: the owner wants to see how far it has come.
