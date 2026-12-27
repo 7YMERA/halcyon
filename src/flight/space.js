@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { G, NOISE, seeded, smooth, lerp } from "./glsl.js";
 
+/* The satellite carries her. The pointer sees through its hull; Enter opens it. */
 /* Orbit: the planet, its air, the real Pleiades (Alcyone is the brightest) and NASA's rain satellite. */
 export const R = 3000;
 const RAD = Math.PI / 180;
@@ -84,9 +85,22 @@ export function createSpace(base, { small }) {
 
   // GPM, the satellite that measures the world's rain
   const sat = new THREE.Group(); group.add(sat); sat.visible = false;
+  // seeing through the hull: a trail of soft discs behind the pointer (xy on screen, strength, radius), and one that opens from the middle. The hull is cut away there and drawn again as thin light
+  const TR = 9, xu = { ...G, uTr: { value: Array.from({ length: TR }, () => new THREE.Vector4(0, 0, 0, 0.1)) }, uOpen: { value: 0 }, uMid: { value: new THREE.Vector2() } }, ghosts = [], cradle = new THREE.Vector3(), look = { x: 0, y: 0, k: 0, seen: 0, t: 0 };
+  const XR = `uniform vec4 uTr[${TR}]; uniform float uOpen; uniform vec2 uMid; float xh(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*45758.5); } float xn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(xh(i),xh(i+vec2(1.,0.)),f.x),mix(xh(i+vec2(0.,1.)),xh(i+vec2(1.,1.)),f.x),f.y); }
+    float xray(vec2 px,float H,float t){ if(uOpen>2.) return 1.; vec2 s=px/H; float w=(xn(s*8.+vec2(t*.5,-t*.3))*.65+xn(s*19.-t*.4)*.35-.5)*.6,m=0.; for(int i=0;i<${TR};i++) m=max(m,(1.-smoothstep(.45,1.,length(s-uTr[i].xy)/uTr[i].w+w))*uTr[i].z); if(uOpen>.001) m=max(m,1.-smoothstep(.7,1.,length(s-uMid)/(uOpen*1.7)+w*.5)); return m; }`;
+  const ghost = new THREE.ShaderMaterial({ uniforms: xu, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec3 vN,vP; void main(){ vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `${XR} uniform float uTime; uniform vec2 uRes; varying vec3 vN,vP; void main(){ float m=xray(gl_FragCoord.xy,uRes.y,uTime); if(m<.5) discard; vec3 V=normalize(cameraPosition-vP); float f=pow(1.-abs(dot(normalize(vN),V)),2.4); gl_FragColor=vec4(vec3(.24,.62,1.)*(f*.42+.012),1.); }` });
+  /** where the pointer is looking (screen, height = 1), or a slow sweep by itself when there is no pointer yet */
+  function xray(mx, my, aspect, mid, dt, on, near) {
+    const moved = Math.hypot(mx - look.mx, my - look.my) > 0.002; look.mx = mx; look.my = my; if (moved && look.seen !== undefined) look.seen = 4; else look.seen = Math.max(0, look.seen - dt); look.t += dt;
+    const hx = look.seen > 0 ? (mx * 0.5 + 0.5) * aspect : mid.x + Math.sin(look.t * 0.7) * 0.1, hy = look.seen > 0 ? my * 0.5 + 0.5 : mid.y + Math.sin(look.t * 1.1) * 0.06, f = 1 - Math.exp(-dt * (look.seen > 0 ? 11 : 2)); look.x += (hx - look.x) * f; look.y += (hy - look.y) * f; look.k += (on - look.k) * Math.min(1, dt * 2.5);
+    const T = xu.uTr.value; T.forEach((v, i) => { const p = i ? T[i - 1] : look, g = i ? 1 - Math.exp(-dt * 13) : 1; v.x += (p.x - v.x) * g; v.y += (p.y - v.y) * g; v.z = look.k; v.w = 0.125 * (1 - (i / TR) * 0.6); }); T[TR - 1].set(mid.x, mid.y, look.k, 0.07 + 0.012 * Math.sin(look.t * 2.2) + 0.15 * near); xu.uMid.value.copy(mid); ghosts.forEach((g) => (g.visible = look.k > 0.01 || xu.uOpen.value > 0));
+  }
   // its radar beam: a fan of light from the dish down to a line across the storm
   const fg = new THREE.BufferGeometry(); { const n = 40, a = [], b = [], ix = []; for (let i = 0; i <= n; i++) { a.push(0, 0, 0, 0, 0, 0); b.push(i / n, 0, i / n, 1); if (i < n) ix.push(i * 2, i * 2 + 1, i * 2 + 3); } fg.setAttribute("position", new THREE.Float32BufferAttribute(a, 3)); fg.setAttribute("k", new THREE.Float32BufferAttribute(b, 2)); fg.setIndex(ix); }
-  const fu = { ...G, uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector3() }, uScan: u.uScan }, fan = new THREE.Mesh(fg, new THREE.ShaderMaterial({ uniforms: fu, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  const fu = { ...G, uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector3() }, uScan: { value: 0 } }, fan = new THREE.Mesh(fg, new THREE.ShaderMaterial({ uniforms: fu, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     vertexShader: `attribute vec2 k; uniform vec3 uA,uB,uC; varying vec2 q; void main(){ q=k; gl_Position=projectionMatrix*viewMatrix*vec4(mix(uA,mix(uB,uC,k.x),k.y),1.); }`,
     fragmentShader: `${NOISE} uniform float uTime,uScan; varying vec2 q; void main(){ float e=smoothstep(0.,.08,q.x)*smoothstep(1.,.92,q.x); float pulse=.55+.45*sin(q.y*70.-uTime*16.); float ray=.6+.4*vn(vec2(q.x*46.,uTime*3.)); gl_FragColor=vec4(vec3(.30,.80,1.)*e*ray*(.055+.05*pulse)*uScan*smoothstep(.0,.03,q.y)*(1.-q.y*.55),1.); }` })); fan.frustumCulled = false; group.add(fan);
   const key = new THREE.DirectionalLight(0xfff0dd, 4.2); key.position.copy(sun); const fill = new THREE.HemisphereLight(0x5b8fd8, 0x1c3c70, 1.1); const front = new THREE.DirectionalLight(0xcfe4ff, 2.6); front.position.set(0.55, 0.35, 0.75); group.add(key, fill, front);
@@ -94,20 +108,26 @@ export function createSpace(base, { small }) {
     const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import("three/examples/jsm/loaders/GLTFLoader.js"), import("three/examples/jsm/loaders/DRACOLoader.js")]);
     const d = new DRACOLoader().setDecoderPath(`${base}draco/`), g = await new GLTFLoader().setDRACOLoader(d).loadAsync(`${base}models/gpm.glb`); d.dispose();
     const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), k = 17 / Math.max(s.x, s.y, s.z);
-    g.scene.scale.multiplyScalar(k); g.scene.position.sub(c.multiplyScalar(k)); sat.add(g.scene); sat.visible = true;
+    g.scene.scale.multiplyScalar(k); g.scene.position.sub(c.multiplyScalar(k)); sat.add(g.scene); sat.visible = true; const M = new Set(), list = [], bus = new THREE.Box3(); sat.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh && /^Mainbody/.test(o.material.name)) bus.expandByObject(o); }); bus.getCenter(cradle).applyMatrix4(sat.matrixWorld.clone().invert()); g.scene.traverse((o) => { if (o.isMesh) { M.add(o.material); list.push(o); } });
+    M.forEach((m) => { m.side = THREE.DoubleSide; m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uTr: xu.uTr, uOpen: xu.uOpen, uMid: xu.uMid, uTime: G.uTime, uRes: G.uRes }); s.fragmentShader = s.fragmentShader.replace("void main() {", `${XR} uniform float uTime; uniform vec2 uRes; void main() { float xm=xray(gl_FragCoord.xy,uRes.y,uTime); if(xm>=.5) discard;`).replace("#include <opaque_fragment>", "outgoingLight+=vec3(.45,.85,1.)*exp(-pow((xm-.5)*9.,2.))*step(.02,xm)*2.2;\n#include <opaque_fragment>"); }; });
+    list.forEach((o) => { const c = new THREE.Mesh(o.geometry, ghost); c.renderOrder = 3; o.add(c); ghosts.push(c); });
   }
   return {
-    group, sun, su, sat,
+    group, sun, su, sat, cradle, xray,
     load: () => Promise.all([tex(small ? "earth-day-2k-2.webp" : "earth-day-4k-2.webp", true).then((t) => (u.uDay.value = t)), tex("earth-lights-1.webp", true).then((t) => (u.uLights.value = t)), tex("earth-clouds-1.webp").then((t) => (u.uCloud.value = t)), tex(small ? "earth-normal-2k-1.webp" : "earth-normal-4k-1.webp").then((t) => (u.uNorm.value = t))]),
     loadSatellite,
-    update(q, time, gate = 0, tall = false) {
+    /** o: arrive (0 out of frame, 1 in place), open (the hull), birth (she leaves), left (seconds since the flight began), mx, my */
+    update(q, time, gate = 0, tall = false, o = {}) {
+      const { arrive = 1, open = 0, birth = 0, left = 99, mx = 0, my = 0 } = o;
       const p = q < 0.06 ? (q / 0.06) * 0.13 : 0.13 + ((q - 0.06) / 0.14) * 0.17; // orbit, then the fall
       const fall = smooth(0.13, 0.3, p), h = lerp(250, 26, Math.pow(fall, 0.72));
       planet.position.set(0, -(R + h), 0);
       planet.quaternion.copy(qx.setFromAxisAngle(X, lerp(lerp(-0.3, -0.235, gate), 0, smooth(0, 0.24, p)))).multiply(q0);
       u.uFall.value = smooth(0.13, 0.215, p); u.uNear.value = smooth(0.25, 0.3, p); su.uFade.value = 1 - smooth(0.17, 0.27, p) * 0.85;
-      sat.position.set((tall ? -5 : -17) + p * 50, (tall ? 11 : 6) + p * 170, -34 + p * 130); sat.rotation.set(0.5 + Math.sin(time * 0.11) * 0.16, -0.7 + time * 0.035 + p * 2, 0.3);
-      u.uScan.value = Math.max(gate, 1 - smooth(0.02, 0.07, q)); const n = Math.sin(time * 0.42) * 0.1; u.uLine.value = n; planet.updateMatrixWorld(); fan.visible = sat.visible && u.uScan.value > 0.01;
+      sat.position.set((tall ? -5 : -17) + p * 50, (tall ? 11 : 6) + p * 170, -34 + p * 130); sat.rotation.set(0.5 + Math.sin(time * 0.11) * 0.16, -0.7 + time * 0.035 + p * 2, 0.3); xu.uOpen.value = open + birth * 8;
+      if (gate > 0) { const a = 1 - arrive, e = a * a * a; sat.position.x += Math.sin(time * 0.31) * 0.7 + e * (tall ? 14 : 30); sat.position.y += Math.sin(time * 0.47) * 0.5 - e * 9; sat.position.z += e * 25; sat.rotation.x += my * -0.16 + e * 0.9; sat.rotation.y += mx * 0.3 - e * 1.7; sat.rotation.z += e * 0.8; }
+      else { sat.position.x -= left * 1.5; sat.position.y += left * 0.9; sat.position.z -= left * 2.2; sat.visible = sat.children.length > 0 && left < 26; } if (gate > 0) sat.visible = sat.children.length > 0; // its work is done: it sails on
+      u.uScan.value = gate * smooth(0.02, 0.25, birth); const n = lerp(-0.13, 0.13, birth); // one sweep of the storm, to show her the way u.uLine.value = n; planet.updateMatrixWorld(); fu.uScan.value = u.uScan.value * (1 - smooth(0.2, 0.42, birth)); fan.visible = sat.visible && fu.uScan.value > 0.01;
       const edge = (e, out) => out.copy(kl).addScaledVector(east, e).addScaledVector(north, n).normalize().multiplyScalar(R + 2).applyMatrix4(planet.matrixWorld); fu.uA.value.copy(sat.position).y -= 1.5; edge(-0.125, fu.uB.value); edge(0.125, fu.uC.value);
     },
   };

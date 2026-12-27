@@ -1,12 +1,8 @@
-<p align="left">
-  <img src="public/media/icon-180.png" width="72" height="72" alt="halcyon 3D icon" />
-</p>
+![halcyon: a kingfisher flying across the name, one wing cutting the water](docs/thumb.png)
 
-# halcyon
+<h1 align="center"><img src="docs/icons/halcyon-logo.png" width="520" alt="halcyon" /></h1>
 
 7YMERA's lab: one unbroken flight past everything I can do. A kingfisher falls out of orbit, through a storm, under the Petronas skybridge, beside a train, round a nuclear power station, into the sea and past its reactor, and comes up at dawn. Each stop is a skill you can play with, not a project page.
-
-![halcyon](public/media/thumb.jpg)
 
 [Watch the trailer](public/media/trailer.mp4) (62 seconds, sound on)
 
@@ -47,7 +43,7 @@ Picking this project up? Read [HANDOFF.md](HANDOFF.md) first.
 | Performance | Twelve detailed models in a parade, then 196 in one mesh, from the three other sites | Point at one to read its name |
 | Sound | Eight caklempong gongs on a raft, and the five layers of the score | Click the gongs or press 1 to 8. Switch each layer on and off |
 
-**The opening.** Loading is a climb. An odometer counts real heights, from street level past the Petronas Twin Towers, the clouds and the edge of space to orbit, while the name grows letter by letter. NASA's GPM satellite waits at the top. Press Enter and blurred peeks of the flight blink past, each with its own click, then the screen holds black for a breath and opens from the middle, like a curtain, on the kingfisher.
+**The opening.** Loading is a climb. An odometer counts real heights, from street level past the Petronas Twin Towers, the clouds and the edge of space to orbit, while the name grows letter by letter. NASA's GPM satellite glides in at the top, and your pointer melts a window in its hull: the kingfisher is asleep inside. Press Enter and she wakes, the whole hull turns to light, and she drops out towards the planet with the camera right behind her. (Click again to skip.) Then blurred peeks of the flight blink past, each with its own click, then the screen holds black for a breath and opens from the middle, like a curtain, on the kingfisher.
 
 **One unbroken shot.** There are no cuts after that. Time slows round a raindrop, then she tucks her wings and punches through a floor of cloud into Kuala Lumpur. At the edge of the city the camera lets her go, swings round the viaduct and waits by the train until she flies back into view. Twelve models rise from the sea one at a time, then all 196 join in. She draws one long straight line with a wingtip in the water, then the camera backs away and she circles wide behind the gongs. Stop scrolling and the flight carries on slowly by itself; touch anything and it is yours again.
 
@@ -55,7 +51,7 @@ Picking this project up? Read [HANDOFF.md](HANDOFF.md) first.
 
 **Beside the core** she turns back into the starlight she was made of in orbit, so there is nothing in her to harm. Sparks from the core glance off a shield you only see where it is struck. Her feathers come back as she breaks the surface.
 
-**The pointer** is a drop of water. The scene inside it is really bent, small and upside down, the way a raindrop holds a view. It stretches when you throw it about, wraps round buttons, glows coral over things you can play with, and splashes on a click. The bright bead in the middle is the true pointer and never lags.
+**The pointer** is one small flat dot. It leans when you move fast, turns into a soft pad behind buttons, goes orange over things you can play with, and squeezes on a click.
 
 **At the end** she lands, looks at your pointer, and calls when you touch her. Fly again runs time backwards to orbit.
 
@@ -69,7 +65,7 @@ Plain JavaScript and [Three.js](https://threejs.org/), in `src/flight/`. Everyth
 - `bird.js` *Halcyon smyrnensis*, the white-throated kingfisher, built feather by feather; the vertex shader is the skeleton
 - `map.js` the ground of Kuala Lumpur: the map from 7ymera.github.io, with its streets, river, parks, trees, traffic and three rail lines
 - `space.js`, `city.js`, `weather.js`, `stops.js`, `skills.js` the places. `skills.js` holds the flock and the gongs
-- `plant.js` the power station, all from code. `shield.js` the sparks and the shield. `air.js` the air off her wings when she glides. `cursor.js` the water-drop pointer
+- `plant.js` the power station, all from code. `shield.js` the sparks and the shield. `air.js` the air off her wings when she glides. `cursor.js` the pointer
 - `ride.js` how scroll becomes flight: which stretches get more scroll, the idle cruise, and the two seconds through the cloud that play by themselves
 - `lens.js` water on the camera: the slow raindrop, and the split picture at the waterline
 - `post.js` bloom, zoom blur, grain, one tone curve

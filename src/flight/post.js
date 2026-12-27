@@ -12,13 +12,11 @@ export function createPost(renderer, { small }) {
   const V = "varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }", mk = (f, u) => new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false });
   const dn = mk("uniform sampler2D t; uniform vec2 px; uniform float first,soft; varying vec2 v; vec3 s(vec2 o){ vec3 c=texture2D(t,v+o*px).rgb; return c.r+c.g+c.b<1e4?min(c,vec3(24.)):vec3(0.); } void main(){ vec3 c=s(vec2(0.))*4.+s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.)); c/=8.; if(first>.5){ float l=max(c.r,max(c.g,c.b)); c*=max(smoothstep(.55,1.5,l),soft); } gl_FragColor=vec4(c,1.); }", { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 }, soft: { value: 0 } });
   const us = mk("uniform sampler2D t,b; uniform vec2 px; varying vec2 v; void main(){ vec3 c=texture2D(t,v+px*vec2(-1.,0.)).rgb+texture2D(t,v+px*vec2(1.,0.)).rgb+texture2D(t,v+px*vec2(0.,-1.)).rgb+texture2D(t,v+px*vec2(0.,1.)).rgb; gl_FragColor=vec4(c*.25*.86+texture2D(b,v).rgb,1.); }", { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() } });
-  const u = { ...G, t: { value: main.texture }, b: { value: up[0].texture }, uWarp: { value: 0 }, uC: { value: new THREE.Vector2(0.5, 0.5) }, uWhite: { value: 0 }, uWhiteC: { value: new THREE.Color(0.1, 0.15, 0.19) }, uExp: { value: 1 }, uSoft: { value: 0 }, uBlack: { value: 0 }, uAsp: { value: 1 }, uDrop: { value: new THREE.Vector4(0, 0, 0.02, 0.02) }, uDropA: { value: new THREE.Vector2() }, tz: { value: main.depthTexture }, uFlare: { value: new THREE.Vector3() } };
-  const out = mk(`${NOISE} uniform sampler2D t,b; uniform float uWarp,uWhite,uExp,uSoft,uBlack,uTime,uUnder,uAsp,uStill; uniform vec2 uC,uRes,uDropA; uniform vec4 uDrop; uniform sampler2D tz; uniform vec3 uFlare;
+  const u = { ...G, t: { value: main.texture }, b: { value: up[0].texture }, uWarp: { value: 0 }, uC: { value: new THREE.Vector2(0.5, 0.5) }, uWhite: { value: 0 }, uWhiteC: { value: new THREE.Color(0.1, 0.15, 0.19) }, uExp: { value: 1 }, uSoft: { value: 0 }, uBlack: { value: 0 }, uAsp: { value: 1 }, tz: { value: main.depthTexture }, uFlare: { value: new THREE.Vector3() } };
+  const out = mk(`${NOISE} uniform sampler2D t,b; uniform float uWarp,uWhite,uExp,uSoft,uBlack,uTime,uUnder,uAsp,uStill; uniform vec2 uC,uRes; uniform sampler2D tz; uniform vec3 uFlare;
     float disc(vec2 p,vec2 c,float r,float s){ return smoothstep(r,r-s,length((p-c)*vec2(uAsp,1.))); } uniform vec3 uWhiteC; varying vec2 v;
     vec3 aces(vec3 x){ x*=.62; return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
     void main(){ vec2 uv=v; uv+=uUnder*vec2(sin(v.y*14.+uTime*1.1),cos(v.x*11.+uTime*.9))*.0022; 
-      float wet=0.,edge=0.; if(uDropA.y>.01){ // the pointer is a drop of water: it holds the whole view, small and upside down, as a real one does
-        vec2 q=(v-uDrop.xy)*vec2(uAsp,1.); float ca=cos(uDropA.x),sa=sin(uDropA.x); q=vec2(ca*q.x+sa*q.y,-sa*q.x+ca*q.y)/uDrop.zw; float l=length(q); if(l<1.){ wet=smoothstep(1.,.93,l)*uDropA.y; edge=l; vec2 n=q*uDrop.zw; n=vec2(ca*n.x-sa*n.y,sa*n.x+ca*n.y)/vec2(uAsp,1.); uv=mix(uv,clamp(uDrop.xy-n*(3.2+9.*l*l*l),.002,.998),wet); } }
       vec2 d=uv-uC; float r=length(d*vec2(uAsp,1.)); vec3 c;
       float w=uWarp*smoothstep(.04,.75,r)+.0011*smoothstep(.35,1.,r);
       if(w>.0004){ c=vec3(0.); vec3 k=vec3(0.); float j=h21(gl_FragCoord.xy+fract(uTime)*91.); for(int i=0;i<12;i++){ float f=(float(i)+j)/12.; vec3 q=clamp(vec3(1.-abs(f-.0)*1.6,1.-abs(f-.5)*2.4,1.-abs(f-1.)*1.6),0.,1.)+.08; c+=texture2D(t,uv-d*w*(f*2.-.7)).rgb*q; k+=q; } c/=k; } else c=texture2D(t,uv).rgb;
@@ -28,7 +26,7 @@ export function createPost(renderer, { small }) {
         float o=0.; for(int i=0;i<5;i++){ vec2 q=uFlare.xy+vec2(float(i-2)*.004,float(i-2)*.003); o+=step(.99995,texture2D(tz,clamp(q,.001,.999)).r)*.2; } o*=uFlare.z; if(o>.0){ vec2 s=(v-uFlare.xy)*vec2(uAsp,1.),ax=vec2(.5)-uFlare.xy; float n=length(s);
           c+=o*(vec3(1.,.62,.30)*(.30*exp(-n*6.)+.34*exp(-abs(s.y)*120.)*exp(-abs(s.x)*2.6))+vec3(1.,.55,.22)*disc(v,uFlare.xy+ax*.55,.026,.02)*.10+vec3(.35,.80,.78)*disc(v,uFlare.xy+ax*1.25,.055,.012)*.045+vec3(1.,.70,.35)*disc(v,uFlare.xy+ax*1.7,.10,.02)*.04+vec3(.45,.85,.80)*disc(v,uFlare.xy+ax*2.15,.034,.01)*.06); } }
       c=mix(c,uWhiteC,uWhite); c*=uExp; c*=1.-smoothstep(.35,1.25,r)*.42;
-      c*=mix(1.,1.28-.62*smoothstep(.62,1.,edge),wet); c=aces(c);
+      c=aces(c);
 
       c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c)); c+=(h21(gl_FragCoord.xy+fract(uTime*7.)*117.)-.5)*.026; gl_FragColor=vec4(c*(1.-uBlack),1.); }`, u);
   // focus: a disc of samples, wide where a thing is far from the plane she (or a model) is in. Nothing sharp smears over what is behind it

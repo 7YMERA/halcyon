@@ -1,0 +1,5 @@
+/* Takes her out of the site for Blender: every feather with its colour and its place in the wing. icon-bird.py poses it.
+   node tools/blender/bird-export.mjs <url of a running preview> <out.json> */
+import { createRequire } from "node:module"; import fs from "node:fs"; const { chromium } = createRequire(import.meta.url)("playwright"), [, , url, out] = process.argv;
+const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), pg = await b.newPage({ viewport: { width: 64, height: 64 } }); await pg.goto(`${url}/?shot&q=.3`); await pg.waitForFunction(() => window.__shot, null, { timeout: 60000 });
+fs.writeFileSync(out, await pg.evaluate(() => { const g = __stage.parts.bird.group.children[0].geometry, r = (a) => Array.from(a, (x) => +x.toFixed(4)), o = { index: Array.from(g.index.array) }; for (const k of ["position", "color", "uv", "aW", "aPivot", "aSide"]) o[k] = r(g.attributes[k].array); return JSON.stringify(o); })); await b.close();

@@ -92,9 +92,17 @@ export function createStreet() {
 }
 
 /* ---------- The nest, where the storm ends ---------- */
-export const NEST = new THREE.Vector3(-178, SEA_Y, 352);
+export const NEST = new THREE.Vector3(-178, SEA_Y + 2.1, 352);
 export function createNest() {
-  const group = frame(), r = seeded(3), N = 300, m = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.07, 3.1, 5), new THREE.MeshStandardMaterial({ color: 0x6b4a30, roughness: 0.95 }), N), o = new THREE.Object3D();
-  for (let i = 0; i < N; i++) { const a = r() * 6.283, h = r(), R = 2.5 + h * 0.9 + (r() - 0.5) * 0.55; o.position.set(Math.cos(a) * R, -0.25 + h * 1.15, Math.sin(a) * R); o.rotation.set(Math.PI / 2 + (r() - 0.5) * 0.7, 0, 0); o.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), -a + (r() - 0.5) * 0.9); o.scale.setScalar(0.7 + r() * 0.6); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
-  m.position.copy(NEST); group.add(m); return { group, mesh: m };
+  const group = frame(), r = seeded(3), N = 420, M = 260, o = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), all = new THREE.Group();
+  const twig = (n, r0, r1, len, color) => new THREE.InstancedMesh(new THREE.CylinderGeometry(r0, r1, len, 5), new THREE.MeshStandardMaterial({ color, roughness: 0.95 }), n);
+  const rim = twig(N, 0.045, 0.07, 3.1, 0x94683f), straw = twig(M, 0.018, 0.026, 2.1, 0xffd992), c = new THREE.Color();
+  for (let i = 0; i < N; i++) { const a = r() * 6.283, h = r(), R = 2.45 + h * 0.95 + (r() - 0.5) * 0.55; o.position.set(Math.cos(a) * R, -0.2 + h * 1.1, Math.sin(a) * R); o.rotation.set(Math.PI / 2 + (r() - 0.5) * 0.7, 0, 0); o.rotateOnWorldAxis(up, -a + (r() - 0.5) * 0.9); o.scale.setScalar(0.7 + r() * 0.6); o.updateMatrix(); rim.setMatrixAt(i, o.matrix); rim.setColorAt(i, c.setHSL(0.07, 0.1 + r() * 0.2, 0.55 + r() * 0.45)); }
+  for (let i = 0; i < M; i++) { const a = r() * 6.283, R = Math.sqrt(r()) * 2.5; o.position.set(Math.cos(a) * R, 0.2 + R * R * 0.09 + r() * 0.1, Math.sin(a) * R); o.rotation.set(Math.PI / 2 + (r() - 0.5) * 0.3, 0, 0); o.rotateOnWorldAxis(up, r() * 6.283); o.scale.setScalar(0.6 + r() * 0.7); o.updateMatrix(); straw.setMatrixAt(i, o.matrix); straw.setColorAt(i, c.setHSL(0.1, 0.25, 0.6 + r() * 0.4)); }
+  const bowl = new THREE.Mesh(new THREE.LatheGeometry([[0, 0.12], [1.2, 0.2], [2.2, 0.5], [2.9, 0.75], [3.1, 0.1], [2.8, -0.5]].map((p) => new THREE.Vector2(...p)), 40), new THREE.MeshStandardMaterial({ color: 0x7a5228, roughness: 1, side: THREE.DoubleSide }));
+  // the rocks that hold it clear of the sea: dark where the water reaches, pale and dry above
+  const rough = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), n3 = (x, y, z) => Math.sin(x * 1.3 + z * 0.7) * Math.cos(z * 1.1 - y) * 0.5 + Math.sin(x * 2.9 - y * 2.1) * Math.sin(z * 3.1 + x) * 0.25 + Math.sin(x * 6.7 + y * 5) * Math.sin(z * 7.3 - x * 2) * 0.1;
+  const rock = (x, y, z, sx, sy, sz, flat) => { const g = new THREE.IcosahedronGeometry(1, 14), p = g.attributes.position, col = []; for (let i = 0; i < p.count; i++) { let a = p.getX(i), b = p.getY(i), d = p.getZ(i); const k = 1 + n3(a * 2.2 + x, b * 2.2, d * 2.2 + z) * 0.24; a = a * k * sx + x; b = b * k * sy + y; d = d * k * sz + z; if (b > flat) b = flat + (b - flat) * 0.12; p.setXYZ(i, a, b, d); const wet = Math.min(1, Math.max(0, (b + 2.5 + n3(a, 0, d) * 0.25) / 0.45)), t = (0.75 + n3(a * 1.7, b * 3, d * 1.7) * 0.5) * (0.22 + 0.78 * wet); col.push(0.55 * t, 0.48 * t, 0.4 * t); } g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); all.add(new THREE.Mesh(g, rough)); };
+  rock(0, -1.9, 0, 4.7, 3.0, 4.3, -0.3); rock(4.3, -2.3, 1.6, 1.9, 1.3, 1.6, 9); rock(-3.9, -2.3, 2.6, 1.7, 1.0, 1.9, 9); rock(-2.2, -2.4, -4.2, 2.1, 1.4, 1.5, 9); rock(6.6, -2.5, -1.4, 1.0, 0.7, 1.1, 9);
+  all.add(rim, straw, bowl); all.position.copy(NEST); all.position.y += 0.75; group.add(all); return { group, mesh: rim };
 }
