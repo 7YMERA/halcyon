@@ -98,15 +98,13 @@ export function createSound(base = "/") {
     for (let i = 0; i < 4; i++) burst(520 - i * 50, 0.13, 0.42, "bandpass", 240, 0.8, 0.82 + i * 0.15, i % 2 ? 0.25 : -0.25, ui, 0.03); sweep(120, 30, 1.2, 0.55, "sine", 1.35); burst(420, 1.5, 0.5, "bandpass", 5600, 0.6, 1.4, 0, ui, 1.1); }
   /** she comes together: a breath in, then one warm chord as the last feathers close */
   function form() { if (!C) return; burst(900, 1.5, 0.12, "bandpass", 4200, 1.2, 0, 0, ui, 0.9); [59, 66, 71, 76, 83].forEach((m, i) => bell(m, 1.05 + i * 0.07, 0.08, 2.6, i / 2 - 1)); }
-  /** the curtain: cloth on a rail, and a low swell under it */
-  function curtain() { if (!C) return; burst(240, 2.2, 0.3, "bandpass", 1500, 0.7, 0, -0.6, ui, 0.8); burst(300, 2.2, 0.26, "bandpass", 1900, 0.7, 0.05, 0.6, ui, 0.9); sweep(41, 82, 2.4, 0.26, "sine"); for (let i = 0; i < 12; i++) burst(rnd(2600, 4200), 0.02, 0.035, "bandpass", 1800, 5, 0.12 + i * 0.13, (i % 2 ? 1 : -1) * (i / 13), ui); }
   /** a model coming up out of the sea: a wet knock and one note, up the scale */
   let roseN = 0; function rose() { if (!C) return; const m = SCALE[roseN++ % 11], x = roseN % 2 ? -0.45 : 0.45; bell(m, 0.04, 0.085, 2.2, x); sweep(hz(m - 24), hz(m - 12), 0.22, 0.16, "sine", 0, ui, x); burst(1500, 0.5, 0.16, "lowpass", 260, 0.8, 0, x, pre, 0.03); }
   const flat = (p) => { let r = MIX[0]; for (const m of MIX) if (p >= m[0]) r = m; return r[1]; };
 
   /** a soft loop while the pointer is on something in the scene you can touch */
   const hot = (v) => { if (!!humming === !!v) return; if (v) humming = take("hover", { loop: true, fade: 0.05 }); else { humming.stop(0.5); humming = null; } };
-  return { hot, start, set, load, shutter, release, form, curtain, call, rewind, bell, click, hold, arrive, get on() { return on; }, get ready() { return !!stems; }, muted: mute,
+  return { hot, start, set, load, shutter, release, form, call, rewind, bell, click, hold, arrive, get on() { return on; }, get ready() { return !!stems; }, muted: mute,
     layer(l, v) { mute[l] = !v; }, gong(m, x = 0, v = 0.34) { pot(m, v, 0, x); dip(0.72, 0.35); },
     sleep(v) { if (C) v ? C.suspend() : on && C.resume(); },
     enter() { sweep(38, 76, 1.5, 0.32); [76, 83, 88, 90].forEach((m, i) => bell(m, i * 0.075, 0.09, 2.6, i / 1.5 - 1)); burst(260, 1.9, 0.42, "bandpass", 5200, 0.6, 0, 0, pre, 0.5); burst(1800, 1.6, 0.4, "lowpass", 90, 0.6, 0.45); },

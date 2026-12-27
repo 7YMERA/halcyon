@@ -122,7 +122,7 @@ async function run() {
     await climbed; letters.forEach((l) => (l.style.fontVariationSettings = "")); await wait(reduced ? 0 : 450);
 
     // the first page: NASA's rain satellite glides in. The pointer sees through its hull, and there she is, folded up and waiting
-    reel = { p: 0, warp: 0 }; Object.assign(inp, { gate: 1, fly: 1, arrive: reduced ? 1 : 0, near: 0, wake: 0, birth: 0 }); const go = $("#go"), word = go.textContent, secs = (t) => (reduced ? 0 : t); body.classList.add("is-gate"); await next();
+    reel = { p: 0, warp: 0 }; Object.assign(inp, { gate: 1, fly: 1, arrive: reduced ? 1 : 0, near: 0, zoom: 0, birth: 0 }); const go = $("#go"), word = go.textContent, secs = (t) => (reduced ? 0 : t); body.classList.add("is-gate"); await next();
     const seat = () => { const H = innerHeight, y = $(".intro__gate").getBoundingClientRect().top - (small ? 34 : 52); return (y - 38) / (H / 2 - 38); }, seated = () => body.classList.contains("is-gate") && gsap.set(".mark", { "--fly": seat() }); addEventListener("resize", seated);
     gsap.to(".intro__load", { opacity: 0, duration: secs(0.35) }); gsap.to(".mark", { "--fly": seat(), "--big": 1, duration: secs(1.5), ease: "expo.inOut" }); gsap.to("#intro", { "--slit": 1, duration: secs(1.7), ease: "expo.inOut" }); gsap.to(inp, { arrive: 1, duration: secs(4.2), ease: "none" });
     gsap.fromTo([".intro__lab", ".intro__hint"], { opacity: 0, filter: "blur(12px)" }, { opacity: 1, filter: "blur(0px)", duration: secs(1.2), stagger: secs(0.25), delay: secs(1.1), ease: "expo.out" });
@@ -132,24 +132,28 @@ async function run() {
     const near = (v) => body.classList.contains("is-gate") && !go.disabled && gsap.to(inp, { near: v, duration: secs(1.1), ease: "power2.out", overwrite: "auto" }); go.addEventListener("pointerenter", () => near(1)); go.addEventListener("pointerleave", () => near(0)); go.addEventListener("focus", () => go.matches(":focus-visible") && near(1)); go.disabled = false;
     await new Promise((r) => go.addEventListener("click", r, { once: true })); go.disabled = true; removeEventListener("resize", seated);
 
-    // Enter: the sound starts, the hull turns to light, the light streams out and gathers into her, feather by feather, and she hangs there over Earth. No dive: that belongs to the scroll
+    // Enter: the sound starts, the camera goes in after her, into the dark of the satellite, and the shutter picks up from that dark
     heard = true; sound.start(); sound.release(); gsap.killTweensOf(".mark"); gsap.killTweensOf("#intro"); gsap.killTweensOf(inp); gsap.killTweensOf(go); gsap.to(".mark", { "--fly": 0, duration: secs(0.9), ease: "expo.inOut" }); gsap.to(go, { scaleY: 0.03, duration: secs(0.16), ease: "power3.in" }); gsap.to(go, { scaleX: 0, opacity: 0, duration: secs(0.3), delay: secs(0.16), ease: "power3.in" }); gsap.to([".intro__lab", ".intro__hint"], { opacity: 0, duration: secs(0.25) });
     let skip = false; const cutShort = (e) => { if (!e.target.closest?.(".bar")) skip = true; }; const arm = setTimeout(() => addEventListener("pointerdown", cutShort), 300);
     if (!reduced) {
-      body.classList.replace("is-gate", "is-reel"); gsap.to(inp, { arrive: 1, duration: 0.5, ease: "power2.out" }); gsap.to(inp, { wake: 1, duration: 1.1, ease: "power2.inOut" }); gsap.to(inp, { birth: 1, duration: 4.4, delay: 0.6, ease: "none" });
-      let made = false; for (const t0 = performance.now(); performance.now() - t0 < 5150 && !skip; ) { await wait(30); if (!made && inp.birth > 0.4) { made = true; sound.form(); } } gsap.killTweensOf(inp);
+      body.classList.replace("is-gate", "is-reel"); gsap.to(inp, { arrive: 1, duration: 0.5, ease: "power2.out" }); gsap.to(inp, { zoom: 1, duration: 2.1, ease: "power2.in" }); gsap.to(inp, { black: 1, duration: 0.75, delay: 1.35, ease: "power1.inOut" });
+      for (const t0 = performance.now(); performance.now() - t0 < 2350 && !skip; ) await wait(30); gsap.killTweensOf(inp);
     }
     const black = (v, d) => gsap.to(inp, { black: v, duration: secs(d), ease: v ? "power2.in" : "power2.out", overwrite: "auto" }).then();
     const peeks = reduced ? [] : [[0.352, 330], [0.5, 300], [0.668, 270], [0.7085, 250], [0.785, 230], [0.868, 220], [0.925, 220], [0.99, 420]];
     for (const [i, [q, stay]] of peeks.entries()) {
-      if (skip) break; sound.shutter(i); await black(1, 0.07); if (!i) { Object.assign(inp, { gate: 0, wake: 0, birth: 0, near: 0, blur: 1 }); }
+      if (skip) break; sound.shutter(i); await black(1, 0.07); if (!i) { Object.assign(inp, { gate: 0, zoom: 0, birth: 0, near: 0, blur: 1 }); }
       gsap.killTweensOf(reel); reel = { p: q, warp: 0.25 }; gsap.set("#intro", { "--slit": 0.4 + 0.07 * i }); await next(); await next(); gsap.to(reel, { p: q + 0.002, warp: 0.05, duration: 0.5, ease: "power2.out" }); if (q > 0.98) { stage.call(); sound.call(); } await black(0, 0.12); for (let t = 0; t < stay && !skip; t += 30) await wait(30);
     }
-    // the last blink opens on her: no second click
-    sound.shutter(peeks.length); await black(1, 0.09); clearTimeout(arm); removeEventListener("pointerdown", cutShort); gsap.killTweensOf(reel); reel = null; Object.assign(inp, { warp: 0, gate: 0, wake: 0, birth: 0, near: 0, fly: 1 }); inp.blur = reduced ? 0 : 1; p = target = 0; body.classList.remove("is-gate", "is-reel"); gsap.set("#intro", { "--slit": 0 }); await next(); await next();
-    inp.blur = 0; 
-    // a held breath in the dark, then the curtain opens from the middle
-    const intro = $("#intro"); intro.classList.add("is-curtain"); gsap.set(intro, { "--slit": 0 }); inp.black = 0; await wait(reduced ? 0 : 1000); sound.enter(); sound.curtain(); await gsap.to(intro, { "--slit": 1, duration: secs(2.4), ease: "power2.inOut" }).then(); intro.remove(); lock(false); body.classList.remove("is-intro"); body.classList.add("is-flying"); started = true; touched = performance.now(); free = true; body.style.overflow = ""; lenis?.start();
+    // the last blink stays dark. Then she is made: the camera backs out of the satellite while its light streams across and builds her, bill first, over Earth
+    sound.shutter(peeks.length); await black(1, 0.09); gsap.killTweensOf(reel); reel = { p: 0, warp: 0 }; p = target = 0; Object.assign(inp, { warp: 0, blur: 0, near: 0, fly: 1, arrive: 1, zoom: reduced ? 0 : 1, gate: reduced ? 0 : 1, birth: reduced ? 0 : 0.001 }); body.classList.remove("is-gate"); gsap.set("#intro", { "--slit": 1 }); await next(); await next(); await wait(reduced ? 0 : 700);
+    const intro = $("#intro"); sound.enter(); black(0, 1.3);
+    if (!reduced) {
+      skip = false; const make = gsap.timeline().to(inp, { zoom: 0, duration: 3.4, ease: "power2.inOut" }, 0).to(inp, { birth: 1, duration: 8, ease: "none" }, 0); let rung = false;
+      while (make.progress() < 1) { await wait(30); if (skip) make.timeScale(4); if (!rung && inp.birth > 0.66) { rung = true; sound.form(); } }
+    }
+    // the hand-over: everything the opening added has faded to nothing by now, so letting go of it cannot be seen
+    clearTimeout(arm); removeEventListener("pointerdown", cutShort); reel = null; Object.assign(inp, { gate: 0, zoom: 0, birth: 0 }); body.classList.remove("is-reel"); intro.remove(); lock(false); body.classList.remove("is-intro"); body.classList.add("is-flying"); started = true; touched = performance.now(); free = true; body.style.overflow = ""; lenis?.start();
   }
   opening().catch(() => {});
 }

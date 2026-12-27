@@ -7,6 +7,7 @@ export const R = 3000;
 const RAD = Math.PI / 180;
 const geoDir = (lat, lon) => new THREE.Vector3(Math.cos(lat * RAD) * Math.cos(lon * RAD), Math.sin(lat * RAD), -Math.cos(lat * RAD) * Math.sin(lon * RAD));
 
+const band01 = (a, b, c, d, x) => smooth(a, b, x) * (1 - smooth(c, d, x));
 export function createSpace(base, { small }) {
   const group = new THREE.Group(), planet = new THREE.Group(); group.add(planet);
   const sun = new THREE.Vector3(-0.62, 0.2, -0.76).normalize();
@@ -124,12 +125,12 @@ export function createSpace(base, { small }) {
       const p = q < 0.06 ? (q / 0.06) * 0.13 : 0.13 + ((q - 0.06) / 0.14) * 0.17; // orbit, then the fall
       const fall = smooth(0.13, 0.3, p), h = lerp(250, 26, Math.pow(fall, 0.72));
       planet.position.set(0, -(R + h), 0);
-      planet.quaternion.copy(qx.setFromAxisAngle(X, lerp(lerp(-0.3, -0.235, gate), 0, smooth(0, 0.24, p)))).multiply(q0);
+      planet.quaternion.copy(qx.setFromAxisAngle(X, lerp(lerp(-0.3, -0.235, gate * (1 - smooth(0.1, 1, birth))), 0, smooth(0, 0.24, p)))).multiply(q0);
       u.uFall.value = smooth(0.13, 0.215, p); u.uNear.value = smooth(0.25, 0.3, p); su.uFade.value = 1 - smooth(0.17, 0.27, p) * 0.85;
-      sat.position.set((tall ? -5 : -17) + p * 50, (tall ? 11 : 6) + p * 170, -34 + p * 130); sat.rotation.set(0.5 + Math.sin(time * 0.11) * 0.16, -0.7 + time * 0.035 + p * 2, 0.3); xu.uOpen.value = open * (1 - smooth(0.5, 0.75, birth)) + smooth(0, 0.3, birth) * (1 - smooth(0.42, 0.72, birth)) * 8; // all light while it makes her, then solid again
-      if (gate > 0) { const a = 1 - arrive, e = a * a * a; sat.position.x += Math.sin(time * 0.31) * 0.7 + e * (tall ? 14 : 30); sat.position.y += Math.sin(time * 0.47) * 0.5 - e * 9; sat.position.z += e * 25; sat.rotation.x += my * -0.16 + e * 0.9; sat.rotation.y += mx * 0.3 - e * 1.7; sat.rotation.z += e * 0.8; }
-      else { sat.position.x -= left * 1.5; sat.position.y += left * 0.9; sat.position.z -= left * 2.2; sat.visible = sat.children.length > 0 && left < 26; } if (gate > 0) sat.visible = sat.children.length > 0; // its work is done: it sails on
-      u.uScan.value = gate * smooth(0.02, 0.25, birth); const n = lerp(-0.13, 0.13, birth); // one sweep of the storm, to show her the way u.uLine.value = n; planet.updateMatrixWorld(); fu.uScan.value = u.uScan.value * (1 - smooth(0.2, 0.42, birth)); fan.visible = sat.visible && fu.uScan.value > 0.01;
+      sat.position.set((tall ? -5 : -17) + p * 50, (tall ? 11 : 6) + p * 170, -34 + p * 130); if (tall) sat.position.x -= 17 * (gate > 0 ? smooth(0.45, 1, birth) : 1); sat.rotation.set(0.5 + Math.sin(time * 0.11) * 0.16, -0.7 + time * 0.035 + p * 2, 0.3); xu.uOpen.value = birth ? (1 - smooth(0.5, 0.82, birth)) * 8 : open * 1.2; // all light while it makes her, then solid again
+      if (gate > 0) { const a = 1 - arrive, e = a * a * a, c = 1 - smooth(0.4, 1, birth); sat.position.x += Math.sin(time * 0.31) * 0.7 * c + e * (tall ? 14 : 30); sat.position.y += Math.sin(time * 0.47) * 0.5 * c - e * 9; sat.position.z += e * 25; sat.rotation.x += my * -0.16 * c + e * 0.9; sat.rotation.y += mx * 0.3 * c - e * 1.7; sat.rotation.z += e * 0.8; }
+      else { const e = (left * left) / (left + 2); sat.position.x -= e * 1.5; sat.position.y += e * 0.9; sat.position.z -= e * 2.2; sat.visible = sat.children.length > 0 && left < 26; } if (gate > 0) sat.visible = sat.children.length > 0; // its work is done: it sails on
+      u.uScan.value = gate * band01(0.1, 0.3, 0.74, 1, birth); const n = lerp(-0.13, 0.13, birth); // one sweep of the storm, to show her the way u.uLine.value = n; planet.updateMatrixWorld(); fu.uScan.value = u.uScan.value * (1 - smooth(0.2, 0.42, birth)); fan.visible = sat.visible && fu.uScan.value > 0.01;
       const edge = (e, out) => out.copy(kl).addScaledVector(east, e).addScaledVector(north, n).normalize().multiplyScalar(R + 2).applyMatrix4(planet.matrixWorld); fu.uA.value.copy(sat.position).y -= 1.5; edge(-0.125, fu.uB.value); edge(0.125, fu.uC.value);
     },
   };
