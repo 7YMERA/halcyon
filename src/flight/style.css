@@ -60,7 +60,7 @@ button { background: none; border: 0; cursor: pointer; }
 .hold__ring { width: 24px; height: 24px; border-radius: 50%; border: 2px solid currentColor; position: relative; }
 .hold__ring::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: currentColor; transform: scale(.35); transition: transform .6s; }
 .is-holding .hold__ring::after { transform: scale(1); }
-.is-holding .cap { opacity: .25; }
+.is-holding .cap.on { opacity: 0; pointer-events: none; }
 
 #intro { --slit: 0; position: fixed; inset: 0; z-index: 20; }
 .intro__load { position: absolute; left: 0; right: 0; top: calc(var(--H, 100vh) * .43 + clamp(58px, 6.4vw, 92px)); display: grid; justify-items: center; gap: 10px; text-align: center; }
