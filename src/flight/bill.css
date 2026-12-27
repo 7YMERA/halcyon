@@ -1,153 +1,30 @@
-/* Halcyon Flight-Vane cursor: velocity-tucking wings + [ ] side calipers + water ripples */
+/* The water-drop pointer. cursor.js moves it; the bending of the scene behind it is in post.js. */
 .has-bill, .has-bill * { cursor: none !important; }
-
-.hv-wake {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 88;
+.drop, .drop__dot, .drop__bead, .splash { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; }
+.drop, .drop__dot { opacity: 0; transition: opacity .2s; }
+.drop.on, .drop__dot.on { opacity: 1; }
+.drop {
+  --rim: rgba(236, 250, 255, .78); --deep: rgba(2, 20, 28, .5);
+  display: grid; place-items: center; will-change: transform;
+  background: radial-gradient(ellipse at 66% 82%, rgba(190, 240, 255, .3), transparent 46%), radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(2, 24, 34, .2) 100%);
+  box-shadow: inset 0 0 0 1px var(--rim), inset 0 3px 5px -1px var(--deep), inset 0 -4px 7px -2px rgba(214, 246, 255, .75), 0 2px 7px rgba(1, 12, 18, .35);
 }
-
-.hv {
-  --hv-ink: #f4f1ea;
-  --hv-vane: rgba(244, 241, 234, .82);
-  --hv-edge: rgba(4, 22, 29, .45);
-  --hv-acc: #ff5e36;
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 90;
-  opacity: 0;
-  transition: opacity .18s ease;
-}
-.hv.on { opacity: 1; }
-
-/* Flip cleanly on dawn light scenes and story.html .now, staying ivory over the dark menu */
-body.is-light:not(.is-menu) .hv,
-.hv.is-on-light {
-  --hv-ink: #04222b;
-  --hv-vane: rgba(4, 34, 43, .78);
-  --hv-edge: rgba(255, 246, 230, .72);
-}
-
-.hv-svg {
-  position: fixed;
-  left: 0;
-  top: 0;
-  overflow: visible;
-  will-change: transform;
-  filter: drop-shadow(0 1px 1.5px var(--hv-edge));
-}
-.hv-v {
-  fill: none;
-  stroke: var(--hv-vane);
-  stroke-width: 1.35;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: stroke .18s ease, stroke-width .16s ease;
-}
-.hv.m-link .hv-v {
-  stroke: var(--hv-ink);
-  stroke-width: 1.5;
-}
-.hv.m-slide .hv-v,
-.hv.is-hot .hv-v {
-  stroke: var(--hv-acc);
-  stroke-width: 1.5;
-}
-.hv.m-text .hv-v {
-  stroke: var(--hv-ink);
-  stroke-width: 1.4;
-}
-
-/* Zero-lag pinpoint core dot */
-.hv-dot {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 4.5px;
-  height: 4.5px;
-  margin: -2.25px 0 0 -2.25px;
-  border-radius: 50%;
-  background: var(--hv-ink);
-  box-shadow: 0 0 0 1px var(--hv-edge);
-  will-change: transform;
-  transition: background .15s ease, opacity .15s ease, box-shadow .15s ease;
-}
-.hv.dot-inv .hv-dot {
-  background: #04222b;
-  box-shadow: 0 0 0 1px rgba(255, 246, 230, .65);
-}
-body.is-light:not(.is-menu) .hv.dot-inv .hv-dot,
-.hv.is-on-light.dot-inv .hv-dot {
-  background: #f4f1ea;
-  box-shadow: 0 0 0 1px rgba(4, 22, 29, .5);
-}
-.hv.is-hot .hv-dot,
-.hv.m-slide .hv-dot {
-  background: var(--hv-acc);
-  box-shadow: 0 0 8px rgba(255, 94, 54, .6);
-}
-.hv.m-text .hv-dot { opacity: 0; }
-
-/* Quiet breathing water-ring on 3D interactive targets */
-.hv-halo {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 24px;
-  height: 24px;
-  margin: -12px 0 0 -12px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 94, 54, .45);
-  opacity: 0;
-  will-change: transform;
-  transition: opacity .2s ease;
-}
-.hv.is-hot .hv-halo {
-  opacity: 1;
-  animation: hv-breathe 1.6s ease-in-out infinite;
-}
-@keyframes hv-breathe {
-  0%, 100% { scale: .92; opacity: .55; }
-  50% { scale: 1.12; opacity: .22; }
-}
-
-/* Twin concentric water-surface click ripples */
-.hv-rp {
-  position: fixed;
-  z-index: 89;
-  pointer-events: none;
-  width: 28px;
-  height: 28px;
-  margin: -14px 0 0 -14px;
-  border-radius: 50%;
-  border: 1px solid rgba(244, 241, 234, .6);
-  animation: hv-ripple .38s cubic-bezier(.22, 1, .36, 1) forwards;
-}
-.hv-rp--2 {
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
-  animation-delay: .06s;
-  opacity: 0;
-}
-body.is-light:not(.is-menu) .hv-rp,
-.hv-rp.is-on-light { border-color: rgba(4, 34, 43, .5); }
-.hv-rp.is-hot { border-color: #ff5e36; }
-
-@keyframes hv-ripple {
-  0% { transform: scale(.25); opacity: .62; }
-  100% { transform: scale(1.3); opacity: 0; }
-}
-
-.is-plain .hv,
-.is-plain .hv-wake { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  .hv, .hv-wake, .hv-rp { display: none; }
-}
-
-
-
+.drop.is-wrap { background: linear-gradient(rgba(255, 255, 255, .02), rgba(190, 240, 255, .13)); }
+.drop.is-warm { --rim: #ffb08f; box-shadow: inset 0 0 0 1.5px var(--rim), inset 0 3px 6px -1px var(--deep), inset 0 -8px 16px -3px rgba(255, 94, 54, .85), 0 0 20px rgba(255, 94, 54, .45); }
+.drop__glint { width: 28%; height: 15%; border-radius: 50%; background: #fff; filter: blur(.6px); }
+.drop__dot { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(2, 20, 28, .55); }
+.drop__dot.is-warm { background: #ff5e36; box-shadow: 0 0 0 1.5px #fff; }
+.drop__dot.is-off { opacity: 0; }
+.drop__bead { width: 9px; height: 9px; border-radius: 50%; opacity: 0; background: radial-gradient(circle at 34% 28%, #fff 0 14%, transparent 22%); box-shadow: inset 0 0 0 1px rgba(236, 250, 255, .75), inset 0 -2px 3px rgba(214, 246, 255, .7), inset 0 1px 2px rgba(2, 20, 28, .5); }
+.drop__bead + .drop__bead { width: 6px; height: 6px; }
+/* the splash */
+.splash__ring { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; border: 1.5px solid rgba(236, 250, 255, .85); animation: splash .6s cubic-bezier(.16, .8, .3, 1) forwards; }
+.splash__drop { position: absolute; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 24%, rgba(196, 238, 250, .75) 60%); }
+.is-warm .splash__ring { border-color: #ff8a5c; }
+.is-warm .splash__drop { background: radial-gradient(circle at 34% 28%, #fff 0 20%, #ff8a5c 60%); }
+@keyframes splash { from { transform: scale(.2); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+/* daylight: darker edges, so the water still reads on a pale sky */
+body.is-light:not(.is-menu) :is(.drop, .drop__bead, .splash__ring) { --rim: rgba(4, 44, 56, .72); --deep: rgba(4, 44, 56, .6); }
+body.is-light:not(.is-menu) .drop__dot:not(.is-warm) { background: #04222b; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }
+body.is-light:not(.is-menu) .splash:not(.is-warm) .splash__ring { border-color: rgba(4, 44, 56, .6); }
+.is-plain :is(.drop, .drop__dot, .drop__bead, .splash) { display: none; }

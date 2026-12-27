@@ -44,7 +44,7 @@ async function run() {
   // ---- words
   const GL = "abcdefghijklmnopqrstuvwxyz0123456789/+"; const decode = (c) => { if (reduced) return; c.h.setAttribute("aria-label", c.text); const o = { k: 0 }; let n = 0; gsap.killTweensOf(c.h); gsap.to(o, { k: 1, duration: 0.9, ease: "power2.out", onUpdate() { const e = o.k * (c.text.length + 5); c.h.textContent = [...c.text].map((ch, i) => (ch === " " || i < e - 5 ? ch : i < e ? GL[(Math.random() * GL.length) | 0] : "\u00a0")).join(""); if (++n % 3 === 0) sound.decode(o.k); }, onComplete() { c.h.textContent = c.text; sound.settle(); } }); };
 
-  const bill = createCursor({ reduced, hot: () => body.classList.contains("is-hot") || body.classList.contains("is-hot-bird") || !!inp.hover });
+  const bill = createCursor({ reduced, lens: stage.lens, hot: () => body.classList.contains("is-hot") || body.classList.contains("is-hot-bird") || !!inp.hover });
   // ---- hold: press anywhere on the storm. The hint rides beside the pointer (or sits low on a phone) until it has been used once
   const holdB = $("#hold"), word = $("#hold-word"), tip = { x: 0, y: 0, k: 0 }; let press = 0, heldAt = 0, sx = 0, sy = 0;
   const hold = (v) => { if (inp.hold === v || (v && !stage.state.holdable)) return; inp.hold = v; sound.hold(v); body.classList.toggle("is-holding", v); if (v) heldAt = performance.now(); else if (performance.now() - heldAt > 700) body.classList.add("knows-hold"); if (v || !body.classList.contains("knows-hold")) word.textContent = v ? "Let go" : "Hold to still the storm"; };

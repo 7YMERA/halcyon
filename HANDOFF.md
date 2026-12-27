@@ -25,7 +25,10 @@ Read this first; it assumes none of the earlier conversation. README is the publ
 - **She never turns round beside the train.** The owner saw her face backwards there. `track(keys, true)` keeps her path from swinging past its keys, her heading is pinned to the track from .46 to .556, and `qs` limits how fast she can turn. She glides there with still wings and vortices (`air.js`). After moving a key, check heading and turn per frame, forwards and backwards.
 - **Out of the water** she rises on her back and rolls level between .7095 and .7245. That half roll replaced a 180-degree snap.
 - **By the core** she is starlight (`lightK`), because the owner asked how a bird survives there. Keep the shield invisible except where a spark hits: a whole bubble looked cheap.
-- **The custom cursor** (`src/flight/cursor.js`, `bill.css`) is a Halcyon-unique flight-vane pointer: zero-lag core dot, twin SVG wings that tuck into velocity vectors on fast sweeps (shedding faint wingtip vortices), morph into `[ ]` side calipers on buttons/links, coral `‹ · ›` chevrons on sliders, coral dive-arcs + breathing water ring on `hot()`, I-beam on story text, and twin concentric water-surface ripples on click. Sleeps when idle.
+- **The power station** (`plant.js`) stands `AWAY` from the railway on a generated headland (`ground()`), because next to the track it looked out of place. The flight is keyed near the track and carried over by `over(p)` in `stage.js`: it eases across at p 0.5545 to 0.5655 and steps back at `STEP` (0.679), under water, where there is only blue. The reactor core moves with it.
+- **The gong pass.** One straight line with a wingtip in the water, then the camera pans out before she circles wide behind the raft. The owner does not want her turning on the spot near the lens.
+- **The icons** for all four sites come from `tools/blender/icons.py`; see `docs/icons`.
+- **The cursor** (`src/flight/cursor.js`, `bill.css`) is a drop of water. The bending of the scene inside it is real: `post.js` draws the view small and upside down through `uDrop`. It stretches with speed, wraps round a button, turns coral over sliders and anything touchable in the scene, becomes a thin line over story text, and splashes on a click. The bright bead is the true pointer and never lags. It replaced a line-drawn wing cursor the owner did not like.
 - **The trailer** has no words except a small halcyon and the end card, as the owner asked. They wanted music from ElevenLabs; its free generator was busy, so `score.py` stands in. A new track should keep 120 BPM and hits at 12, 14.5, 18, 34, 38, 54 and 58 seconds.
 - **Checking pictures without a graphics card.** Open `/?shot&q=1` and call `__shot(p, frames, {hold, rods, year})` in the console: it draws single frames at scroll position `p` (0 to 1). For words on the page as well, take a screenshot of the same page.
 - **Traps.** `pow()` with a negative base is undefined in GLSL: use `sq()`. The sea and raindrops read a mirror picture that is flipped left to right. Moving a stop means moving the bird, camera and look keys in `stage.js` together.
@@ -39,7 +42,7 @@ Read this first; it assumes none of the earlier conversation. README is the publ
 - **Sound on by default** (starts on the Begin click). HUD button mutes.
 - **English only** unless told otherwise.
 - **Reference:** mirage-miii.vercel.app (PlayCanvas). Motion study: strdst7/aimirah.me (**GPL-3.0, never paste code**; see STUDY.md).
-- Live: https://halcyon-xmr.vercel.app/ (deploys from `main`).
+- Live: https://halcyon-xy.vercel.app/ (deploys from `main`).
 
 ## 2. Current state (verified by rendering it, not just building it)
 

@@ -11,7 +11,7 @@ A scroll-driven WebGL showcase. You scroll — the camera descends from orbit ov
 toward Kuala Lumpur. Three NASA satellite models orbit overhead. The whole experience runs in
 a browser with no server.
 
-**Live:** https://halcyon-xmr.vercel.app/  
+**Live:** https://halcyon-xy.vercel.app/  
 **Repo:** https://github.com/7YMERA/halcyon  
 **Local:** `C:\Dev\halcyon` (clone also existed at `C:\Users\eagle\halcyon` from earlier)
 
@@ -693,7 +693,7 @@ git config user.name "7YMERA"
 - **Cesium ion:** Account ID 550456. Token in `C:\Dev\halcyon\.env` (gitignored).
   For Vercel: set `VITE_CESIUM_ION_TOKEN` in Project → Settings → Environment Variables.
   Token starts with `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...` (never commit).
-- **Vercel:** Auto-deploys from main. Project: halcyon-xmr.
+- **Vercel:** Auto-deploys from main. Project: halcyon (halcyon-xy.vercel.app).
 
 ---
 

@@ -4,15 +4,25 @@ import { G, NOISE, SKY, SEA, seeded } from "./glsl.js";
 import { HAZE } from "./haze.js";
 import { frame, SEA_Y } from "./stops.js";
 
-/* A nuclear power station on the sea, over the core she dives to: two cooling towers, two reactor buildings, the turbine
+/* A nuclear power station on its own headland, across the water from the railway, over the core she dives to: two cooling towers, two reactor buildings, the turbine
    hall, a switchyard and a line of pylons to Kuala Lumpur. All of it is maths, so it downloads nothing. Metres.
    Generic on purpose: it is no real plant. */
-export const PLANT = new THREE.Vector3(395, SEA_Y + 5, -150);
+export const AWAY = new THREE.Vector3(250, 0, -340); // how far the station, and the core under it, stand from where the railway runs
+export const PLANT = new THREE.Vector3(395 + AWAY.x, SEA_Y + 5, -150 + AWAY.z);
 export const TOWERS = [[70, 45], [70, -65]], TOP = 125;
 const THROAT = 27, YT = 95, CC = 58.5, radius = (y) => THROAT * Math.sqrt(1 + ((y - YT) / CC) ** 2);
 
 // what a surface is made of, read by the shader
-const CONCRETE = 0, SHELL = 1, HALL = 2, LAMP = 3, STEEL = 4, BLINK = 5, YARD = 6;
+const CONCRETE = 0, SHELL = 1, HALL = 2, LAMP = 3, STEEL = 4, BLINK = 5, YARD = 6, LAND = 7;
+
+/* The headland. d is metres inland; the ground climbs from the beach into wooded hills behind the station, and lies flat under it. */
+const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; }, fbm = (x, y) => vn(x, y) * 0.53 + vn(x * 2.1 + 7, y * 2.1) * 0.27 + vn(x * 4.3, y * 4.3 + 3) * 0.14 + vn(x * 9, y * 9) * 0.06, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+export function ground(x, z) {
+  const n = (fbm(x * 0.009 + 5, z * 0.009) - 0.5) * 150 + (fbm(x * 0.045, z * 0.045 + 9) - 0.5) * 26, yard = -Math.hypot(Math.max(Math.abs(x) - 150, 0), Math.max(Math.abs(z + 10) - 113, 0));
+  const main = Math.min(x * 0.8 - z * 0.6 - 95 + n, 205 - z + n * 0.7, 880 - x + n, z + 760 + n), d = Math.max(main, yard + 24 + n * 0.16);
+  const shore = d < 0 ? -5 + d * 0.16 : -5 + 6 * sm(0, 26, d), hill = sm(30, 260, main) * (16 + 104 * fbm(x * 0.0062 + 2, z * 0.0062 + 4)) * sm(0, 170, -yard);
+  return { y: Math.max(-16, yard > -9 ? Math.min(shore, -1.2) : shore + hill), d, main, yard }; }
+
 
 export function createPlant({ small }) {
   const group = frame(), site = new THREE.Group(); site.position.copy(PLANT); group.add(site);
@@ -24,7 +34,13 @@ export function createPlant({ small }) {
   const bar = (a, b, r, c = dark, k = STEEL, s = 5) => { A.set(...a); B.set(...b); const g = new THREE.CylinderGeometry(r, r, A.distanceTo(B), s, 1, true); g.applyQuaternion(Q.setFromUnitVectors(UP, B.clone().sub(A).normalize())); paint(g, c, k, (A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); };
 
   // the island it stands on, with a sea wall and two arms round the cooling-water intake
-  box(0, -14, -10, 300, 14, 226, [0.2, 0.2, 0.19], YARD); box(0, -14, 103.5, 304, 15.2, 3, pale); box(0, -14, -123.5, 304, 15.2, 3, pale); box(-150.5, -14, -10, 3, 15.2, 226, pale); box(150.5, -14, -10, 3, 15.2, 226, pale);
+  box(0, -14, -10, 300, 14, 226, [0.2, 0.2, 0.19], YARD); box(0, -14, 103.5, 304, 15.2, 3, pale); box(-150.5, -14, -10, 3, 15.2, 226, pale);
+  { const nx = small ? 90 : 150, nz = small ? 84 : 140, g = new THREE.PlaneGeometry(1, 1, nx, nz), P = g.attributes.position; // finer near the station than at the far end
+    for (let i = 0; i < P.count; i++) { const u = P.getX(i) + 0.5, v = 0.5 - P.getY(i), x = -270 + 1240 * (u * 0.55 + 0.45 * u * u * u), z = 330 - 1180 * (v * 0.6 + 0.4 * v * v * v), h = ground(x, z), wood = sm(14, 34, h.d) * sm(10, 26, -h.yard); P.setXYZ(i, x, h.y + wood * (2.5 + 5 * hash(i, 3)), z); }
+    g.computeVertexNormals(); paint(g, [0.1, 0.135, 0.075], LAND); }
+  { const rd = seeded(77), col = [[0.07, 0.125, 0.055], [0.10, 0.155, 0.06], [0.055, 0.10, 0.06]], want = small ? 260 : 760; let put = 0; // trees along the edges you fly past
+    for (let i = 0; i < want * 14 && put < want; i++) { const x = -230 + rd() * 640, z = 300 - rd() * 720, h = ground(x, z); if (h.d < 13 || h.yard > -13 || h.main > 190) continue; put++; const s = 4.2 + rd() * 5.2; paint(new THREE.IcosahedronGeometry(s, 1).scale(1, 0.82 + rd() * 0.4, 1).rotateY(rd() * 6), col[(rd() * 3) | 0], LAND + 0.5, x, h.y + s * 0.75, z); } }
+  { const rd = seeded(41); let put = 0; for (let i = 0; i < 9000 && put < (small ? 130 : 380); i++) { const x = -230 + rd() * 560, z = 300 - rd() * 520, h = ground(x, z); if (h.d < -7 || h.d > 8) continue; put++; const s = 1.1 + rd() * rd() * 4.6; paint(new THREE.DodecahedronGeometry(s, 0).scale(1, 0.62, 0.85).rotateY(rd() * 6), [0.25, 0.24, 0.22], CONCRETE, x, h.y + s * 0.15, z); } } // rocks along the shore
   for (const s of [-1, 1]) box(-172, -14, 40 + s * 30, 44, 11.5, 5, grey);
 
   for (const [x, z] of TOWERS) { // cooling towers: a hyperbola turned round its axis, on a ring of crossed legs
@@ -47,7 +63,7 @@ export function createPlant({ small }) {
   // switchyard: transformers, gantries, insulators
   for (let i = 0; i < 5; i++) { const x = -132 + i * 17; box(x, 0, -86, 8, 7, 6, [0.24, 0.3, 0.3], STEEL); for (let j = -1; j < 2; j++) cyl(x + j * 2.4, 7, -86, 0.45, 0.25, 3.6, pale, STEEL, 8); bar([x - 7, 0, -104], [x - 7, 19, -104], 0.4); bar([x - 7, 19, -104], [x + 10, 19, -104], 0.4); bar([x - 7, 0, -112], [x - 7, 19, -112], 0.4); bar([x - 7, 19, -112], [x - 7, 19, -104], 0.3); }
   // pylons in the sea, all the way to the city
-  const wires = [], S = [-140, 0, -118], D = [-501 / 2090, -2030 / 2090], count = small ? 6 : 9, arm = [[11, 34], [14, 43], [10, 52]], foot = (i) => [S[0] + D[0] * i * 205, S[2] + D[1] * i * 205], end = [];
+  const wires = [], S = [-140, 0, -118], D = [-0.4061, -0.9138], count = small ? 6 : 9, arm = [[11, 34], [14, 43], [10, 52]], foot = (i) => [S[0] + D[0] * i * 205, S[2] + D[1] * i * 205], end = [];
   for (let i = 0; i < count; i++) { const [x, z] = foot(i), y0 = i ? -9 : 0; for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { bar([x + sx * 6, y0, z + sz * 6], [x + sx * 1.4, 34, z + sz * 1.4], 0.42); bar([x + sx * 1.4, 34, z + sz * 1.4], [x, 60, z], 0.32); } for (let k = 0; k < 4; k++) { const a = 6 - k * 1.15, b = 6 - (k + 1) * 1.15, h = y0 + ((34 - y0) * k) / 4, h2 = y0 + ((34 - y0) * (k + 1)) / 4; for (const s of [-1, 1]) { bar([x - a, h, z + s * a], [x + b, h2, z + s * b], 0.2, dark, STEEL, 4); bar([x + s * a, h, z - a], [x + s * b, h2, z + b], 0.2, dark, STEEL, 4); } }
     const tips = []; for (const [w, h] of arm) for (const s of [-1, 1]) { const tx = x + s * w * -D[1], tz = z + s * w * D[0]; bar([x, h, z], [tx, h - 0.6, tz], 0.34); tips.push([tx, h - 3, tz]); } end.push(tips); paint(new THREE.SphereGeometry(0.8, 6, 5), [1, 0.05, 0.02], BLINK, x, 60.6, z); }
   for (let i = 0; i + 1 < count; i++) for (let j = 0; j < 6; j++) { const a = end[i][j], b = end[i + 1][j], N = 14; for (let k = 0; k < N; k++) for (const t of [k / N, (k + 1) / N]) wires.push(a[0] + (b[0] - a[0]) * t, a[1] - 36 * t * (1 - t), a[2] + (b[2] - a[2]) * t); }
@@ -66,6 +82,8 @@ export function createPlant({ small }) {
           float inside=step(r,27.*sqrt(1.+sq((vL.y-95.)/58.5))-.5); float spot=pow(.5+.5*cos(a*9.),2.5); wash=(1.-inside)*(.25+.95*spot)*exp(-max(vL.y-6.,0.)/42.)*1.5; em+=alb*inside*mix(vec3(.05,.08,.09),vec3(.1),day); }
         else if(k>1.5&&k<2.5){ // halls: cladding and long bands of windows, some lit
           bool side=abs(vN.y)<.5; float along=abs(vN.x+vN.z)>.5?0.:0.; vec3 ln=normalize(cross(dFdx(vL),dFdy(vL))); along=abs(ln.x)>.5?vL.z:vL.x; if(side){ alb*=.82+.18*smoothstep(.0,.12,abs(fract(along*.5)-.5)); float bandY=smoothstep(.0,.3,vL.y-5.)*smoothstep(9.,8.7,vL.y)+smoothstep(0.,.3,vL.y-15.)*smoothstep(20.5,20.2,vL.y); float mull=smoothstep(.04,.08,abs(fract(along/3.2)-.5)); vec2 id=vec2(floor(along/3.2+.5),floor(vL.y/8.)); float on=step(.28,h21(id)); alb=mix(alb,vec3(.03,.045,.05),bandY*mull); em+=bandY*mull*on*vec3(1.,.70,.36)*(.55+.6*h21(id+7.))*mix(1.15,.12,day); } wash=exp(-vL.y/7.)*.5; }
+        else if(k>6.4){ // the ground: sand, then scrub, then forest
+          float g=fbm(vL.xz*.06),f=fbm(vL.xz*.31); if(k<7.2){ float up=smoothstep(-1.2,3.2,vL.y+g*3.); alb=mix(vec3(.40,.34,.24)*(.7+.5*f),alb*(.55+1.*f)*(.7+.6*g),up); alb=mix(alb,vec3(.17,.16,.14),smoothstep(.35,.7,1.-N.y)*(1.-up)); alb*=mix(.45,1.,smoothstep(-5.1,-3.6,vL.y)); } else alb*=.55+.9*f; alb=mix(alb,vec3(dot(alb,vec3(.33)))*vec3(.72,.92,1.),night*.5)*mix(1.,.62,night); wash=.10*exp(-max(length(max(abs(vL.xz-vec2(0.,-10.))-vec2(150.,113.),0.))-8.,0.)/26.); }
         else if(k>5.5){ float g=fbm(vL.xz*.08); alb*=.7+.5*g; float road=smoothstep(4.,3.6,abs(vL.x-17.))+smoothstep(4.,3.6,abs(vL.z-92.)); alb=mix(alb,vec3(.07),clamp(road,0.,1.)*step(.5,vN.y)); vec2 c=vec2(mod(vL.x+138.+12.5,25.)-12.5,min(abs(vL.z-98.),abs(vL.z+118.))); wash=(exp(-dot(c,c)*.012)*1.5+.12+.5*exp(-sq((length(tw(vL))-56.)*.09)))*step(.5,vN.y); }
         else wash=(.35+.65*pow(.5+.5*sin(atan(vL.z-sign(vL.z)*38.,vL.x+78.)*4.),2.))*exp(-max(vL.y,0.)/22.)*1.15;
         vec3 R=reflect(-V,N); vec3 amb=mix(vec3(.055,.085,.105),vec3(.40,.42,.40),day)*(.55+.45*N.y)+mix(vec3(.07,.045,.02),vec3(.22,.14,.07),day)*max(-N.y*.5+.5,0.)*.6;

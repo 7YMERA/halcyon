@@ -1,16 +1,14 @@
-# 7YMERA Site Icons
+# 7YMERA site icons
 
-Crisp 3D / flat-2D-from-3D-rendering icons for Vercel project icons, favicons, and README headers across all four sites.
+One family of four, modelled and rendered in Blender by `tools/blender/icons.py`: one bold thing each, seen three quarters on, with the same warm light from the left.
 
-| Site | Preview | Files | Style |
-| --- | :---: | --- | --- |
-| **halcyon** (`7YMERA/halcyon`) | <img src="halcyon-180.png" width="72" height="72" alt="halcyon" /> | `halcyon.svg`, `halcyon-512.png`, `halcyon-180.png`, `halcyon-64.png` | Hand-coded faceted low-poly kingfisher over dawn horizon |
-| **Mind the Train** (`7YMERA/mindthetrain-my`) | <img src="mindthetrain-180.png" width="72" height="72" alt="Mind the Train" /> | `mindthetrain.svg`, `mindthetrain-512.png`, `mindthetrain-180.png`, `mindthetrain-64.png` | Hand-coded 3/4 angled yellow bullet train + golden diamond |
-| **KakiLima** (`7YMERA/kakilima-my`) | <img src="kakilima-180.png" width="72" height="72" alt="KakiLima" /> | `kakilima.svg`, `kakilima-512.png`, `kakilima-180.png`, `kakilima-64.png` | Hand-coded 30° isometric Malaysian street cutaway + faceted tree |
-| **7YMERA Portfolio** (`7YMERA/7ymera.github.io`) | <img src="7ymera-180.png" width="72" height="72" alt="7YMERA" /> | `7ymera-512.png`, `7ymera-180.png` | Refreshed 3D liquid-glass `\7` monogram over orbital Earth |
+| Site | Icon | What it is |
+| --- | :---: | --- |
+| **halcyon** | <img src="halcyon-180.png" width="90" alt="halcyon icon" /> | The kingfisher in front of the sunrise |
+| **Mind the Train** | <img src="mindthetrain-180.png" width="90" alt="Mind the Train icon" /> | The lab's own Blender train, nose first. No operator's livery or logo |
+| **KakiLima** | <img src="kakilima-180.png" width="90" alt="KakiLima icon" /> | A shophouse with its five-foot way, the covered walkway the name comes from |
+| **7YMERA portfolio** | <img src="7ymera-180.png" width="90" alt="7YMERA icon" /> | The `\7` mark, solid and thick, over the planet |
 
-## Design Rule for All Sites
+Files for each: `-1024`, `-512`, `-180` (full square, for Apple touch icons and app icons, which round their own corners), and `-64`, `-32` (corners already rounded, for browser tabs).
 
-- No generic flat 2D clip-art icons.
-- Use either crisp 3D renders (like the liquid-glass `\7` portfolio mark) or razor-sharp flat-2D vector graphics projected from each site's actual 3D renderings at a dynamic angled / isometric perspective.
-- Export `512×512`, `180×180`, and `64×64` PNGs (plus `.svg` where vector-built) for Vercel, favicons, and README badges.
+To make one again: `python3 tools/blender/icons.py halcyon out.png 1024 48`, then `python3 tools/blender/icon-sizes.py out.png halcyon`. It needs Blender's Python module, `bpy`, and Pillow.
