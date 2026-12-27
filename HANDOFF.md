@@ -32,7 +32,7 @@ Read this first; it assumes none of the earlier conversation. README is the publ
 - **The power station** (`plant.js`) stands `AWAY` from the railway on a generated headland (`ground()`), because next to the track it looked out of place. The flight is keyed near the track and carried over by `over(p)` in `stage.js`: it eases across at p 0.5545 to 0.5655 and steps back at `STEP` (0.679), under water, where there is only blue. The reactor core moves with it.
 - **The gong pass.** One straight line with a wingtip in the water, then the camera pans out before she circles wide behind the raft. The owner does not want her turning on the spot near the lens.
 - **The icons.** halcyon's icon and logo come from `tools/blender/icon-bird.py` (her real feathers, from `bird-export.mjs`) and `icon-halcyon.py` puts them in place. The other three sites' come from `icons.py`. See `docs/icons`. The README banner is `docs/thumb.png`, 3200 by 1680, from `tools/trailer/thumb.mjs` at p 0.8992.
-- **The cursor** (`src/flight/cursor.js`, `bill.css`) is one flat dot, on purpose. The owner turned down a line-drawn one (generic) and a bent-glass water drop ("too 3d, simple is better").
+- **The cursor** is the normal system one. The owner found the custom dot laggy. The old code is kept in `docs/archive/cursor`.
 - **The trailer** has no words except a small halcyon and the end card, as the owner asked. They wanted music from ElevenLabs; its free generator was busy, so `score.py` stands in. A new track should keep 120 BPM and hits at 12, 14.5, 18, 34, 38, 54 and 58 seconds.
 - **Checking pictures without a graphics card.** Open `/?shot&q=1` and call `__shot(p, frames, {hold, rods, year})` in the console: it draws single frames at scroll position `p` (0 to 1). For words on the page as well, take a screenshot of the same page.
 - **Traps.** `pow()` with a negative base is undefined in GLSL: use `sq()`. The sea and raindrops read a mirror picture that is flipped left to right. Moving a stop means moving the bird, camera and look keys in `stage.js` together.
@@ -115,3 +115,7 @@ She leaves the core, catches a fish in open water (p 0.681 to 0.692) and carries
 - **Her bill.** The fish sits on her bill with the same turn of the neck as her shader. Change the neck in `bird.js` and change it in `fish.js` too.
 - **Pace.** The scroll says when, the clock says how fast: a hard flick still shows the snap, the school breaking up and the fish being laid down.
 - **The ending.** The fish must not stay in her bill at p = 1. It covers her face.
+
+## After Enter
+
+She does not dive in the opening. The satellite turns to light, the light streams out and gathers into her where the flight begins (`signal()` in `bird.js`, `input.birth` 0 to 1 in `stage.js`), and the camera draws back to the first frame of the scroll. Then the shutter and the curtain. The dive belongs to the scroll.

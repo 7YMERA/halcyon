@@ -6,7 +6,6 @@ import { NAME } from "../brand.js";
 import { createStage, ACTS } from "./stage.js";
 import { createSound } from "./sound.js";
 import { clamp01, lerp } from "./glsl.js";
-import { createCursor } from "./cursor.js";
 import { LENGTH, toP, toScroll, cruise, GUIDE } from "./ride.js";
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], body = document.body;
@@ -45,7 +44,6 @@ async function run() {
   const GL = "abcdefghijklmnopqrstuvwxyz0123456789/+"; const decode = (c) => { if (reduced) return; c.h.setAttribute("aria-label", c.text); const o = { k: 0 }; let n = 0; gsap.killTweensOf(c.h); gsap.to(o, { k: 1, duration: 0.9, ease: "power2.out", onUpdate() { const e = o.k * (c.text.length + 5); c.h.textContent = [...c.text].map((ch, i) => (ch === " " || i < e - 5 ? ch : i < e ? GL[(Math.random() * GL.length) | 0] : "\u00a0")).join(""); if (++n % 3 === 0) sound.decode(o.k); }, onComplete() { c.h.textContent = c.text; sound.settle(); } }); };
 
   const isHot = () => body.classList.contains("is-hot") || body.classList.contains("is-hot-bird") || !!inp.hover;
-  const bill = createCursor({ reduced, hot: isHot });
   // ---- hold: press anywhere on the storm. The hint rides beside the pointer (or sits low on a phone) until it has been used once
   const holdB = $("#hold"), word = $("#hold-word"), tip = { x: 0, y: 0, k: 0 }; let press = 0, heldAt = 0, sx = 0, sy = 0;
   const hold = (v) => { if (inp.hold === v || (v && !stage.state.holdable)) return; inp.hold = v; sound.hold(v); body.classList.toggle("is-holding", v); if (v) heldAt = performance.now(); else if (performance.now() - heldAt > 700) body.classList.add("knows-hold"); if (v || !body.classList.contains("knows-hold")) word.textContent = v ? "Let go" : "Hold to still the storm"; };
@@ -67,7 +65,7 @@ async function run() {
   [["#rods", "rods"], ["#year", "year"]].forEach(([q, k]) => { let n = -1; $(q).addEventListener("input", (e) => { inp[k] = +e.target.value; parked = true; const m = Math.round(inp[k] * 20); if (m !== n) { n = m; sound.click.notch(inp[k]); } }); });
   // every control answers the hand: a breath on hover, a press, a release
   const ctl = "a,button,input[type=range]"; let over = null; addEventListener("pointerover", (e) => { const t = e.pointerType === "mouse" && heard ? e.target.closest(ctl) : null; if (t && t !== over) sound.click.hover(); over = t; }); addEventListener("pointerdown", (e) => { if (started && e.target.closest(ctl) && !e.target.closest("#hold")) sound.click.down(); }); addEventListener("pointerup", (e) => { if (started && e.target.closest(ctl) && !e.target.closest("#hold")) sound.click.up(); });
-  const M = $("#menu"), mb = $("#menu-btn"), menu = (v) => { if (M.hidden === !v) return; sound.click.open(v); M.hidden = !v; mb.setAttribute("aria-expanded", v); mb.textContent = v ? "Close" : "Skills"; body.classList.toggle("is-menu", v); if (v) M.querySelector("button").focus(); }; mb.addEventListener("click", () => free && menu(M.hidden));
+  const M = $("#menu"), mb = $("#menu-btn"), menu = (v) => { if (M.hidden === !v) return; sound.click.open(v); M.hidden = !v; mb.setAttribute("aria-expanded", v); mb.textContent = v ? "Close" : "Skills"; body.classList.toggle("is-menu", v); hold(false); if (v) lenis?.stop(); else if (free) lenis?.start(); if (v) M.querySelector("button").focus(); }; mb.addEventListener("click", () => free && menu(M.hidden));
   M.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) { menu(false); goto(ACTS.find((a) => a.id === b.dataset.go).at); } });
   $(".mark").addEventListener("click", (e) => { e.preventDefault(); if (free) { menu(false); goto(0); } }); // fly again: time runs backwards, through every scene, up to orbit
   $("#replay").addEventListener("click", () => {
@@ -88,7 +86,7 @@ async function run() {
   function tick(now) {
     const dt = (now - last) / 1000; last = now; lenis?.raf(now); drift(Math.min(dt, 0.1), now); target = toP((idle && wrote >= 0 && Math.abs(scrollY - fine) < 2 ? fine : scrollY) / Math.max(1, max())); if (reduced) { const a = [0.03, 0.225, 0.306, 0.352, 0.4, 0.482, 0.545, 0.62, 0.668, 0.6899, 0.71, 0.79, 0.87, 0.926, 0.965, 1]; target = a.reduce((x, y) => (Math.abs(y - target) < Math.abs(x - target) ? y : x)); } { const was = p; p = reel ? reel.p : target; if (lenis && free && !gliding && !rewinding && was < GUIDE.from && p >= GUIDE.from && p < GUIDE.to - 0.004) { gliding = true; lenis.scrollTo(px_(GUIDE.to), { duration: GUIDE.secs, lock: true, force: true, easing: (t) => t * (1.35 - 0.35 * t), onComplete: () => { gliding = false; touched = performance.now() - 700; } }); } }
     if (reel) inp.warp = reel.warp; if (free) { const h = p > 0.83 && p < 0.96 ? stage.pick(moved ? px : 0, moved ? py : 0.15) : null; if (h?.model !== undefined && h.model !== inp.hover?.model && started && moved) sound.click.hover(); inp.hover = moved || h?.model !== undefined ? h : null; body.classList.toggle("is-hot", h?.gong !== undefined && moved && M.hidden); body.classList.toggle("is-hot-bird", moved && p > 0.984 && !!stage.pick(px, py)?.bird); }
-    const s = stage.frame(p, dt); bill.update(dt); if (s.holdable) hint(dt); if (heard) { sound.follow(s, now / 1000); sound.hot(started && !rewinding && M.hidden && isHot()); }
+    const s = stage.frame(p, dt); if (s.holdable) hint(dt); if (heard) { sound.follow(s, now / 1000); sound.hot(started && !rewinding && M.hidden && isHot()); }
     if (started) for (const c of caps) { const on = !rewinding && p >= c.a && p <= c.b; if (on !== c.on) { c.on = on; c.el.classList.toggle("on", on); c.el.inert = !on; if (on) { decode(c); if (act !== c.id) sound.arrive(c.id); act = c.id; } if (!on) { if (c.id === "reactor") inp.rods = null; if (c.id === "street") inp.year = null; } } }
     if (inp.year == null) $("#year").value = clamp01((p - 0.745) / 0.055); if (inp.rods == null) $("#rods").value = clamp01((p - 0.62) / 0.032);
     const hm = !M.hidden || !started || rewinding ? null : inp.hover?.model !== undefined ? inp.hover : stage.hero(); if ((hm?.name || "") !== tagN) { tagN = hm?.name || ""; if (hm) tag.textContent = tagN; tag.classList.toggle("on", !!hm); } if (hm) tag.style.transform = `translate(${((hm.x + 1) / 2) * innerWidth}px, ${((1 - hm.y) / 2) * innerHeight}px) translate(-50%, 64px)`;
@@ -134,12 +132,12 @@ async function run() {
     const near = (v) => body.classList.contains("is-gate") && !go.disabled && gsap.to(inp, { near: v, duration: secs(1.1), ease: "power2.out", overwrite: "auto" }); go.addEventListener("pointerenter", () => near(1)); go.addEventListener("pointerleave", () => near(0)); go.addEventListener("focus", () => go.matches(":focus-visible") && near(1)); go.disabled = false;
     await new Promise((r) => go.addEventListener("click", r, { once: true })); go.disabled = true; removeEventListener("resize", seated);
 
-    // Enter: the sound starts, the hull turns to light, she opens her wings and drops for Earth, and the camera dives through after her
-    heard = true; sound.start(); sound.release(); gsap.killTweensOf(".mark"); gsap.killTweensOf("#intro"); gsap.killTweensOf(inp); gsap.killTweensOf(go); gsap.to(".mark", { "--fly": 0, duration: secs(0.9), ease: "expo.inOut" }); gsap.to(go, { scaleY: 0.03, duration: secs(0.16), ease: "power3.in" }); gsap.to(go, { scaleX: 6, opacity: 0, duration: secs(0.45), delay: secs(0.16), ease: "power2.out" }); gsap.to([".intro__lab", ".intro__hint"], { opacity: 0, duration: secs(0.25) });
+    // Enter: the sound starts, the hull turns to light, the light streams out and gathers into her, feather by feather, and she hangs there over Earth. No dive: that belongs to the scroll
+    heard = true; sound.start(); sound.release(); gsap.killTweensOf(".mark"); gsap.killTweensOf("#intro"); gsap.killTweensOf(inp); gsap.killTweensOf(go); gsap.to(".mark", { "--fly": 0, duration: secs(0.9), ease: "expo.inOut" }); gsap.to(go, { scaleY: 0.03, duration: secs(0.16), ease: "power3.in" }); gsap.to(go, { scaleX: 0, opacity: 0, duration: secs(0.3), delay: secs(0.16), ease: "power3.in" }); gsap.to([".intro__lab", ".intro__hint"], { opacity: 0, duration: secs(0.25) });
     let skip = false; const cutShort = (e) => { if (!e.target.closest?.(".bar")) skip = true; }; const arm = setTimeout(() => addEventListener("pointerdown", cutShort), 300);
     if (!reduced) {
-      body.classList.replace("is-gate", "is-reel"); gsap.to(inp, { arrive: 1, duration: 0.5, ease: "power2.out" }); gsap.to(inp, { wake: 1, duration: 1.35, ease: "power2.inOut" }); gsap.to(inp, { birth: 1, duration: 2, delay: 0.95, ease: "power1.in" }); gsap.to(reel, { warp: 0.3, duration: 1.1, delay: 1.85, ease: "power2.in" });
-      for (let t = 0; t < 2900 && !skip; t += 30) await wait(30); gsap.killTweensOf(inp);
+      body.classList.replace("is-gate", "is-reel"); gsap.to(inp, { arrive: 1, duration: 0.5, ease: "power2.out" }); gsap.to(inp, { wake: 1, duration: 1.1, ease: "power2.inOut" }); gsap.to(inp, { birth: 1, duration: 4.4, delay: 0.6, ease: "none" });
+      let made = false; for (const t0 = performance.now(); performance.now() - t0 < 5150 && !skip; ) { await wait(30); if (!made && inp.birth > 0.4) { made = true; sound.form(); } } gsap.killTweensOf(inp);
     }
     const black = (v, d) => gsap.to(inp, { black: v, duration: secs(d), ease: v ? "power2.in" : "power2.out", overwrite: "auto" }).then();
     const peeks = reduced ? [] : [[0.352, 330], [0.5, 300], [0.668, 270], [0.7085, 250], [0.785, 230], [0.868, 220], [0.925, 220], [0.99, 420]];

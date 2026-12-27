@@ -96,7 +96,7 @@ export function createBird() {
 
   const u = {
     ...G, uFlap: { value: 0 }, uHand: { value: 0 }, uFold: { value: 0 }, uFlex: { value: 0 }, uSpread: { value: 0.6 }, uTwist: { value: 0 }, uHead: { value: new THREE.Vector3() }, uBeak: { value: 0 }, uBlink: { value: 0 },
-    uReal: { value: 0 }, uCool: { value: 0 }, uHeat: { value: 0 }, uKeyDir: { value: new THREE.Vector3(0.3, 0.8, 0.5) }, uKey: { value: new THREE.Color(1, 1, 1) }, uFill: { value: new THREE.Color(0.1, 0.12, 0.15) }, uGround: { value: new THREE.Color(0.05, 0.04, 0.03) },
+    uReal: { value: 0 }, uForm: { value: 1 }, uCool: { value: 0 }, uHeat: { value: 0 }, uKeyDir: { value: new THREE.Vector3(0.3, 0.8, 0.5) }, uKey: { value: new THREE.Color(1, 1, 1) }, uFill: { value: new THREE.Color(0.1, 0.12, 0.15) }, uGround: { value: new THREE.Color(0.05, 0.04, 0.03) },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: u, side: THREE.DoubleSide,
@@ -133,10 +133,11 @@ export function createBird() {
       }`,
     fragmentShader: /* glsl */ `
       ${NOISE}
-      uniform float uCool,uReal,uHeat,uFlash,uTime,uUnder,uClipSea,uBlink; uniform vec3 uKeyDir,uKey,uFill,uGround;
+      uniform float uForm,uCool,uReal,uHeat,uFlash,uTime,uUnder,uClipSea,uBlink; uniform vec3 uKeyDir,uKey,uFill,uGround;
       varying vec3 vC,vN,vP,vO; varying vec2 vUv; varying float vPart;
       void main(){
         if(uClipSea>.5&&vP.y<-16.) discard;
+        float made=1.; if(uForm<.999){ made=uForm*1.7-.35-(vO.z*.12+.5+(vn3(vO*2.6)-.5)*.34); if(made<0.) discard; } // coming together, from the bill back
         vec3 V=normalize(cameraPosition-vP), N=normalize(vN); if(dot(N,V)<0.) N=-N;
         float feather=step(vPart,2.5);
         float barb=sin((vUv.y*46.-abs(vUv.x)*9.)*3.14), aa=1.-smoothstep(.35,1.2,fwidth(vUv.y*46.));
@@ -165,6 +166,7 @@ export function createBird() {
         float nose=pow(clamp(-vN.z*.0+1.-smoothstep(-4.3,.8,vO.z),0.,1.),1.5);
         o+=uHeat*(nose*vec3(2.6,.62,.10)+f*vec3(1.6,.5,.12));
         o=mix(o,o*vec3(.45,.85,.95)+vec3(0.,.03,.04),uUnder);
+        o+=vec3(1.1,2.6,3.6)*exp(-made*22.)*step(uForm,.999);
         gl_FragColor=vec4(o,1.);
       }`,
   });
@@ -184,5 +186,20 @@ export function createBird() {
     mesh.position.y = -s * 0.32 * pose.amp * open;
     return phase;
   }
-  return { group, u, update, triangles: ix.length / 3 };
+  /* She is made of the satellite's own signal: every point starts on its hull and flies to one of her feathers, wherever that feather is by then.
+     The same vertex shader as hers, so the cloud of light already beats its wings. */
+  const mu = { ...u, uK: { value: 0 }, uSat: { value: new THREE.Matrix4() }, uPx: { value: 1 } }; let motes = null;
+  function signal(points, small) {
+    const n = side.length, from = new Float32Array(n * 3), gg = new THREE.BufferGeometry(), pick = [], step = Math.max(1, Math.floor(n / (small ? 5000 : 11000))), rr = seeded(23);
+    for (let i = 0; i < n; i += step) { pick.push(i); const j = Math.floor(rr() * (points.length / 3)) * 3; from.set([points[j], points[j + 1], points[j + 2]], i * 3); }
+    for (const k in g.attributes) gg.setAttribute(k, g.attributes[k]); gg.setAttribute("aFrom", new THREE.BufferAttribute(from, 3)); gg.setIndex(pick);
+    motes = new THREE.Points(gg, new THREE.ShaderMaterial({ uniforms: mu, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: mat.vertexShader.replace("void main(){", `attribute vec3 aFrom; uniform float uK,uPx; uniform mat4 uSat; varying float vA,vR; float hh(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }\n void main(){`).replace("gl_Position=projectionMatrix*viewMatrix*w;", `
+        float r=hh(float(gl_VertexID)*.37+1.),r2=hh(float(gl_VertexID)*.71+9.),t=clamp((uK-r*.45)/.55,0.,1.),e=t*t*(3.-2.*t); vec3 a=(uSat*vec4(aFrom,1.)).xyz,b=w.xyz,ax=normalize(b-a),X=normalize(cross(ax,vec3(0.,1.,0.))),Y=cross(X,ax);
+        float s=sin(3.14159*e),g=r2*6.283+e*5.; vec3 q=mix(a,b,e)+(X*cos(g)+Y*sin(g))*s*(1.2+r2*r2*7.)+vec3(0.,s*4.5,0.); vec4 v=viewMatrix*vec4(q,1.);
+        vR=r2; vA=smoothstep(0.,.06,t)*(1.-smoothstep(.93,1.,t)*.75)*(1.-smoothstep(1.02,1.3,uK)); gl_PointSize=clamp(uPx*(.05+.10*r2*r2)/max(-v.z,.5),1.,14.*uPx/900.); gl_Position=projectionMatrix*v; if(vA<.01||-v.z<.6) gl_Position=vec4(2.,2.,2.,1.);`),
+      fragmentShader: "varying float vA,vR; void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.) discard; gl_FragColor=vec4(mix(vec3(.35,.85,1.25),vec3(1.5,1.,.55),step(.86,vR))*(1.-d*d)*vA*1.3,1.); }" }));
+    motes.frustumCulled = false; motes.renderOrder = 9; motes.visible = false; return motes;
+  }
+  return { group, u, mu, signal, update, triangles: ix.length / 3 };
 }
