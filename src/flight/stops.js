@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { G, NOISE, SKY, SEA, seeded, smooth, clamp01 } from "./glsl.js";
+import { HAZE, airy } from "./haze.js";
 
 /* Where the stops are: one frame beside the island. +x runs along the railway, +z out to sea, away from the city. */
 export const T0 = new THREE.Vector3(1650, 12, 1500);
@@ -23,16 +24,16 @@ export function studio(renderer, dawn) {
 /* ---------- The railway ---------- */
 export function createRail({ small }) {
   const group = frame(), u = { slide: 0, other: 160 }, trains = [new THREE.Group(), new THREE.Group()], spans = []; group.add(...trains);
-  const conc = new THREE.MeshStandardMaterial({ color: 0x5d5a55, roughness: 0.9 });
+  const conc = airy(new THREE.MeshStandardMaterial({ color: 0x5d5a55, roughness: 0.9 }));
   const far = new THREE.Mesh(new THREE.BoxGeometry(5200, 1.6, 7.4), conc); far.position.set(0, -1.62, 0); group.add(far);
   const piers = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.2, 1.4, 34, small ? 8 : 14), conc, 200); for (let i = 0; i < 200; i++) piers.setMatrixAt(i, new THREE.Matrix4().makeTranslation((i - 100) * 24, -19, 0)); piers.frustumCulled = false; group.add(piers);
   // light thrown forward by the headlamps, and the glow around them
-  const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { ...G }, vertexShader: "varying vec2 v; varying float e; void main(){ v=uv; vec4 p=modelViewMatrix*vec4(position,1.); e=abs(dot(normalize(normalMatrix*normal),normalize(p.xyz))); gl_Position=projectionMatrix*p; }", fragmentShader: "uniform float uDawn; varying vec2 v; varying float e; void main(){ float a=e*e*pow(v.y,3.)*.12*smoothstep(1.,.88,v.y); gl_FragColor=vec4(vec3(1.,.86,.62)*a*(1.-uDawn*.85),1.); }" });
+  const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { ...G }, vertexShader: "varying vec2 v; varying float e; varying vec3 vP; void main(){ v=uv; vP=(modelMatrix*vec4(position,1.)).xyz; vec4 p=modelViewMatrix*vec4(position,1.); e=abs(dot(normalize(normalMatrix*normal),normalize(p.xyz))); gl_Position=projectionMatrix*p; }", fragmentShader: `${NOISE}${SKY}${HAZE} varying vec2 v; varying float e; varying vec3 vP; void main(){ float a=e*e*pow(v.y,3.)*.12*smoothstep(1.,.88,v.y)*(1.-veil(vP)); gl_FragColor=vec4(vec3(1.,.86,.62)*a*(1.-uDawn*.85),1.); }` });
   const beam = () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 9, 70, 24, 1, true).translate(0, -35, 0).rotateZ(Math.PI / 2), beamMat); m.position.set(20.6, 1.25, 0); m.rotation.z = -0.035; return m; };
   let ready = false;
   async function load(base) {
     const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}lab/train.glb`), get = (n) => g.scene.getObjectByName(n);
-    g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; if (m.name === "glass") { m.transparent = true; m.depthWrite = false; m.opacity = 0.34; o.renderOrder = 2; } if (/paint|pearl|visor|glass/.test(m.name)) m.envMapIntensity = 1.7; } });
+    g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; if (m.name === "glass") { m.transparent = true; m.depthWrite = false; m.opacity = 0.34; o.renderOrder = 2; } if (/paint|pearl|visor|glass/.test(m.name)) m.envMapIntensity = 1.7; airy(m); } });
     const lead = get("lead"), mid = get("mid"), span = get("span"); lead.position.set(0, 0, 0); mid.position.set(0, 0, 0); span.position.set(0, 0, 0);
     const put = (g, o, x, flip) => { const h = new THREE.Group(); h.add(o.clone()); h.position.x = x; if (flip) h.rotation.y = Math.PI; g.add(h); };
     trains.forEach((t, k) => { put(t, lead, 0); put(t, mid, -21.4); if (!small || k === 0) put(t, mid, -42.8); put(t, lead, -42.8 - (small && k ? -21.4 : 0) - 0.4, true); t.add(beam()); });

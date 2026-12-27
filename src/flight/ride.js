@@ -3,7 +3,7 @@ import { clamp01, smooth, lerp } from "./glsl.js";
 /* How the scroll wheel turns into the flight, and how the flight carries on by itself. */
 
 /** Scroll given to each stretch of p: [up to p, how much]. Above 1 is slower, so there is more time to look. */
-const WEIGHT = [[0.236, 1], [0.284, 1.4], [0.304, 1.8], [0.396, 1.05], [0.47, 3], [0.554, 1], [0.604, 5], [0.69, 1], [0.722, 1.7], [0.826, 1], [0.873, 3.4], [0.897, 2.4], [0.922, 4.2], [0.936, 1.6], [0.956, 2.6], [1, 1]];
+const WEIGHT = [[0.236, 1], [0.284, 1.4], [0.304, 1.8], [0.396, 1.05], [0.47, 3], [0.554, 1], [0.604, 5], [0.69, 1], [0.722, 1.7], [0.826, 1], [0.876, 6.8], [0.897, 3.4], [0.922, 4.2], [0.936, 1.6], [0.956, 2.6], [1, 1]];
 const KEYS = [[0, 0]]; { let a = 0, s = 0; for (const [b, w] of WEIGHT) { s += (b - a) * w; a = b; KEYS.push([b, s]); } }
 export const LENGTH = KEYS.at(-1)[1]; KEYS.forEach((k) => (k[1] /= LENGTH));
 const seek = (x, from, to) => { x = clamp01(x); let i = 1; while (i < KEYS.length - 1 && x > KEYS[i][from]) i++; const a = KEYS[i - 1], b = KEYS[i]; return a[to] + ((x - a[from]) / (b[from] - a[from])) * (b[to] - a[to]); };

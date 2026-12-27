@@ -14,6 +14,7 @@ export const G = {
   uMirror: { value: null }, // the world upside down: the sea and every raindrop look into it
   uClipSea: { value: 0 },
   uHigh: { value: 0 }, // 1 = too high up for the planar mirror
+  uVeil: { value: 0 }, // the fog bank off the coast: density per metre
   uSlide: { value: 0 }, // metres the world has slid past the train
 };
 

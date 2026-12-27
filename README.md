@@ -94,7 +94,7 @@ The structure was learned from Mirage's: music split into layers that fade by sc
 
 - **The score.** Five layers of one 16-bar loop at 84 BPM: strings, bass, piano, sape and drums, all computed in Python by `tools/score.py` with no samples. The first chord is built on E, B and F#, the station chime. The `MIX` table in `sound.js` sets each layer's level at each stop.
 - **The world.** Rain, wind, thunder, wingbeats, bubbles, the reactor's hum and passing trains are made live with Web Audio and follow the scene. The train's wheels click on the beat. Each thing that appears on the street knocks as it lands. The street's traffic and birds are KakiLima's own sound files.
-- **The lab recordings.** `public/audio/lab/`, converted from `research/reference-study/_study/audio` (supplied by the owner). Three stems (melody, bass, instruments) take over from the score between the power station and the water exit. They play one semitone up, which puts them in the score's key. Twelve effects cover clicks, captions, models building, gong rings, the rush through cloud and flock, and hover. `STEMS`, `STEM_RATE` and `FX` in `sound.js` hold the levels. `edge()` stops a jittery wheel from firing a sound twice.
+- **The lab recordings.** `public/audio/lab/`, converted from `research/reference-study/_study/audio` (supplied by the owner). Twelve effects cover clicks, captions, models building, gong rings, the rush through cloud and flock, and hover. `STEMS`, `STEM_RATE` and `FX` in `sound.js` hold the levels. `edge()` stops a jittery wheel from firing a sound twice.
 - **The hands.** Hover, press, release, slider notches, menu and hold each have their own sound.
 
 ## Version history
