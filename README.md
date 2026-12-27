@@ -84,12 +84,21 @@ Baked files, and what bakes them: `public/city/kl.bin` (`tools/bake-city.mjs`), 
 
 It lowers its own resolution when frames run slow, uses lighter scenes on phones, snaps between stops for `prefers-reduced-motion`, and becomes a plain page of links without WebGL.
 
+## Things that answer the pointer
+
+- The clouds part where the pointer moves (`uBr` in `createDeck`), and still water ripples under it (`touch()` in `stage.js`).
+- The twelve parade models build themselves out of blocks in their own colours (`createParade`).
+- A ring of light runs over the sea from a struck gong, from the water exit, and when the storm is let go (`sea.pulse`).
+- Focus follows her, or the newest model, and the low sun flares in the lens (`post.js`).
+- At the end, dragging walks the camera round her. Let go and it drifts back (`input.spin`).
+
 ## The sound
 
-The structure was learned from Mirage's: music split into layers that fade by scroll position, and a separate sound for each event. All the sound itself is new.
+The structure was learned from Mirage's: music split into layers that fade by scroll position, and a separate sound for each event. The score and the world sounds are made here; the lab recordings are files the owner supplied.
 
 - **The score.** Five layers of one 16-bar loop at 84 BPM: strings, bass, piano, sape and drums, all computed in Python by `tools/score.py` with no samples. The first chord is built on E, B and F#, the station chime. The `MIX` table in `sound.js` sets each layer's level at each stop.
 - **The world.** Rain, wind, thunder, wingbeats, bubbles, the reactor's hum and passing trains are made live with Web Audio and follow the scene. The train's wheels click on the beat. Each thing that appears on the street knocks as it lands. The street's traffic and birds are KakiLima's own sound files.
+- **The lab recordings.** `public/audio/lab/`, converted from `research/reference-study/_study/audio` (supplied by the owner). Three stems (melody, bass, instruments) take over from the score between the power station and the water exit. They play one semitone up, which puts them in the score's key. Twelve effects cover clicks, captions, models building, gong rings, the rush through cloud and flock, and hover. `STEMS`, `STEM_RATE` and `FX` in `sound.js` hold the levels. `edge()` stops a jittery wheel from firing a sound twice.
 - **The hands.** Hover, press, release, slider notches, menu and hold each have their own sound.
 
 ## Version history

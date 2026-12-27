@@ -46,11 +46,12 @@ export function createDeck({ small }) {
   const N = 48, r = seeded(11), lat = (n) => { const a = new Float32Array(n * n * n); for (let i = 0; i < a.length; i++) a[i] = r(); return a; }, sm = (t) => t * t * (3 - 2 * t), O = [[4, 0.5], [8, 0.27], [16, 0.15], [24, 0.08]].map(([n, w]) => [n, w, lat(n)]), d = new Uint8Array(N ** 3);
   for (let z = 0, k = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, k++) { let v = 0; for (const [n, w, a] of O) { const c = n / N, X = x * c, Y = y * c, Z = z * c, i = X | 0, j = Y | 0, l = Z | 0, u = sm(X - i), g = sm(Y - j), h = sm(Z - l), at = (p, q, s) => a[((l + s) % n) * n * n + ((j + q) % n) * n + ((i + p) % n)], m = (p, q, t) => p + (q - p) * t; v += w * m(m(m(at(0, 0, 0), at(1, 0, 0), u), m(at(0, 1, 0), at(1, 1, 0), u), g), m(m(at(0, 0, 1), at(1, 0, 1), u), m(at(0, 1, 1), at(1, 1, 1), u), g), h); } d[k] = v * 255; }
   const t3 = new THREE.Data3DTexture(d, N, N, N); t3.format = THREE.RedFormat; t3.minFilter = t3.magFilter = THREE.LinearFilter; t3.wrapS = t3.wrapT = t3.wrapR = THREE.RepeatWrapping; t3.unpackAlignment = 1; t3.needsUpdate = true;
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }), u = { ...G, t3: { value: t3 }, uIn: { value: 1 }, uHole: { value: new THREE.Vector4() }, uAx: { value: new THREE.Vector3(0, -1, 0) }, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uKey: { value: new THREE.Vector3(-0.45, 0.62, -0.64).normalize() } };
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }), u = { ...G, t3: { value: t3 }, uIn: { value: 1 }, uHole: { value: new THREE.Vector4() }, uBr: { value: new THREE.Vector4(0, 0, -1, 0) }, uAx: { value: new THREE.Vector3(0, -1, 0) }, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uKey: { value: new THREE.Vector3(-0.45, 0.62, -0.64).normalize() } };
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false,
     vertexShader: `uniform mat4 uInv; varying vec3 d; void main(){ vec4 w=uInv*vec4(position.xy,1.,1.); d=w.xyz/w.w; gl_Position=vec4(position.xy,0.,1.); }`,
     fragmentShader: /* glsl */ `precision highp sampler3D; ${NOISE}${SKY} uniform sampler3D t3; uniform float uIn; uniform vec3 uEye,uKey; varying vec3 d;
-      uniform vec4 uHole; uniform vec3 uAx; float den(vec3 p){ float h=(p.y-${BASE}.)/${TOP - BASE}.; if(h<0.||h>1.) return 0.; vec3 w=vec3(uTime*.0012,0.,uTime*.0008); float a=texture(t3,p*.00062+w).r,b=texture(t3,p*.0031-w*2.).r,c=texture(t3,p*.0135).r; float n=a*.62+b*.27+c*.11; float hole=1.,lip=0.; if(uHole.w>.5){ vec3 q=p-uHole.xyz; q-=uAx*dot(q,uAx); float r=length(q)/uHole.w+(b-.5)*.6; hole=smoothstep(.70,1.05,r); lip=exp(-sq((r-1.3)*2.4)); }
+      uniform vec4 uHole,uBr; uniform vec3 uAx; float den(vec3 p){ float h=(p.y-${BASE}.)/${TOP - BASE}.; if(h<0.||h>1.) return 0.; vec3 w=vec3(uTime*.0012,0.,uTime*.0008); float a=texture(t3,p*.00062+w).r,b=texture(t3,p*.0031-w*2.).r,c=texture(t3,p*.0135).r; float n=a*.62+b*.27+c*.11; float hole=1.,lip=0.; if(uHole.w>.5){ vec3 q=p-uHole.xyz; q-=uAx*dot(q,uAx); float r=length(q)/uHole.w+(b-.5)*.6; hole=smoothstep(.70,1.05,r); lip=exp(-sq((r-1.3)*2.4)); }
+        if(uBr.w>.01){ vec3 q=p-uEye; float al=dot(q,uBr.xyz),r=length(q-uBr.xyz*al)/(max(al,0.)*.17+16.)+(b-.5)*.7; hole*=1.-uBr.w*smoothstep(1.1,.25,r)*step(0.,al); lip+=uBr.w*.8*exp(-sq((r-1.2)*2.6)); } // the pointer parts the cloud
         float base=smoothstep(0.,.10,h+(b-.5)*.10); float low=smoothstep(0.,.055,.31+(a-.5)*1.15+(b-.5)*.34+(c-.5)*.11+lip*.05-h)*base*hole; if(h<.52) return low;
         float tops=smoothstep(1.,.45,h-(a-.5)*.9); return smoothstep(.40,.56,n+.14*tops)*tops*smoothstep(.62,.76,h); }
       void main(){ vec3 D=normalize(d-uEye); float a=(${BASE}.-uEye.y)/D.y,b=(${TOP}.-uEye.y)/D.y; float t0=max(min(a,b),14.),t1=min(max(a,b),6500.); if(t1<=t0||uIn<.001){ gl_FragColor=vec4(0.); return; }
@@ -69,7 +70,7 @@ export function createDeck({ small }) {
 
 /* The sea: black swell in the storm, a mirror at dawn. Six ripples can live on it at once. */
 export function createSea({ small }) {
-  const u = { ...G, uRip: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)) }, uTip: { value: Array.from({ length: 14 }, () => new THREE.Vector4(0, 0, -99, 0)) }, uTips: { value: 0 } };
+  const u = { ...G, uRip: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)) }, uTip: { value: Array.from({ length: 14 }, () => new THREE.Vector4(0, 0, -99, 0)) }, uTips: { value: 0 }, uPul: { value: new THREE.Vector4(0, 0, -99, 0) }, uPulC: { value: new THREE.Color() } };
   const g = new THREE.BufferGeometry(), pos = [], ix = [], NA = small ? 90 : 150, NR = small ? 70 : 120;
   for (let i = 0; i <= NR; i++) for (let j = 0; j <= NA; j++) { const r = 2 * Math.pow(6500, i / NR) - 2, a = (j / NA) * 6.28318; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); }
   for (let i = 0; i < NR; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + NA + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
@@ -78,7 +79,7 @@ export function createSea({ small }) {
     vertexShader: /* glsl */ `uniform float uTime,uStorm; varying vec3 vP; varying float vH;
       float sw(vec2 p,float t){ return sin(p.x*.031+t*.9)*1.5+sin(p.x*.022-p.y*.041+t*1.15)*1.2+sin(p.y*.083+p.x*.05+t*1.7)*.5+sin(p.x*.13-p.y*.11+t*2.2)*.22; }
       void main(){ vec3 p=position; p.xz+=cameraPosition.xz; vH=sw(p.xz,uTime)*uStorm; p.y=${SEA.toFixed(1)}+vH*exp(-length(position.xz)*.0009); vP=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
-    fragmentShader: /* glsl */ `${NOISE}${SKY}${WATER}${HAZE} uniform sampler2D uMirror; uniform vec2 uRes; uniform vec4 uRip[6],uTip[14]; uniform float uTips; uniform float uUnder,uHigh,uSlide; varying vec3 vP; varying float vH;
+    fragmentShader: /* glsl */ `${NOISE}${SKY}${WATER}${HAZE} uniform sampler2D uMirror; uniform vec2 uRes; uniform vec4 uRip[6],uTip[14]; uniform float uTips; uniform vec4 uPul; uniform vec3 uPulC; uniform float uUnder,uHigh,uSlide; varying vec3 vP; varying float vH;
       vec3 mirAt(vec2 u){ vec3 c=texture2D(uMirror,clamp(u,.002,.998)).rgb; return c.r+c.g+c.b<40.?max(c,vec3(0.)):vec3(.04); }
       float hgt(vec2 p,float t){ return fbm(p*.16+vec2(t*.35,t*.1))*1.0+fbm(p*.55-vec2(t*.5,-t*.3))*.34; }
       void main(){ vec3 V=normalize(cameraPosition-vP); float L=distance(cameraPosition,vP); vec2 p=vP.xz+vec2(.7071,-.7071)*uSlide; float t=uTime;
@@ -94,9 +95,10 @@ export function createSea({ small }) {
         mir=mix(mir,skyBase(normalize(reflect(-V,N)*vec3(1.,1.,1.)+vec3(0.,.02,0.)))*.8,uHigh); float F=.03+.97*pow(1.-max(dot(N,V),0.),5.); F=mix(F,min(F*1.25+.30,1.),uDawn); vec3 deep=mix(vec3(.004,.014,.019),vec3(.012,.085,.10),uDawn);
         vec3 c=mix(deep,mir,clamp(F*mix(1.5,1.,uDawn),0.,1.)); vec3 H=normalize(uSun+V); c+=vec3(1.,.6,.25)*pow(max(dot(N,H),0.),500.)*3.*uDawn;
         float foam=smoothstep(1.7,3.1,vH+fbm(p*.4+t*.2)*1.6)*uStorm; c+=foam*fbm(p*1.7)*vec3(.12,.17,.19); c+=uFlash*vec3(.10,.15,.18)*(F+.25); c+=glow*vec3(.30,.42,.38)*uDawn*.22;
+        { float age=t-uPul.z; if(age>0.&&age<5.){ float d=length(vP.xz-uPul.xy)+(fbm(p*.3)-.5)*3.,a=uPul.w*exp(-age*.95); float e=1.2+age*3.; c+=uPulC*a*(exp(-sq((d-age*36.)/e))+.45*exp(-sq((d-age*25.)/e))+.10*smoothstep(age*36.,0.,d)*exp(-age*1.5)); } } // a ring of light running out over the water
         gl_FragColor=vec4(haze(c,vP),1.); }` }));
   m.frustumCulled = false; let k = 0, j = 0;
-  return { mesh: m, u, ripple(x, z, amp = 1) { u.uRip.value[k++ % 6].set(x, z, G.uTime.value, amp); }, tip(x, z, amp = 1) { u.uTip.value[j++ % 14].set(x, z, G.uTime.value, amp); u.uTips.value = 1; } };
+  return { mesh: m, u, pulse(x, z, amp, r, g, b) { u.uPul.value.set(x, z, G.uTime.value, amp); u.uPulC.value.setRGB(r, g, b); }, ripple(x, z, amp = 1) { u.uRip.value[k++ % 6].set(x, z, G.uTime.value, amp); }, tip(x, z, amp = 1) { u.uTip.value[j++ % 14].set(x, z, G.uTime.value, amp); u.uTips.value = 1; } };
 }
 
 /* The moment she hits the water. Every droplet's place is a function of scroll, so it can be scrubbed and stopped mid-air. */

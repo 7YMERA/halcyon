@@ -91,6 +91,7 @@ button { background: none; border: 0; cursor: pointer; }
 
 #end { position: fixed; inset: 0; z-index: 14; display: grid; align-content: safe end; justify-items: start; overflow: auto; gap: 12px; padding: 90px 50vw var(--pad) var(--pad); opacity: 0; visibility: hidden; transition: opacity .9s, visibility .9s; }
 #end::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgba(244, 226, 196, .62), rgba(244, 226, 196, .34) 34%, transparent 58%); }
+#end { touch-action: pan-y; user-select: none; -webkit-user-select: none; } .is-turning, .is-turning * { user-select: none; }
 #end.on { opacity: 1; visibility: visible; }
 #end p { text-shadow: 0 0 14px rgba(255, 236, 205, .55); max-width: 44ch; }
 .end__go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
