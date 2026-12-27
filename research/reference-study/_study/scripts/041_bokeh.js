@@ -1,0 +1,34 @@
+class BokehEffect extends pc.PostEffect {
+  constructor(e) {
+    super(e),this.needsDepthBuffer=!0;
+    const r=`${pc.ShaderChunks.get(e,pc.SHADERLANGUAGE_GLSL).get("screenDepthPS")}\n\n            varying vec2 vUv0;\n\n            uniform sampler2D uColorBuffer;\n\n            uniform float uMaxBlur;  // max blur amount\n            uniform float uAperture; // uAperture - bigger values for shallower depth of field\n\n            uniform float uFocus;\n            uniform float uAspect;\n\n            void main()\n            {\n                vec2 aspectCorrect = vec2( 1.0, uAspect );\n\n                float factor = ((getLinearScreenDepth(vUv0) * -1.0) - uFocus) / camera_params.y;\n\n                vec2 dofblur = vec2 ( clamp( factor * uAperture, -uMaxBlur, uMaxBlur ) );\n\n                vec2 dofblur9 = dofblur * 0.9;\n                vec2 dofblur7 = dofblur * 0.7;\n                vec2 dofblur4 = dofblur * 0.4;\n\n                vec4 col;\n\n                col  = texture2D( uColorBuffer, vUv0 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.0,   0.4  ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.15,  0.37 ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.29,  0.29 ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.37,  0.15 ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.40,  0.0  ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.37, -0.15 ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.29, -0.29 ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.15, -0.37 ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.0,  -0.4  ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.15,  0.37 ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.29,  0.29 ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.37,  0.15 ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.4,   0.0  ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.37, -0.15 ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.29, -0.29 ) * aspectCorrect ) * dofblur );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.15, -0.37 ) * aspectCorrect ) * dofblur );\n\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.15,  0.37 ) * aspectCorrect ) * dofblur9 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.37,  0.15 ) * aspectCorrect ) * dofblur9 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.37, -0.15 ) * aspectCorrect ) * dofblur9 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.15, -0.37 ) * aspectCorrect ) * dofblur9 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.15,  0.37 ) * aspectCorrect ) * dofblur9 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.37,  0.15 ) * aspectCorrect ) * dofblur9 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.37, -0.15 ) * aspectCorrect ) * dofblur9 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.15, -0.37 ) * aspectCorrect ) * dofblur9 );\n\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.29,  0.29 ) * aspectCorrect ) * dofblur7 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.40,  0.0  ) * aspectCorrect ) * dofblur7 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.29, -0.29 ) * aspectCorrect ) * dofblur7 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.0,  -0.4  ) * aspectCorrect ) * dofblur7 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.29,  0.29 ) * aspectCorrect ) * dofblur7 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.4,   0.0  ) * aspectCorrect ) * dofblur7 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.29, -0.29 ) * aspectCorrect ) * dofblur7 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.0,   0.4  ) * aspectCorrect ) * dofblur7 );\n\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.29,  0.29 ) * aspectCorrect ) * dofblur4 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.4,   0.0  ) * aspectCorrect ) * dofblur4 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.29, -0.29 ) * aspectCorrect ) * dofblur4 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.0,  -0.4  ) * aspectCorrect ) * dofblur4 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.29,  0.29 ) * aspectCorrect ) * dofblur4 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.4,   0.0  ) * aspectCorrect ) * dofblur4 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2( -0.29, -0.29 ) * aspectCorrect ) * dofblur4 );\n                col += texture2D( uColorBuffer, vUv0 + ( vec2(  0.0,   0.4  ) * aspectCorrect ) * dofblur4 );\n\n                gl_FragColor = col / 41.0;\n                gl_FragColor.a = 1.0;\n            }\n        `;
+    this.shader=pc.ShaderUtils.createShader(e, {
+      uniqueName:"BokehShader",attributes: {
+        aPosition:pc.SEMANTIC_POSITION
+      },vertexGLSL:pc.PostEffect.quadVertexShader,fragmentGLSL:r
+    }),this.maxBlur=.02,this.aperture=1,this.focus=1
+  }
+  render(e,r,t) {
+    const o=this.device,u=o.scope;
+    u.resolve("uMaxBlur").setValue(this.maxBlur),u.resolve("uAperture").setValue(this.aperture),u.resolve("uFocus").setValue(this.focus),u.resolve("uAspect").setValue(o.width/o.height),u.resolve("uColorBuffer").setValue(e.colorBuffer),this.drawQuad(r,this.shader,t)
+  }
+}
+var Bokeh=pc.createScript("bokeh");
+
+Bokeh.attributes.add("maxBlur", {
+  type:"number",default:.02,min:0,max:1,title:"Max Blur"
+}),Bokeh.attributes.add("aperture", {
+  type:"number",default:1,min:0,max:1,title:"Aperture"
+}),Bokeh.attributes.add("focus", {
+  type:"number",default:1,title:"Focus"
+}),Bokeh.prototype.initialize=function() {
+  this.effect=new BokehEffect(this.app.graphicsDevice),this.effect.maxBlur=this.maxBlur,this.effect.aperture=this.aperture,this.effect.focus=this.focus,this.on("attr",(function(e,r) {
+    this.effect[e]=r
+  }),this);
+  var e=this.entity.camera.postEffects;
+  e.addEffect(this.effect),this.on("state",(function(r) {
+    r?e.addEffect(this.effect):e.removeEffect(this.effect)
+  })),this.on("destroy",(function() {
+    e.removeEffect(this.effect)
+  }))
+};
