@@ -2,7 +2,9 @@
 
 Complete 1-1 offline mirror and reverse-engineering study of the PlayCanvas v2.23.3 scroll-driven 3D web experience (`https://mirage-miii.vercel.app/`), captured for architectural, audio, shader, and typography study.
 
-> See [AUDIO_AND_TYPOGRAPHY_RULES.md](AUDIO_AND_TYPOGRAPHY_RULES.md) for the complete breakdown of all 15 `.ogg` audio files, stem-mixing formulas, text-appearance and transition SFX trigger rules, and font/typography rules.
+> **Deep-Dive Docs:**
+> - [AUDIO_AND_TYPOGRAPHY_RULES.md](AUDIO_AND_TYPOGRAPHY_RULES.md) — all 15 `.ogg` audio files, stem-mixing formulas, text-appearance & transition SFX trigger rules, and font/typography rules.
+> - [CODE_AND_3D_ARCHITECTURE.md](CODE_AND_3D_ARCHITECTURE.md) — all 12 `.glb` models & polycounts, 61 PBR materials, lighting, 14-keyframe camera spline + `UICamera` portal, post-FX stack, 44 custom GLSL shaders, and Web Worker loader architecture.
 
 ---
 
