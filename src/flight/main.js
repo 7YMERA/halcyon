@@ -6,7 +6,7 @@ import { NAME } from "../brand.js";
 import { createStage, ACTS } from "./stage.js";
 import { createSound } from "./sound.js";
 import { clamp01, lerp } from "./glsl.js";
-import { LENGTH, toP, toScroll, cruise, GUIDE } from "./ride.js";
+import { LENGTH, toP, toScroll, cruise, GUIDE, pace, LEASH, chase } from "./ride.js";
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], body = document.body;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches, small = matchMedia("(max-width: 760px), (pointer: coarse)").matches, base = import.meta.env.BASE_URL;
@@ -25,13 +25,22 @@ async function run() {
   let rewinding = false, started = false, heard = false, reel = null, p = 0, target = 0, last = performance.now(), free = false, act = ""; fit(); addEventListener("resize", fit);
   const lenis = reduced ? null : new Lenis({ lerp: 0.075, wheelMultiplier: 0.8, touchMultiplier: 1.3 }); lenis?.stop(); body.style.overflow = "hidden"; window.__lenis = lenis;
   body.style.height = `${Math.round(2050 * LENGTH)}vh`; const max = () => document.documentElement.scrollHeight - innerHeight, px_ = (to) => toScroll(to) * max(); window.__px = px_;
-  let gliding = false, idle = 0, touched = performance.now(), fine = 0, wrote = -1, seen = 0, parked = false; const awake = () => { touched = performance.now(); };
-  const goto = (to, now) => { awake(); parked = false; if (lenis && !now) lenis.scrollTo(px_(to), { onStart: () => (gliding = true), onComplete: () => (gliding = false), duration: Math.min(9, 2.4 + Math.abs(to - p) * 14), easing: (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2) }); else if (lenis) lenis.scrollTo(px_(to), { immediate: true, force: true }); else scrollTo(0, px_(to)); };
+  let gliding = false, idle = 0, touched = performance.now(), fine = 0, wrote = -1, seen = 0, parked = false, off = 0, jump = false, hand = "", handAt = 0, was_ = 0, still = 0; const fly = (window.__fly = { x: 0, v: 0 }); const awake = () => { touched = performance.now(); };
+  // the page may run ahead of her (a hard flick on a phone). `off` is the part of the scroll that was dropped; once the page is still it is moved to where she really is. Nothing on the page scrolls, so nobody sees it
+  const sync = (x = fly.x) => { off = 0; if (Math.abs(scrollY - x * max()) > 0.5) { if (lenis) lenis.scrollTo(x * max(), { immediate: true, force: true }); else scrollTo(0, x * max()); } seen = was_ = fine = scrollY; wrote = -1; };
+  function follow(dt, now) {
+    const m = Math.max(1, max()), y = scrollY, d = Math.abs(y - was_), own = gliding || rewinding; still = d < 0.5 ? still + dt : 0; was_ = y;
+    if (d > 0.5 && !own && !idle && (hand !== "touch" ? now - handAt > 900 : false) || (d > innerHeight * 0.8 && now - handAt > 400)) jump = true; // the scrollbar, or a link: go there, eased but not held back
+    let to = (idle && wrote >= 0 && Math.abs(y - fine) < 2 ? fine : y - off) / m; const top = own || jump || !free ? Infinity : (pace(p) * innerHeight) / m;
+    if (top < Infinity) { const lead = top * LEASH, over = to - fly.x; if (Math.abs(over) > lead) { const cut = over - Math.sign(over) * lead; off += cut * m; to -= cut; } if (off && still > 0.12 && !fingers) sync(to); }
+    for (let n = Math.ceil(dt / 0.02), i = 0; i < n; i++) chase(fly, to, top === Infinity ? 1e6 : top, dt / n); if (Math.abs(to - fly.x) * m < 0.05) { fly.x = to; if (still > 0.1) jump = false; } return toP(fly.x);
+  }
+  const goto = (to, now) => { awake(); parked = false; if (off || jump) { jump = false; sync(); } if (lenis && !now) lenis.scrollTo(px_(to), { onStart: () => (gliding = true), onComplete: () => (gliding = false), duration: Math.min(9, 2.4 + Math.abs(to - p) * 14), easing: (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2) }); else if (lenis) lenis.scrollTo(px_(to), { immediate: true, force: true }); else scrollTo(0, px_(to)); };
   // left alone, the flight carries on: the scroll moves by itself, slowly, and stops the moment you take over
-  let fingers = 0; for (const k of ["wheel", "touchmove", "keydown"]) addEventListener(k, () => { awake(); parked = false; gliding = false; }, { passive: true }); addEventListener("touchstart", (e) => { fingers = e.touches.length; awake(); }, { passive: true }); for (const k of ["touchend", "touchcancel"]) addEventListener(k, (e) => { fingers = e.touches.length; awake(); }, { passive: true });
+  let fingers = 0; for (const k of ["wheel", "touchmove", "keydown"]) addEventListener(k, () => { awake(); parked = false; gliding = false; jump = false; hand = k === "touchmove" ? "touch" : k; handAt = touched; }, { passive: true }); addEventListener("keydown", (e) => { if (free && !rewinding && M.hidden && !e.target.closest?.("input") && (e.key === "Home" || e.key === "End")) { e.preventDefault(); goto(e.key === "End" ? 1 : 0); } }); addEventListener("touchstart", (e) => { fingers = e.touches.length; awake(); }, { passive: true }); for (const k of ["touchend", "touchcancel"]) addEventListener(k, (e) => { fingers = e.touches.length; awake(); }, { passive: true });
   function drift(dt, now) {
     const y = scrollY; if (Math.abs(y - seen) > 1.5 && Math.abs(y - wrote) > 1.5) { fine = y; touched = Math.max(touched, now - 500); } seen = y; // moved by something else: a wheel still gliding, or a dragged scrollbar
-    const on = lenis && free && !gliding && !rewinding && !fingers && !parked && !document.hidden && M.hidden && now - touched > 900; idle += ((on ? 1 : 0) - idle) * Math.min(1, dt * (on ? 0.9 : 6)); if (idle < 0.002) idle = 0; inp.idle = idle;
+    const on = lenis && free && !gliding && !rewinding && !fingers && !parked && !off && !jump && !document.hidden && M.hidden && now - touched > 900; idle += ((on ? 1 : 0) - idle) * Math.min(1, dt * (on ? 0.9 : 6)); if (idle < 0.002) idle = 0; inp.idle = idle;
     if (!on || !idle) { wrote = -1; fine = y; return; } const at = toP(fine / Math.max(1, max())), v = cruise(at) * idle * (inp.hold ? 0.1 : 1); fine = Math.min(max(), px_(Math.min(1, at + v * dt))); wrote = fine; if (Math.abs(fine - y) >= 0.5) lenis.scrollTo(fine, { immediate: true });
   }
 
@@ -76,7 +85,7 @@ async function run() {
   $("#replay").addEventListener("click", () => {
     if (rewinding) return; const land = () => { rewinding = inp.rewind = false; body.classList.remove("is-rewind"); act = ""; sound.rewind(false); sound.enter(); };
     if (reduced) { goto(0, true); p = target = 0; land(); return; }
-    rewinding = inp.rewind = true; free = false; body.classList.add("is-rewind"); inp.year = inp.rods = null; sound.rewind(true); gsap.to(inp, { warp: 0.1, duration: 0.9, ease: "power2.in" });
+    if (off || jump) { jump = false; sync(); } rewinding = inp.rewind = true; free = false; body.classList.add("is-rewind"); inp.year = inp.rods = null; sound.rewind(true); gsap.to(inp, { warp: 0.1, duration: 0.9, ease: "power2.in" });
     lenis.scrollTo(0, { duration: 8, lock: true, force: true, easing: (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2), onComplete: () => { gsap.killTweensOf(inp); gsap.to(inp, { warp: 0, duration: 1, ease: "expo.out" }); free = true; land(); } });
   });
   const hello = () => { stage.call(); sound.call(); }; $("#call").addEventListener("click", hello); // drag to walk round her. Let go and the view drifts back to where it was
@@ -89,7 +98,7 @@ async function run() {
 
   const altB = $("#alt b"), altU = $("#alt span"), end = $("#end"), tag = $("#tag"); let wdth = 100, busy = 0, tagN = "";
   function tick(now) {
-    const dt = (now - last) / 1000; last = now; if (now < pinTill) { gliding = false; lenis?.resize(); goto(pin, true); awake(); } lenis?.raf(now); drift(Math.min(dt, 0.1), now); target = toP((idle && wrote >= 0 && Math.abs(scrollY - fine) < 2 ? fine : scrollY) / Math.max(1, max())); if (reduced) { const a = [0.03, 0.225, 0.306, 0.352, 0.4, 0.482, 0.545, 0.62, 0.668, 0.6899, 0.71, 0.79, 0.87, 0.926, 0.965, 1]; target = a.reduce((x, y) => (Math.abs(y - target) < Math.abs(x - target) ? y : x)); } { const was = p; p = reel ? reel.p : now < pinTill && !reduced ? pin : target; if (lenis && free && !gliding && !rewinding && was < GUIDE.from && p >= GUIDE.from && p < GUIDE.to - 0.004) { gliding = true; lenis.scrollTo(px_(GUIDE.to), { duration: GUIDE.secs, lock: true, force: true, easing: (t) => t * (1.35 - 0.35 * t), onComplete: () => { gliding = false; touched = performance.now() - 700; } }); } }
+    const dt = (now - last) / 1000; last = now; if (now < pinTill) { gliding = false; lenis?.resize(); goto(pin, true); awake(); } lenis?.raf(now); drift(Math.min(dt, 0.1), now); target = reduced ? toP(scrollY / Math.max(1, max())) : p; if (reduced) { const a = [0.03, 0.225, 0.306, 0.352, 0.4, 0.482, 0.545, 0.62, 0.668, 0.6899, 0.71, 0.79, 0.87, 0.926, 0.965, 1]; target = a.reduce((x, y) => (Math.abs(y - target) < Math.abs(x - target) ? y : x)); } { const was = p; const set = reel ? reel.p : now < pinTill && !reduced ? pin : -1; if (set >= 0) { p = set; fly.x = toScroll(p); fly.v = 0; off = 0; was_ = scrollY; } else p = reduced ? target : follow(Math.min(dt, 0.1), now); if (lenis && free && !gliding && !rewinding && !jump && was < GUIDE.from && p >= GUIDE.from && p < GUIDE.to - 0.004) { sync(); gliding = true; lenis.scrollTo(px_(GUIDE.to), { duration: GUIDE.secs, lock: true, force: true, easing: (t) => t * (1.35 - 0.35 * t), onComplete: () => { gliding = false; touched = performance.now() - 700; } }); } }
     if (reel) inp.warp = reel.warp; if (free) { const h = p > 0.83 && p < 0.96 ? stage.pick(moved ? px : 0, moved ? py : 0.15) : null; if (h?.model !== undefined && h.model !== inp.hover?.model && started && moved) sound.click.hover(); inp.hover = moved || h?.model !== undefined ? h : null; body.classList.toggle("is-hot", h?.gong !== undefined && moved && M.hidden); body.classList.toggle("is-hot-bird", moved && p > 0.984 && !!stage.pick(px, py)?.bird); }
     const s = stage.frame(p, dt); if (s.holdable) hint(dt); xrayAt(started && free && !rewinding ? s.xray : ""); if (inp.xray && p < 0.05 && started) xray(false); if (heard) { sound.follow(s, now / 1000); sound.hot(started && !rewinding && M.hidden && isHot()); }
     if (started) for (const c of caps) { const on = !rewinding && p >= c.a && p <= c.b; if (on !== c.on) { c.on = on; c.el.classList.toggle("on", on); c.el.inert = !on; if (on) { decode(c); if (act !== c.id) sound.arrive(c.id); act = c.id; } if (!on) { if (c.id === "reactor") inp.rods = null; if (c.id === "street") inp.year = null; } } }

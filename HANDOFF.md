@@ -143,3 +143,10 @@ To photograph it: `__shot(p, 6, { xray: true, xsnap: true })`.
 - Sideways phones have their own layout at the end of `src/flight/style.css` (`max-height: 520px` and landscape). Upright rules also need `orientation: portrait`, so small phones on their side don't get them.
 - Use `--pl`, `--pr` and `--pb` for edges. They include the notch and the home bar.
 - Turning mid-flight changes the page length, so `fit()` in `main.js` holds the place in the flight for 0.7 s (`pin`).
+
+## Scroll speed
+
+- `follow()` in `main.js` turns the scroll into her place in the flight: a spring with a top speed, like the portfolio's drone. The numbers are in `src/flight/ride.js`: `TOP` (general, screens a second), `DIVE` (out of orbit) and `LEASH` (how long she carries on after a flick).
+- `WEIGHT` gives each scene its scroll length. Its steps are blurred into ramps, so a scene's edge never jolts.
+- The page may run ahead of her on a phone. `off` holds the dropped part, and `sync()` moves the page back to her once it is still.
+- The menu, Fly again, the cloud dive, the scrollbar and Home/End skip the speed limit.
