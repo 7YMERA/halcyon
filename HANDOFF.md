@@ -100,3 +100,9 @@ and scroll to 0 / 0.3 / 0.6 / 1; any GL warning in the console is a real bug.
 
 Sonnet builds and edits; Haiku does mechanical audits (dead code, leaks, a11y); Opus reviews for judgment calls. Log tokens per model.
 Check output against an oracle where one exists (here: a rendered frame, and a clean console).
+
+## Phones
+
+- **Height.** On an iPhone `100vh` includes what is behind Safari's toolbars. Anything lined up with the picture uses `--H`, the height you can really see, set in `main.js`.
+- **Sharpness.** `src/flight/pace.js` picks the pixel ratio. If drawing less does not help, the phone is holding the pace itself (Low Power Mode), so it goes back to full sharpness.
+- **Cloud grain.** The cloud's starting pattern evens out over 3 by 3 pixels, and the blur averages exactly those nine. Change one and you must change the other.

@@ -59,7 +59,7 @@ export function createParade({ small }) {
     update(p, time, tall, dt) { const cut = !dt || Math.abs(p - wasP) > 0.03, near = (a, b, r) => (cut ? b : a + Math.max(-r, Math.min(r, b - a))); wasP = p;
       items.forEach((o, i) => { const s = p - P.from - i * P.step, t = near(o.k, Math.min(1, Math.max(0, s / P.rise)), dt / 1.1), b = near(o.b, Math.min(1, Math.max(0, s / (P.rise * 1.7))), dt / 1.8); o.was = o.k; o.k = t; o.b = b; o.uK.value = b >= 1 ? 2 : b; o.bl.visible = b < 1; o.m.visible = t > 0; if (!t) return; const e = back(t), S = P.size * (tall ? 0.8 : 1); o.m.scale.setScalar(S * (0.55 + 0.45 * e)); o.m.position.set(o.x, SEA_Y + 0.9 + o.h * S - (1 - e) * (o.h * 0.5 * S + 1.5) + Math.sin(time * 0.7 + i) * 0.16, Z0 + (o.z - Z0) * (tall ? 0.62 : 1)); o.m.rotation.y = i * 1.9 + (1 - e) * 2.6 + time * 0.22 * (i % 2 ? 1 : -1); }); },
     /** the one that has just come up */
-    now(p) { let r = null; if (p < P.from + P.step * items.length + 0.006) for (const o of items) if (o.k > 0.5) r = o; return r; } };
+    now(p) { let r = null; if (p > P.from && p < P.from + P.step * items.length + 0.006) for (const o of items) if (o.k > 0.5) r = o; return r; } };
 }
 
 /* ---------- The gongs: eight caklempong pots on a raft, tuned to the score. They really play. ---------- */

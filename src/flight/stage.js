@@ -8,6 +8,7 @@ import { at, SEA_Y, STREET, NEST, studio, createRail, createReactor, createStree
 import { createFlock, createParade, createGongs, GONGS } from "./skills.js";
 import { createShield } from "./shield.js";
 import { createAir } from "./air.js";
+import { createPace } from "./pace.js";
 import { createPlant, AWAY as AWAY_BY } from "./plant.js";
 import { createPost } from "./post.js";
 import { mixU, DROP, SPLIT, WET } from "./lens.js";
@@ -184,7 +185,7 @@ export function createStage(canvas, { base, small, reduced, quality }) {
   }
 
   let gapAt = 0, wasP = 0; const dnOut = (p) => band(0.7055, 0.712, 0.73, 0.76, p);
-  let acc = 0, frames = 0, calm = 0;
+  const pace = createPace({ max: maxDpr, min: Math.min(maxDpr, small ? 0.9 : 0.7) }), times = []; let tick = 0;
   function frame(p, dt) {
     dt = Math.min(dt, 0.05); const holdable = p > 0.292 && p < 0.6; still += ((input.hold && holdable ? 1 : 0) - still) * (1 - Math.exp(-dt * (input.hold ? 4.2 : 3))); if (still < 0.001) still = 0; auto = band(0.25, 0.258, 0.274, 0.284, p); eased = Math.max(still, auto); slow = 1 - eased * 0.93; S0.holdable = holdable;
     const back = input.rewind ? -2.4 : 1; G.uTime.value = Math.max(0, G.uTime.value + dt * (0.25 + 0.75 * slow) * back); fall += dt * 46 * (1 - eased) ** 2 * back; run += dt * 27 * slow * back; wake = Math.min(wake, G.uTime.value); mx += (input.mx - mx) * Math.min(1, dt * 3); my += (input.my - my) * Math.min(1, dt * 3);
@@ -203,7 +204,7 @@ export function createStage(canvas, { base, small, reduced, quality }) {
       camera.getWorldDirection(t2); const fr = t2.dot(G.uSun.value); sunP.copy(G.uSun.value).multiplyScalar(9000).add(camera.position).project(camera); const e = Math.max(Math.abs(sunP.x), Math.abs(sunP.y)); u.uFlare.value.set(sunP.x * 0.5 + 0.5, sunP.y * 0.5 + 0.5, fr > 0 && !mode && !G.uUnder.value && p > 0.7 ? smooth(0.5, 1, G.uDawn.value) * (1 - smooth(0.92, 1.15, e)) * (reduced ? 0.5 : 1) : 0); }
     mixU.uMode.value = mode; post.render(mode > 0);
     Object.assign(S0, { p, still: Math.max(still, auto * 0.8), under: mode === SPLIT && d < 0 ? 1 : G.uUnder.value, dawn: G.uDawn.value, storm: G.uStorm.value, power: reactor.u.uPow.value, air: S0.air, plant: Math.max(band(0.556, 0.57, 0.594, 0.604, p), dnOut(p) * 0.25), gap: gapAt, train: band(0.425, 0.47, 0.565, 0.595, p), other: rail.state.other, built: street.built(), year: street.uK.value, hold: input.hold && holdable, slowmo: auto, altitude: p < 0.06 ? 408000 : p < 0.2 ? lerp(408000, 2390, Math.pow((p - 0.06) / 0.14, 0.6)) : pos.y - SEA });
-    if (!quality) { acc += dt; if (++frames === 50) { const ms = (acc / 50) * 1000; if (ms > 25 && dpr > 0.7) { dpr = Math.max(0.7, dpr * 0.85); resize(); calm = 0; } else if (ms < 13 && dpr < maxDpr && ++calm > 6) { dpr = Math.min(maxDpr, dpr * 1.1); resize(); calm = 0; } acc = 0; frames = 0; } }
+    if (!quality) { const T = performance.now(); if (T - tick < 1000) times.push(T - tick); tick = T; if (times.length === 30) { const d = pace(times.sort((a, b) => a - b)[15]); times.length = 0; if (d !== dpr) { dpr = d; resize(); } } }
     return S0;
   }
   const ray = new THREE.Raycaster();

@@ -55,7 +55,7 @@ export function createDeck({ small }) {
         float base=smoothstep(0.,.10,h+(b-.5)*.10); float low=smoothstep(0.,.055,.31+(a-.5)*1.15+(b-.5)*.34+(c-.5)*.11+lip*.05-h)*base*hole; if(h<.52) return low;
         float tops=smoothstep(1.,.45,h-(a-.5)*.9); return smoothstep(.40,.56,n+.14*tops)*tops*smoothstep(.62,.76,h); }
       void main(){ vec3 D=normalize(d-uEye); float a=(${BASE}.-uEye.y)/D.y,b=(${TOP}.-uEye.y)/D.y; float t0=max(min(a,b),14.),t1=min(max(a,b),6500.); if(t1<=t0||uIn<.001){ gl_FragColor=vec4(0.); return; }
-        float T=1.,j=h21(gl_FragCoord.xy+fract(uTime*3.)*61.); vec3 C=vec3(0.); float prev=t0; float span=t1-t0; const int S=${small ? 22 : 36};
+        float T=1.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*floor(mod(uTime*60.,64.)),vec2(.06711056,.00583715)))); vec3 C=vec3(0.); float prev=t0; float span=t1-t0; const int S=${small ? 22 : 36};
         vec3 far=mix(vec3(.020,.040,.062),vec3(.045,.085,.120),smoothstep(-.3,.05,D.y));
         for(int i=0;i<S;i++){ float k=(float(i)+j)/float(S); float t=t0+min(span,3200.)*k*k*(.35+.65*k)*(1.+step(3200.,span)*(span/3200.-1.)*k*k); float ds=max(t-prev,1.); prev=t; vec3 p=uEye+D*t; float e=den(p); if(e<.01) continue;
           float h=(p.y-${BASE}.)/${TOP - BASE}.; float sh=exp(-(den(p+uKey*46.)*1.1+den(p+uKey*130.)*1.2)); float ph=.7+.9*pow(max(dot(D,uKey),0.),6.);
@@ -63,7 +63,8 @@ export function createDeck({ small }) {
           c=mix(far,c,exp(-t*.00042)); float al=1.-exp(-e*ds*.020); C+=c*al*T; T*=1.-al; if(T<.015) break; }
         gl_FragColor=vec4(C,1.-T)*uIn; }` })); q.frustumCulled = false; sc.add(q);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { ...G, t: { value: rt.texture } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `void main(){ vec4 z=projectionMatrix*vec4(0.,0.,-30.,1.); gl_Position=vec4(position.xy,z.z/z.w,1.); }`, fragmentShader: `uniform sampler2D t; uniform vec2 uRes; void main(){ gl_FragColor=texture2D(t,gl_FragCoord.xy/uRes); }` })); m.frustumCulled = false; m.renderOrder = 5;
+    vertexShader: `void main(){ vec4 z=projectionMatrix*vec4(0.,0.,-30.,1.); gl_Position=vec4(position.xy,z.z/z.w,1.); }`, // the march starts each ray at a different depth, in a pattern that evens out over any 3 by 3 pixels: average exactly those nine
+    fragmentShader: `uniform sampler2D t; uniform vec2 uRes; void main(){ vec2 q=gl_FragCoord.xy/uRes,e=1./vec2(textureSize(t,0)); vec4 c=vec4(0.); for(int i=-1;i<2;i++) for(int j=-1;j<2;j++) c+=texture2D(t,q+e*vec2(float(i),float(j))); gl_FragColor=c/9.; }` })); m.frustumCulled = false; m.renderOrder = 5;
   return { mesh: m, u, size(w, h) { const k = small ? 0.4 : 0.5; rt.setSize(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))); },
     march(renderer, c) { if (!m.visible) return; u.uEye.value.copy(c.position); u.uInv.value.copy(c.matrixWorld).multiply(c.projectionMatrixInverse); renderer.setRenderTarget(rt); renderer.render(sc, cam); } };
 }

@@ -22,7 +22,7 @@ catch (e) { console.error(e); body.className = "is-plain"; }
 if (stage) run();
 
 async function run() {
-  const inp = stage.input; stage.resize(innerWidth, innerHeight); addEventListener("resize", () => stage.resize(innerWidth, innerHeight));
+  const inp = stage.input; const fit = () => { document.documentElement.style.setProperty("--H", `${innerHeight}px`); stage.resize(innerWidth, innerHeight); }; fit(); addEventListener("resize", fit); // --H: the height you can really see. On an iPhone 100vh also counts what is behind the toolbars
   let rewinding = false, started = false, heard = false, reel = null, p = 0, target = 0, last = performance.now(), free = false, act = "";
   const lenis = reduced ? null : new Lenis({ lerp: 0.075, wheelMultiplier: 0.8, touchMultiplier: 1.3 }); lenis?.stop(); body.style.overflow = "hidden"; window.__lenis = lenis;
   body.style.height = `${Math.round(2050 * LENGTH)}vh`; const max = () => document.documentElement.scrollHeight - innerHeight, px_ = (to) => toScroll(to) * max(); window.__px = px_;
