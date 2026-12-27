@@ -3,6 +3,7 @@
 Complete 1-1 offline mirror and reverse-engineering study of the PlayCanvas v2.23.3 scroll-driven 3D web experience (`https://mirage-miii.vercel.app/`), captured for architectural, audio, shader, and typography study.
 
 > **Deep-Dive Docs:**
+> - [INTRO_PHASE_BLUEPRINT.md](INTRO_PHASE_BLUEPRINT.md) — agent-ready step-by-step build spec for the entire intro phase (splash worker, curtains, CTA hover zoom, scroll intro gate, 5-pose satellite rig + solar deploy, 3-pass X-ray `dataScan`, `plexus`, dual anamorphic flares, AI chip hotspot, hero text blur/scramble, and exit `cubesTransition`).
 > - [AUDIO_AND_TYPOGRAPHY_RULES.md](AUDIO_AND_TYPOGRAPHY_RULES.md) — all 15 `.ogg` audio files, stem-mixing formulas, text-appearance & transition SFX trigger rules, and font/typography rules.
 > - [CODE_AND_3D_ARCHITECTURE.md](CODE_AND_3D_ARCHITECTURE.md) — all 12 `.glb` models & polycounts, 61 PBR materials, lighting, 14-keyframe camera spline + `UICamera` portal, post-FX stack, 44 custom GLSL shaders, and Web Worker loader architecture.
 
