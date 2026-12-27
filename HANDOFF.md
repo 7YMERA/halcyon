@@ -106,3 +106,12 @@ Check output against an oracle where one exists (here: a rendered frame, and a c
 - **Height.** On an iPhone `100vh` includes what is behind Safari's toolbars. Anything lined up with the picture uses `--H`, the height you can really see, set in `main.js`.
 - **Sharpness.** `src/flight/pace.js` picks the pixel ratio. If drawing less does not help, the phone is holding the pace itself (Low Power Mode), so it goes back to full sharpness.
 - **Cloud grain.** The cloud's starting pattern evens out over 3 by 3 pixels, and the blur averages exactly those nine. Change one and you must change the other.
+
+## The fish
+
+She leaves the core, catches a fish in open water (p 0.681 to 0.692) and carries it through every later stop to the nest, where she lays it down (p 0.9735 to 0.9835). It is all in `src/flight/fish.js`.
+
+- **The hidden step.** Under water, with only blue in view, the whole stage moves at p = `STEP` (0.681). `split()` in `stage.js` builds each track twice, once for each side, so nothing jumps. Keep the core and the school out of view at that moment.
+- **Her bill.** The fish sits on her bill with the same turn of the neck as her shader. Change the neck in `bird.js` and change it in `fish.js` too.
+- **Pace.** The scroll says when, the clock says how fast: a hard flick still shows the snap, the school breaking up and the fish being laid down.
+- **The ending.** The fish must not stay in her bill at p = 1. It covers her face.

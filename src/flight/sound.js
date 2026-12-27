@@ -143,6 +143,7 @@ export function createSound(base = "/") {
       if (s.gap !== last.gap) { if (s.gap && last.gap !== undefined && !rw) { burst(260, 1.3, 0.5, "bandpass", 1500, 0.8, 0, -0.7, pre, 0.45); burst(1500, 1.2, 0.34, "bandpass", 200, 0.8, 0.45, 0.7, pre, 0.1); sweep(62, 38, 1.2, 0.2, "sine", 0.2, pre); } last.gap = s.gap; } // between the towers
       if (s.pierce !== last.pierce) { if (s.pierce && !rw) pierce(); last.pierce = s.pierce; }
       if (s.rose !== last.rose) { if (s.rose && !rw) rose(); last.rose = s.rose; }
+      if (s.caught !== last.caught) { if (s.caught && !rw) { burst(3200, 0.03, 0.5, "bandpass", 1400, 1.5); sweep(190, 70, 0.22, 0.4, "sine", 0, pre); for (let i = 0; i < 16; i++) { const f = rnd(420, 1300); sweep(f, f * 2.1, rnd(0.04, 0.09), 0.05, "sine", 0.03 + i * 0.045, pre, rnd(-0.9, 0.9)); } burst(900, 0.9, 0.3, "bandpass", 260, 0.8, 0.02, 0, pre, 0.05); } last.caught = s.caught; } // the bill shuts, and the school bolts
       if (s.hit !== last.hit) { if (s.hit) { burst(2600, 1.1, 0.6, "lowpass", 160); burst(700, 0.5, 0.3, "bandpass", 1800); sweep(130, 34, 0.7, 0.4, "sine", 0, pre); for (let i = 0; i < 9; i++) burst(rnd(1800, 5200), 0.05, 0.05, "bandpass", 1500, 4, 0.2 + i * 0.07, rnd(-0.9, 0.9)); dip(0.35, 0.5); } last.hit = s.hit; }
     } };
 }
