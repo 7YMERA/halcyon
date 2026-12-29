@@ -1,0 +1,28 @@
+@import "@fontsource-variable/anybody/standard.css";
+body { margin:0; background:#030910; color:#fff8e9; font:16px "Anybody Variable",sans-serif; }
+canvas { position:fixed; inset:0; touch-action:none; cursor:crosshair; }
+header,footer,main { position:fixed; left:5vw; right:5vw; pointer-events:none; }
+header,footer { display:flex; align-items:center; justify-content:space-between; }
+header { top:4vh; }
+header span { font:11px monospace; letter-spacing:.15em; color:#adc3ca; }
+a,button { pointer-events:auto; color:inherit; text-decoration:none; font:inherit; }
+a { font-weight:600; font-variation-settings:"wdth" 125; padding:12px 0; }
+main { top:16vh; text-shadow:0 2px 25px #030910; }
+h1 { font:italic min(10vw,17vh)/1 Georgia,serif; letter-spacing:-.075em; margin:0 0 0 -.035em; }
+p { line-height:1.45; margin:1em 0; color:#c0d4da; }
+footer { bottom:max(5vh,env(safe-area-inset-bottom)); gap:2vw; }
+button { background:none; border:none; cursor:pointer; padding:14px 0; }
+#ink { display:flex; align-items:center; gap:10px; margin-right:auto; }
+i { width:19px; height:19px; border-radius:50%; background:linear-gradient(130deg,#02d9ff 48%,#ff963c 52%); }
+#save { border:1px solid #fff8e98c; border-radius:40px; padding:14px 24px; }
+#save:hover { color:#030910; background:#fff8e9; }
+a:hover,button:hover { color:#85eeff; }
+@media(max-width:650px) {
+  header span { font-size:9px; letter-spacing:.06em; }
+  main { top:13vh; }
+  h1 { font-size:19vw; }
+  footer,p { font-size:14px; }
+  #save { padding:13px 12px; }
+  #ink { gap:5px; }
+  i { width:14px; height:14px; }
+}

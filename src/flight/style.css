@@ -161,3 +161,8 @@ button { background: none; border: 0; cursor: pointer; }
 }
 @keyframes turn { 0%, 22% { transform: none; } 50%, 86% { transform: rotate(-90deg); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .turn i { animation: none; transform: rotate(-90deg); } }
+
+.plume-link { position:absolute; top:max(14px,env(safe-area-inset-top)); right:var(--pr); display:flex; gap:10px; align-items:center; min-height:48px; font-size:16px; text-decoration:none; text-shadow:0 1px 6px #000; }
+.plume-link svg { color:#78edff; transition:transform .4s; }
+.plume-link:hover svg { transform:translate(3px,-3px); }
+.is-reel .plume-link { display:none; }

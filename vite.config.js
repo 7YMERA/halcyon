@@ -14,5 +14,5 @@ const page = (f) => fileURLToPath(new URL(f, import.meta.url));
 export default defineConfig({
   base: "./",
   plugins: [react(), { name: "site-name", transformIndexHtml: (html) => html.replaceAll("%SHARE%", SHARE).replaceAll("%NAME%", NAME) }],
-  build: { rollupOptions: { input: { main: page("./index.html"), story: page("./story.html"), classic: page("./classic.html"), lab: page("./lab.html") } } },
+  build: { rollupOptions: { input: { plume: page("./plume.html"), main: page("./index.html"), story: page("./story.html"), classic: page("./classic.html"), lab: page("./lab.html") } } },
 });
